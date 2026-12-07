@@ -2,7 +2,16 @@ const {
     POCKET_BLOGPOSTS,
     POCKET_CLIMBING_POSTS,
     POCKET_NAVBAR_LINKS,
+    POCKET_SITE_SETTINGS,
     POCKET_COLLECTION_ADMIN_SETTINGS,
+    SITE_NAME,
+    SITE_DESCRIPTION,
+    DEFAULT_BASE_URL,
+    AUTHOR_NAME,
+    AUTHOR_SHORT_NAME,
+    AUTHOR_URL,
+    TWITTER_HANDLE,
+    GA_MEASUREMENT_ID,
     getPostTypeConfig,
 } = require('./constants')
 
@@ -450,32 +459,123 @@ function getLensAlbumPosts(limit = 50) {
     }
 }
 
+const NAVBAR_LINKS_TTL_MS = 60 * 1000;
+let navbarLinksCache = { items: null, ts: 0 };
+
 /**
- * Fetch displayed navbar links from `navbar_links` sorted by `sortOrder,created`.
+ * Validate that a navbar link URL is a safe relative path or http(s) URL.
+ * @param {string} url
+ * @returns {boolean}
+ */
+function isSafeNavUrl(url) {
+    if (typeof url !== 'string' || !url) return false;
+    if (url.startsWith('/') && !url.startsWith('//')) return true;
+    return /^https?:\/\//i.test(url);
+}
+
+/**
+ * Fetch displayed navbar links from `navbar_links` sorted by `sortOrder,created` (with 60s TTL cache).
+ * @param {Object} [options]
  * @returns {Array<{ name: string, url: string }>}
  */
-function getNavbarLinks() {
-    if (typeof $app === 'undefined') return [];
+function getNavbarLinks(options = {}) {
+    const findRecords = options.findRecords;
+    if (!findRecords && typeof $app === 'undefined') return [];
+
+    const now = Date.now();
+    if (!options.bypassCache && !findRecords && navbarLinksCache.items && now - navbarLinksCache.ts < NAVBAR_LINKS_TTL_MS) {
+        return navbarLinksCache.items;
+    }
+
     try {
-        const records = $app.findRecordsByFilter(
-            POCKET_NAVBAR_LINKS,
-            'isDisplayed = true',
-            'sortOrder,created',
-            50,
-            0
-        ) || [];
-        return records
+        const records = (findRecords
+            ? findRecords()
+            : $app.findRecordsByFilter(
+                POCKET_NAVBAR_LINKS,
+                'isDisplayed = true',
+                'sortOrder,created',
+                50,
+                0
+            )) || [];
+        const items = records
             .map((r) => ({
-                name: String(r.getString('text') || '').trim(),
-                url: String(r.getString('link') || '').trim(),
+                name: String(typeof r.getString === 'function' ? r.getString('text') : (r.text || '')).trim(),
+                url: String(typeof r.getString === 'function' ? r.getString('link') : (r.link || '')).trim(),
             }))
-            .filter((item) => item.name && item.url);
+            .filter((item) => item.name && isSafeNavUrl(item.url));
+        if (!findRecords) {
+            navbarLinksCache = { items, ts: now };
+        }
+        return items;
     } catch (err) {
         try {
             $app.logger().warn('Error querying navbar_links', 'error', err);
         } catch (_) {}
         return [];
     }
+}
+
+const SITE_SETTINGS_TTL_MS = 60 * 1000;
+let siteSettingsCache = { data: null, ts: 0 };
+
+const DEFAULT_SITE_SETTINGS = {
+    site_title: SITE_NAME,
+    navbar_title: "Through Frank's Frame",
+    navbar_subtitle: "Visual Stories",
+    site_description: SITE_DESCRIPTION,
+    author_name: AUTHOR_NAME,
+    author_short_name: AUTHOR_SHORT_NAME,
+    author_url: AUTHOR_URL,
+    twitter_handle: TWITTER_HANDLE,
+    base_url: DEFAULT_BASE_URL,
+    og_image: "/og-image.png",
+    og_locale: "en_CA",
+    ga_measurement_id: GA_MEASUREMENT_ID,
+};
+
+/**
+ * Fetch site, title, subtitle, and SEO metadata settings from `site_settings` (with 60s TTL cache).
+ * @param {Object} [options]
+ * @returns {Object}
+ */
+function getSiteSettings(options = {}) {
+    const findRecords = options.findRecords;
+    if (!findRecords && typeof $app === 'undefined') {
+        return Object.assign({}, DEFAULT_SITE_SETTINGS);
+    }
+
+    const now = Date.now();
+    if (!options.bypassCache && !findRecords && siteSettingsCache.data && now - siteSettingsCache.ts < SITE_SETTINGS_TTL_MS) {
+        return siteSettingsCache.data;
+    }
+
+    const merged = Object.assign({}, DEFAULT_SITE_SETTINGS);
+    try {
+        const records = (findRecords
+            ? findRecords()
+            : $app.findRecordsByFilter(
+                POCKET_SITE_SETTINGS,
+                'name != ""',
+                'created',
+                100,
+                0
+            )) || [];
+        records.forEach((r) => {
+            const name = String(typeof r.getString === 'function' ? r.getString('name') : (r.name || '')).trim();
+            const value = String(typeof r.getString === 'function' ? r.getString('value') : (r.value ?? '')).trim();
+            if (name && value) {
+                merged[name] = value;
+            }
+        });
+        if (!findRecords) {
+            siteSettingsCache = { data: merged, ts: now };
+        }
+    } catch (err) {
+        try {
+            $app.logger().warn('Error querying site_settings', 'error', err);
+        } catch (_) {}
+    }
+    return merged;
 }
 
 module.exports = {
@@ -494,6 +594,7 @@ module.exports = {
     getAdjacentPosts,
     getLensAlbumPosts,
     getNavbarLinks,
+    getSiteSettings,
     getAdminSetting,
     getConfigValue,
 }

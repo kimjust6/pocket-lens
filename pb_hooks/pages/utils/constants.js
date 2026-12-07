@@ -1,6 +1,7 @@
 const POCKET_BLOGPOSTS = "blog_posts"
 const POCKET_CLIMBING_POSTS = "climbing_posts"
 const POCKET_NAVBAR_LINKS = "navbar_links"
+const POCKET_SITE_SETTINGS = "site_settings"
 const DISCORD_API_ENDPOINT = "https://zen.jkim.win/api/discord/send-dm/";
 
 const POCKET_COLLECTION_ADMIN_SETTINGS = "admin_settings";
@@ -95,23 +96,6 @@ const IMAGE_SIZES = {
     detail: "(max-width: 1024px) 100vw, 896px",
 };
 
-const HERO_CARDS = [
-    {
-        href: "/blog/posts",
-        cardClass: "mockup-code text-primary",
-        prefixText: "$",
-        iconName: null,
-        description: "read about the lessons I have learned (from the mistakes I have made).",
-    },
-    {
-        href: "/climbing",
-        cardClass: "card text-secondary",
-        prefixText: null,
-        iconName: "mountain",
-        description: "read about my climbing progression, projects, and (hopefully) sends",
-    },
-];
-
 const STATIC_PAGES = {
     faq: {
         path: "/faq",
@@ -172,6 +156,7 @@ module.exports = {
     POCKET_BLOGPOSTS,
     POCKET_CLIMBING_POSTS,
     POCKET_NAVBAR_LINKS,
+    POCKET_SITE_SETTINGS,
     DISCORD_API_ENDPOINT,
     POCKET_COLLECTION_ADMIN_SETTINGS,
     DISCORD_ID_JUSTIN,
@@ -190,7 +175,6 @@ module.exports = {
     SITE_SOCIALS,
     POST_TYPE_CONFIG,
     IMAGE_SIZES,
-    HERO_CARDS,
     STATIC_PAGES,
     resolvePostType,
     getPostTypeConfig,

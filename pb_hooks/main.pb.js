@@ -33,13 +33,21 @@ routerAdd("GET", "/api/album-photo", (e) => {
         return e.json(400, { error: "Invalid album photo request" });
     }
 
-    const { buildSinglePostPayload } = require(`${__hooks}/pages/utils/viewModels.js`);
-    const payload = buildSinglePostPayload(false, { id: postId });
-    if (!payload || !payload.found || !payload.post) {
+    const { getPostById } = require(`${__hooks}/pages/utils/pocket.js`);
+    const { fetchAlbumImages } = require(`${__hooks}/pages/utils/viewModels.js`);
+    let post = null;
+    try {
+        post = getPostById(false, postId);
+    } catch (_) {
+        post = null;
+    }
+    if (!post) {
         return e.json(404, { error: "Album not found" });
     }
 
-    const images = payload.post.albumImages || [];
+    const immichUrl = typeof post.getString === "function" ? (post.getString("immichUrl") || "") : "";
+    const googlePhotosUrl = typeof post.getString === "function" ? (post.getString("googlePhotosUrl") || "") : "";
+    const images = (googlePhotosUrl || immichUrl) ? fetchAlbumImages(googlePhotosUrl, immichUrl) : [];
     const targetUrl = images[idx]?.downloadUrl || images[idx]?.fullUrl;
     if (!targetUrl) {
         return e.json(404, { error: "Photo not found" });

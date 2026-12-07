@@ -3,7 +3,7 @@
     const { SITE_NAME } = require(`${__hooks}/pages/utils/constants.js`)
     const { getLensAlbumsPayload } = require(`${__hooks}/pages/utils/viewModels.js`)
     if (data?.metadata) {
-        setMetaFields(data.metadata, ['title', 'og:title', 'twitter:title'], SITE_NAME)
+        setMetaFields(data.metadata, ['title', 'og:title', 'twitter:title'], data.siteName || SITE_NAME)
     }
     const lensAlbums = getLensAlbumsPayload()
     if (typeof data !== 'undefined' && data) {

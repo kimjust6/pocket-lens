@@ -10,32 +10,21 @@
         const {
             IMAGE_SIZES,
             readJsonScript,
-            isDesktop,
             safeDecodePath,
-            setBoundedCache,
-            getListCacheKey,
             createBlogClient,
             createZipBlob,
         } = window.BlogApi;
 
         const {
             useRouteLoader,
-            useInfiniteScroll,
-            useDebouncedSearch,
         } = window.BlogComposables;
 
         const {
             DEFAULT_SITE_NAME,
-            trackPostClick,
             AppIcon,
             PostBadgeList,
-            PostGridCard,
-            HeroPostCard,
             AdjacentPostsNav,
             ProseContent,
-            HeroSection,
-            SearchBar,
-            PaginationNav,
             SiteNavbar,
             SiteSidebar,
             SiteFooter,
@@ -64,368 +53,8 @@
             prefetchTargetRoute,
         } = createBlogClient(initialPayload);
 
-        const { createApp, ref, shallowRef, computed, watch, nextTick, onMounted, onBeforeUnmount, inject } = Vue;
+        const { createApp, ref, shallowRef, watch, nextTick, onMounted, onBeforeUnmount, inject } = Vue;
         const { createRouter, createWebHistory, useRoute, useRouter } = VueRouter;
-
-        const DEFAULT_SECTION_META = {
-            blog: {
-                heading: 'The Dev Blog',
-                subheading: 'Explore recent insights, retrospectives, and stories.',
-                searchPlaceholder: 'Search blogs...',
-                searchLabel: 'Search blog posts',
-            },
-            climbing: {
-                heading: 'The Climbing Blog',
-                subheading: 'A personal record of my falls, projects, and sends (on rock and in the gym).',
-                searchPlaceholder: 'Search climbs or locations...',
-                searchLabel: 'Search climbing logs',
-            },
-        };
-
-        const BlogListView = {
-            name: 'BlogListView',
-            components: {
-                HeroSection,
-                HeroPostCard,
-                PostGridCard,
-                PostBadgeList,
-                SearchBar,
-                PaginationNav,
-                RouteErrorView,
-                AppIcon,
-            },
-            props: {
-                section: { type: String, required: true },
-            },
-            setup(props) {
-                const route = useRoute();
-                const router = useRouter();
-                const injectedConfig = inject('appConfig', {});
-
-                const { loading, fetchError, runLoad } = useRouteLoader();
-                const payload = shallowRef(null);
-                const searchQuery = ref('');
-                const searchBarRef = ref(null);
-                const infiniteTrigger = ref(null);
-
-                const extraPosts = ref([]);
-                const infinitePage = ref(1);
-                const loadingMore = ref(false);
-                const hasMore = ref(false);
-
-                const isHomepage = computed(() => props.section === 'home');
-                const isClimbing = computed(() => props.section === 'climbing');
-                const sectionMeta = computed(() => {
-                    const key = isClimbing.value ? 'climbing' : 'blog';
-                    return injectedConfig.sections?.[key] || DEFAULT_SECTION_META[key];
-                });
-                const basePath = computed(() => (isClimbing.value ? '/climbing' : '/blog/posts'));
-                const currentPage = computed(() => payload.value?.currentPage || 1);
-                const totalPages = computed(() => payload.value?.totalPages || 1);
-                const heroPost = computed(() => payload.value?.heroPost || null);
-                const hasSearchQuery = computed(() => !!payload.value?.hasSearchQuery);
-                const hasNoSearchResults = computed(() => !!payload.value?.hasNoSearchResults);
-                const displayQuery = computed(() => payload.value?.rawQuery || payload.value?.query || '');
-                const allGridPosts = computed(() => [
-                    ...(payload.value?.gridPosts || []),
-                    ...extraPosts.value,
-                ]);
-
-                const { setup: setupObserver, disconnect: disconnectObserver } = useInfiniteScroll(infiniteTrigger, {
-                    isEnabled: () => isHomepage.value && hasMore.value,
-                    isLoading: () => loadingMore.value,
-                    onLoadMore: loadMore,
-                });
-
-                async function loadMore() {
-                    if (loadingMore.value || !hasMore.value || !isHomepage.value) return;
-                    loadingMore.value = true;
-                    try {
-                        const nextPage = infinitePage.value + 1;
-                        const activeQ = payload.value?.rawQuery || '';
-                        const url = `/api/posts?section=home&page=${nextPage}${activeQ ? '&query=' + encodeURIComponent(activeQ) : ''}`;
-                        const res = await fetch(url);
-                        if (res.ok) {
-                            const json = await res.json();
-                            const pageItems = Array.isArray(json.gridPosts) ? json.gridPosts : [];
-                            if (pageItems.length > 0) {
-                                const seenIds = new Set();
-                                if (heroPost.value && heroPost.value.id) seenIds.add(heroPost.value.id);
-                                (payload.value?.gridPosts || []).forEach((p) => p && seenIds.add(p.id));
-                                extraPosts.value.forEach((p) => p && seenIds.add(p.id));
-
-                                const freshItems = pageItems.filter(
-                                    (item) => item && item.id && !seenIds.has(item.id)
-                                );
-                                extraPosts.value.push(...freshItems);
-                                infinitePage.value = nextPage;
-                                hasMore.value = (json.currentPage || nextPage) < (json.totalPages || 1);
-
-                                const key = getListCacheKey(props.section, route.query);
-                                if (listCache.has(key)) {
-                                    setBoundedCache(
-                                        listCache,
-                                        key,
-                                        {
-                                            data: payload.value,
-                                            extraPosts: [...extraPosts.value],
-                                            infinitePage: infinitePage.value,
-                                            hasMore: hasMore.value,
-                                        },
-                                        25
-                                    );
-                                }
-                            } else {
-                                hasMore.value = false;
-                            }
-                        } else {
-                            hasMore.value = false;
-                        }
-                    } catch (err) {
-                        console.error('Error loading more posts:', err);
-                        hasMore.value = false;
-                    } finally {
-                        loadingMore.value = false;
-                        if (!hasMore.value) disconnectObserver();
-                    }
-                }
-
-                function applyPayload(data, snapshot) {
-                    payload.value = data;
-                    const isInputFocused = typeof document !== 'undefined' && document.activeElement && document.activeElement.id === 'site-search-input';
-                    if (!isInputFocused) {
-                        searchQuery.value = data.rawQuery || '';
-                    }
-                    if (snapshot) {
-                        extraPosts.value = [...(snapshot.extraPosts || [])];
-                        infinitePage.value = snapshot.infinitePage || data.currentPage || 1;
-                        hasMore.value = !!snapshot.hasMore;
-                    } else {
-                        extraPosts.value = [];
-                        infinitePage.value = data.currentPage || 1;
-                        hasMore.value = isHomepage.value && (data.currentPage || 1) < (data.totalPages || 1);
-                    }
-                    if (data.pageTitle) document.title = data.pageTitle;
-
-                    nextTick(() => {
-                        if (!isHomepage.value && searchBarRef.value && isDesktop() && !isInputFocused) {
-                            searchBarRef.value.focusInput({ preventScroll: true });
-                        }
-                        setupObserver();
-                    });
-                }
-
-                function loadRouteData() {
-                    return runLoad({
-                        onBefore: disconnectObserver,
-                        tryHydrate: () => {
-                            const hydrated = consumeInitialPayload(
-                                'posts-list',
-                                (p) => p.isHomepage === isHomepage.value && p.isClimbing === isClimbing.value
-                            );
-                            if (hydrated) applyPayload(hydrated);
-                            return hydrated;
-                        },
-                        tryPrefetch: () => {
-                            const prefetched = consumeResolvedPayload(route.fullPath, 'posts-list');
-                            if (prefetched && prefetched.entry) {
-                                applyPayload(prefetched.entry.data, prefetched.entry);
-                                return prefetched;
-                            }
-                            return null;
-                        },
-                        fetchRemote: (signal) => fetchPostsPayload(props.section, route.query, signal),
-                        onSuccess: (entry) => applyPayload(entry.data, entry),
-                    });
-                }
-
-                const { schedule: scheduleSearch, cancel: cancelSearch } = useDebouncedSearch((val) => {
-                    performSearch(val, false);
-                }, 500);
-
-                function performSearch(queryText, isManual = false) {
-                    cancelSearch();
-                    const trimmed = (queryText || '').trim();
-                    const currentQuery = (route.query.query || '').trim();
-
-                    if (trimmed === currentQuery) return;
-
-                    const queryObj = trimmed ? { query: trimmed } : {};
-                    if (isManual) {
-                        router.push({
-                            path: basePath.value,
-                            query: queryObj,
-                        });
-                    } else {
-                        router.replace({
-                            path: basePath.value,
-                            query: queryObj,
-                        });
-                    }
-                }
-
-                function onSearchInput(val) {
-                    searchQuery.value = val;
-                    scheduleSearch(val);
-                }
-
-                function handleSearch() {
-                    performSearch(searchQuery.value, true);
-                }
-
-                function clearSearch() {
-                    cancelSearch();
-                    searchQuery.value = '';
-                    if (searchBarRef.value && isDesktop()) {
-                        searchBarRef.value.focusInput();
-                    }
-                    if (route.query.query) {
-                        router.replace({ path: basePath.value });
-                    }
-                }
-
-                function pageLocation(targetPage) {
-                    const query = {};
-                    if (targetPage > 1 || route.query.page) query.page = String(targetPage);
-                    if (route.query.query) query.query = String(route.query.query);
-                    if (route.query.climbType) query.climbType = String(route.query.climbType);
-                    return { path: basePath.value, query };
-                }
-
-                watch(
-                    () => [props.section, route.fullPath],
-                    () => loadRouteData(),
-                    { immediate: true }
-                );
-
-                return {
-                    siteName: injectedConfig.siteName || DEFAULT_SITE_NAME,
-                    socials: injectedConfig.socials || [],
-                    loading,
-                    fetchError,
-                    payload,
-                    loadRouteData,
-                    isHomepage,
-                    isClimbing,
-                    sectionMeta,
-                    basePath,
-                    searchQuery,
-                    searchBarRef,
-                    infiniteTrigger,
-                    currentPage,
-                    totalPages,
-                    heroPost,
-                    hasSearchQuery,
-                    hasNoSearchResults,
-                    displayQuery,
-                    allGridPosts,
-                    loadingMore,
-                    hasMore,
-                    onSearchInput,
-                    handleSearch,
-                    clearSearch,
-                    pageLocation,
-                    trackPostClick,
-                };
-            },
-            template: `
-                <div>
-                    <hero-section v-if="isHomepage" :site-name="siteName" :socials="socials" />
-                    <div class="bg-base-100 pt-16 flex flex-col justify-between"
-                        :class="!isHomepage ? 'min-h-[calc(100vh-12.54rem)]' : 'pb-12'">
-                        <div class="max-w-6xl mx-auto px-4 w-full">
-                            <div class="text-center">
-                                <template v-if="!isHomepage">
-                                    <router-link :to="basePath" class="no-underline">
-                                        <div class="mt-12 mb-6 text-center">
-                                            <h1 class="text-5xl font-bold text-accent">
-                                                {{ sectionMeta.heading }}
-                                            </h1>
-                                        </div>
-                                    </router-link>
-                                    <p class="mt-8 text-lg text-base-content">
-                                        {{ sectionMeta.subheading }}
-                                    </p>
-                                    <search-bar
-                                        ref="searchBarRef"
-                                        :model-value="searchQuery"
-                                        @update:model-value="onSearchInput"
-                                        :action="basePath"
-                                        :loading="loading"
-                                        :placeholder="sectionMeta.searchPlaceholder"
-                                        :label="sectionMeta.searchLabel"
-                                        @submit="handleSearch"
-                                        @clear="clearSearch"
-                                    />
-                                    <div v-if="!hasSearchQuery" class="my-8 w-full">
-                                        <div class="flex justify-end w-full">
-                                            <router-link to="/" class="btn btn-accent btn-sm gap-2 transition-all duration-200 rounded-xl">
-                                                <app-icon name="back" />
-                                                Back Home
-                                            </router-link>
-                                        </div>
-                                    </div>
-                                </template>
-                            </div>
-
-                            <div v-if="loading && !payload" class="py-16 flex justify-center">
-                                <span class="loading loading-spinner loading-lg text-accent" role="status" aria-label="Loading posts"></span>
-                            </div>
-                            <route-error-view v-else-if="fetchError && !payload" @retry="loadRouteData" />
-                            <template v-else-if="payload">
-                                <!-- Hero Post -->
-                                <hero-post-card v-if="heroPost" :post="heroPost" />
-
-                                <div v-if="hasNoSearchResults" class="mx-auto max-w-xl py-16 text-center">
-                                    <h2 class="mb-4 text-5xl font-bold text-accent">No search results</h2>
-                                    <p class="mb-6 text-lg text-base-content">
-                                        {{ isClimbing ? 'No climbing entries' : 'No blog posts' }} matched "{{ displayQuery }}".
-                                    </p>
-                                    <router-link :to="basePath" class="btn btn-primary">Clear Search</router-link>
-                                </div>
-
-                                <template v-else>
-                                    <div v-if="hasSearchQuery" class="mb-12 pt-8 text-center">
-                                        <p class="mb-4 text-lg text-base-content">
-                                            Results for <span class="text-lg text-secondary font-semibold">"{{ displayQuery }}"</span>
-                                        </p>
-                                    </div>
-                                    <router-link v-else-if="heroPost" :to="basePath" class="no-underline">
-                                        <div class="mb-12 text-center">
-                                            <h2 class="text-5xl font-bold text-accent">Older Posts</h2>
-                                        </div>
-                                    </router-link>
-
-                                    <div class="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-                                        <post-grid-card
-                                            v-for="(blog, index) in allGridPosts"
-                                            :key="blog.id"
-                                            :blog="blog"
-                                            :is-lcp="!isHomepage && index === 0"
-                                        />
-                                        <div v-if="isHomepage" id="infinite-scroll-trigger" ref="infiniteTrigger" v-show="hasMore"
-                                            class="col-span-full py-8 flex justify-center items-center w-full min-h-[4rem]"
-                                            aria-live="polite">
-                                            <span v-show="loadingMore"
-                                                class="loading loading-spinner loading-lg text-accent"
-                                                role="status"
-                                                aria-label="Loading more posts"></span>
-                                        </div>
-                                    </div>
-                                </template>
-                            </template>
-                        </div>
-
-                        <pagination-nav
-                            v-if="!isHomepage && !hasNoSearchResults && payload"
-                            :current-page="currentPage"
-                            :total-pages="totalPages"
-                            :page-location="pageLocation"
-                        />
-                    </div>
-                </div>
-            `,
-        };
 
         const BlogDetailView = {
             name: 'BlogDetailView',
@@ -1019,6 +648,8 @@
                 return {
                     navigation: appConfig.navigation || [],
                     socials: appConfig.socials || [],
+                    navbarTitle: appConfig.navbarTitle || "Through Frank's Frame",
+                    navbarSubtitle: appConfig.navbarSubtitle || 'Visual Stories',
                     currentYear: appConfig.currentYear || new Date().getFullYear(),
                     drawerOpen,
                     currentTheme,
@@ -1030,7 +661,7 @@
                 <div class="drawer flex-1">
                     <input id="my-drawer-3" v-model="drawerOpen" type="checkbox" class="drawer-toggle" aria-label="Toggle navigation drawer" />
                     <div class="drawer-content flex min-h-full flex-col">
-                        <site-navbar :navigation="navigation" :socials="socials" :current-theme="currentTheme" @toggle-theme="onToggleTheme" />
+                        <site-navbar :navigation="navigation" :socials="socials" :navbar-title="navbarTitle" :navbar-subtitle="navbarSubtitle" :current-theme="currentTheme" @toggle-theme="onToggleTheme" />
                         <main id="main-content" tabindex="-1" class="prose max-w-none flex-1 pt-16">
                             <router-view :key="$route.name || $route.path"></router-view>
                         </main>

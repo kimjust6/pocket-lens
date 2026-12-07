@@ -6,7 +6,7 @@ const analytics = require("./analytics.js");
 const seo = require("./seo.js");
 const viewModels = require("./viewModels.js");
 const routeHandlers = require("./routeHandlers.js");
-const { getAdjacentPosts, getNavbarLinks } = require("./pocket.js");
+const { getAdjacentPosts, getNavbarLinks, getSiteSettings } = require("./pocket.js");
 
 module.exports = Object.assign(
     {},
@@ -15,5 +15,5 @@ module.exports = Object.assign(
     seo,
     viewModels,
     routeHandlers,
-    { getAdjacentPosts, getNavbarLinks }
+    { getAdjacentPosts, getNavbarLinks, getSiteSettings }
 );

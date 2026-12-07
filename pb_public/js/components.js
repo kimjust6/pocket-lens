@@ -351,6 +351,8 @@
         props: {
             navigation: { type: Array, default: () => [] },
             socials: { type: Array, default: () => [] },
+            navbarTitle: { type: String, default: "Through Frank's Frame" },
+            navbarSubtitle: { type: String, default: 'Visual Stories' },
             currentTheme: { type: String, default: 'dark' },
         },
         emits: ['toggle-theme'],
@@ -364,10 +366,10 @@
                 </div>
                 <div class="flex-1 flex items-center min-w-0">
                     <router-link to="/"
-                        class="flex items-baseline gap-2.5 font-semibold tracking-tight hover:text-accent transition-colors duration-200 no-underline text-base-content truncate"
+                        class="flex flex-col leading-tight font-semibold tracking-tight hover:text-accent transition-colors duration-200 no-underline text-base-content truncate"
                         :aria-current="$route.path === '/' ? 'page' : null">
-                        <span class="text-base sm:text-lg">Through Frank's Frame</span>
-                        <span class="hidden md:inline text-xs font-normal text-base-content/55">Visual Stories</span>
+                        <span class="text-base sm:text-lg">{{ navbarTitle }}</span>
+                        <span class="text-[11px] font-normal text-base-content/55">{{ navbarSubtitle }}</span>
                     </router-link>
                 </div>
                 <div class="hidden flex-none lg:flex items-center gap-6 px-2 text-sm">

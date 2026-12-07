@@ -8,7 +8,7 @@ const {
     SITE_NAVIGATION,
     SITE_SOCIALS,
 } = require('./utils/constants.js');
-const { getBaseUrl, getNavbarLinks } = require('./utils/albums.js');
+const { getBaseUrl, getNavbarLinks, getSiteSettings } = require('./utils/albums.js');
 
 /** @type {import('pocketpages').MiddlewareLoaderFunc} */
 module.exports = function (api) {
@@ -49,58 +49,69 @@ module.exports = function (api) {
                     "connect-src 'self' https://*.youtube.com https://youtubei.googleapis.com https://yt3.ggpht.com https://www.google-analytics.com https://www.googletagmanager.com",
                     "media-src 'self' blob: https://*.youtube.com https://*.googlevideo.com",
                     "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com",
-                    "font-src 'self' data: https://cdnjs.cloudflare.com",
+                    "font-src 'self' data:",
                     "worker-src 'self' blob:",
                 ].join('; ')
             );
         }
     } catch (_) {}
 
-    const baseUrl = getBaseUrl();
+    const site = getSiteSettings();
+    const resolvedSiteName = site.site_title || SITE_NAME;
+    const resolvedSiteDesc = site.site_description || SITE_DESCRIPTION;
+    const resolvedAuthorName = site.author_name || AUTHOR_NAME;
+    const resolvedAuthorUrl = site.author_url || AUTHOR_URL;
+    const resolvedTwitter = site.twitter_handle || TWITTER_HANDLE;
+    const resolvedGaId = site.ga_measurement_id || GA_MEASUREMENT_ID;
+    const resolvedLocale = site.og_locale || 'en_CA';
+    const baseUrl = getBaseUrl() || site.base_url;
     const pageUrl = pathname === '/' ? `${baseUrl}/` : `${baseUrl}${pathname}`;
-    const defaultOgImage = `${baseUrl}/og-image.png`;
+    const ogImgSetting = site.og_image || '/og-image.png';
+    const defaultOgImage = /^https?:\/\//i.test(ogImgSetting) ? ogImgSetting : `${baseUrl}${ogImgSetting.startsWith('/') ? '' : '/'}${ogImgSetting}`;
 
     return {
         currentPath: pathname,
         baseUrl,
-        siteName: SITE_NAME,
-        siteDescription: SITE_DESCRIPTION,
-        authorName: AUTHOR_NAME,
-        authorUrl: AUTHOR_URL,
-        gaMeasurementId: GA_MEASUREMENT_ID,
+        siteName: resolvedSiteName,
+        navbarTitle: site.navbar_title || "Through Frank's Frame",
+        navbarSubtitle: site.navbar_subtitle || "Visual Stories",
+        siteDescription: resolvedSiteDesc,
+        authorName: resolvedAuthorName,
+        authorUrl: resolvedAuthorUrl,
+        gaMeasurementId: resolvedGaId,
         metadata: [
             // Basic metadata
-            { name: 'title', content: SITE_NAME },
-            { name: 'description', content: SITE_DESCRIPTION },
+            { name: 'title', content: resolvedSiteName },
+            { name: 'description', content: resolvedSiteDesc },
             { name: 'url', content: pageUrl },
             { name: 'robots', content: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1' },
 
             // Open Graph metadata
-            { name: 'og:title', content: SITE_NAME },
+            { name: 'og:title', content: resolvedSiteName },
             { name: 'og:type', content: 'website' },
             { name: 'og:url', content: pageUrl },
             { name: 'og:image', content: defaultOgImage },
             { name: 'og:image:secure_url', content: defaultOgImage },
             { name: 'og:image:type', content: 'image/png' },
-            { name: 'og:image:alt', content: `${SITE_NAME} Cover` },
+            { name: 'og:image:alt', content: `${resolvedSiteName} Cover` },
             { name: 'og:image:width', content: '1200' },
             { name: 'og:image:height', content: '630' },
-            { name: 'og:description', content: SITE_DESCRIPTION },
-            { name: 'og:site_name', content: SITE_NAME },
-            { name: 'og:locale', content: 'en_CA' },
+            { name: 'og:description', content: resolvedSiteDesc },
+            { name: 'og:site_name', content: resolvedSiteName },
+            { name: 'og:locale', content: resolvedLocale },
 
             // Author details
-            { name: 'author', content: AUTHOR_NAME },
-            { name: 'article:author', content: AUTHOR_URL },
-            { name: 'article:author:name', content: AUTHOR_NAME },
-            { name: 'article:publisher', content: `${AUTHOR_URL}/` },
+            { name: 'author', content: resolvedAuthorName },
+            { name: 'article:author', content: resolvedAuthorUrl },
+            { name: 'article:author:name', content: resolvedAuthorName },
+            { name: 'article:publisher', content: `${resolvedAuthorUrl}/` },
 
             // Twitter Card metadata
             { name: 'twitter:card', content: 'summary_large_image' },
-            { name: 'twitter:site', content: TWITTER_HANDLE },
-            { name: 'twitter:creator', content: TWITTER_HANDLE },
-            { name: 'twitter:title', content: SITE_NAME },
-            { name: 'twitter:description', content: SITE_DESCRIPTION },
+            { name: 'twitter:site', content: resolvedTwitter },
+            { name: 'twitter:creator', content: resolvedTwitter },
+            { name: 'twitter:title', content: resolvedSiteName },
+            { name: 'twitter:description', content: resolvedSiteDesc },
             { name: 'twitter:image', content: defaultOgImage },
             { name: 'twitter:url', content: pageUrl },
         ],

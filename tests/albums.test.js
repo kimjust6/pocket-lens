@@ -18,6 +18,8 @@ const {
     extractAlbumCoverFromHtml,
     buildAlbumImageUrls,
     getLensAlbumsPayload,
+    getNavbarLinks,
+    getSiteSettings,
 } = require("../pb_hooks/pages/utils/albums.js");
 const { applySinglePostMetadata } = require("../pb_hooks/pages/utils/seo.js");
 
@@ -188,8 +190,39 @@ describe("blog format & view-model helpers", () => {
         });
         assert.equal(ctx.lcpPreload.href, "/img.webp?thumb=1000x0");
         assert.equal(ctx.lcpPreload.sizes, "(max-width: 1024px) 100vw, 896px");
-        assert.equal(ctx.appConfig.heroCards.length, 2);
         assert.equal(ctx.appConfig.staticPages.length, 3);
+    });
+
+    it("filters navbar links to safe URLs and preserves order", () => {
+        const links = getNavbarLinks({
+            bypassCache: true,
+            findRecords: () => [
+                { text: "Portfolio", link: "https://www.jkim.win" },
+                { text: "FAQ", link: "/faq" },
+                { text: "XSS", link: "javascript:alert(1)" },
+                { text: "Proto", link: "//evil.example/x" },
+                { text: "Empty", link: "" },
+            ],
+        });
+        assert.deepEqual(links, [
+            { name: "Portfolio", url: "https://www.jkim.win" },
+            { name: "FAQ", url: "/faq" },
+        ]);
+    });
+
+    it("merges site_settings overrides with defaults", () => {
+        const settings = getSiteSettings({
+            bypassCache: true,
+            findRecords: () => [
+                { name: "site_title", value: "Custom Title" },
+                { name: "navbar_subtitle", value: "Custom Subtitle" },
+                { name: "empty_val", value: "" },
+            ],
+        });
+        assert.equal(settings.site_title, "Custom Title");
+        assert.equal(settings.navbar_subtitle, "Custom Subtitle");
+        assert.equal(settings.navbar_title, "Through Frank's Frame");
+        assert.equal(settings.twitter_handle, "@MatchaLatteTea");
     });
 
     it("extracts album cover from Google Photos or og:image when coverImage is empty", () => {

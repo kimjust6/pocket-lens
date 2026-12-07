@@ -466,5 +466,6 @@ module.exports = {
     serializeSinglePostPayload,
     buildBlogPostsPayload,
     buildSinglePostPayload,
+    fetchAlbumImages,
     getLensAlbumsPayload,
 };

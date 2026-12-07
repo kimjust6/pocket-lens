@@ -1,5 +1,4 @@
 const {
-    HERO_CARDS,
     IMAGE_SIZES,
     POST_TYPE_CONFIG,
     STATIC_PAGES,
@@ -155,10 +154,11 @@ function buildLayoutContext(data = {}) {
         lcpPreload: getLcpPreload(data?.initialRouteData),
         appConfig: {
             siteName: data.siteName,
+            navbarTitle: data.navbarTitle || "Through Frank's Frame",
+            navbarSubtitle: data.navbarSubtitle || "Visual Stories",
             currentYear: new Date().getFullYear(),
             navigation: data.navigation || [],
             socials: data.socials || [],
-            heroCards: HERO_CARDS,
             sections: {
                 blog: pickSectionMeta(POST_TYPE_CONFIG.blog),
                 climbing: pickSectionMeta(POST_TYPE_CONFIG.climbing),
