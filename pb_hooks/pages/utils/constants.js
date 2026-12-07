@@ -1,5 +1,6 @@
 const POCKET_BLOGPOSTS = "blog_posts"
 const POCKET_CLIMBING_POSTS = "climbing_posts"
+const POCKET_NAVBAR_LINKS = "navbar_links"
 const DISCORD_API_ENDPOINT = "https://zen.jkim.win/api/discord/send-dm/";
 
 const POCKET_COLLECTION_ADMIN_SETTINGS = "admin_settings";
@@ -170,6 +171,7 @@ const STATIC_PAGES = {
 module.exports = {
     POCKET_BLOGPOSTS,
     POCKET_CLIMBING_POSTS,
+    POCKET_NAVBAR_LINKS,
     DISCORD_API_ENDPOINT,
     POCKET_COLLECTION_ADMIN_SETTINGS,
     DISCORD_ID_JUSTIN,

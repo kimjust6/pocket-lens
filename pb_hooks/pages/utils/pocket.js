@@ -1,6 +1,7 @@
 const {
     POCKET_BLOGPOSTS,
     POCKET_CLIMBING_POSTS,
+    POCKET_NAVBAR_LINKS,
     POCKET_COLLECTION_ADMIN_SETTINGS,
     getPostTypeConfig,
 } = require('./constants')
@@ -449,6 +450,34 @@ function getLensAlbumPosts(limit = 50) {
     }
 }
 
+/**
+ * Fetch displayed navbar links from `navbar_links` sorted by `sortOrder,created`.
+ * @returns {Array<{ name: string, url: string }>}
+ */
+function getNavbarLinks() {
+    if (typeof $app === 'undefined') return [];
+    try {
+        const records = $app.findRecordsByFilter(
+            POCKET_NAVBAR_LINKS,
+            'isDisplayed = true',
+            'sortOrder,created',
+            50,
+            0
+        ) || [];
+        return records
+            .map((r) => ({
+                name: String(r.getString('text') || '').trim(),
+                url: String(r.getString('link') || '').trim(),
+            }))
+            .filter((item) => item.name && item.url);
+    } catch (err) {
+        try {
+            $app.logger().warn('Error querying navbar_links', 'error', err);
+        } catch (_) {}
+        return [];
+    }
+}
+
 module.exports = {
     getPostById,
     getPostsByTitlePrefix,
@@ -464,6 +493,7 @@ module.exports = {
     getCombinedHomepagePosts,
     getAdjacentPosts,
     getLensAlbumPosts,
+    getNavbarLinks,
     getAdminSetting,
     getConfigValue,
 }

@@ -1030,7 +1030,7 @@
                 <div class="drawer flex-1">
                     <input id="my-drawer-3" v-model="drawerOpen" type="checkbox" class="drawer-toggle" aria-label="Toggle navigation drawer" />
                     <div class="drawer-content flex min-h-full flex-col">
-                        <site-navbar :navigation="navigation" :current-theme="currentTheme" @toggle-theme="onToggleTheme" />
+                        <site-navbar :navigation="navigation" :socials="socials" :current-theme="currentTheme" @toggle-theme="onToggleTheme" />
                         <main id="main-content" tabindex="-1" class="prose max-w-none flex-1 pt-16">
                             <router-view :key="$route.name || $route.path"></router-view>
                         </main>

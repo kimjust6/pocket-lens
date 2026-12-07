@@ -8,7 +8,7 @@ const {
     SITE_NAVIGATION,
     SITE_SOCIALS,
 } = require('./utils/constants.js');
-const { getBaseUrl } = require('./utils/albums.js');
+const { getBaseUrl, getNavbarLinks } = require('./utils/albums.js');
 
 /** @type {import('pocketpages').MiddlewareLoaderFunc} */
 module.exports = function (api) {
@@ -106,6 +106,6 @@ module.exports = function (api) {
         ],
         theme: cookieValue,
         navigation: SITE_NAVIGATION,
-        socials: SITE_SOCIALS,
+        socials: (typeof $app !== 'undefined' ? getNavbarLinks() : SITE_SOCIALS),
     };
 };

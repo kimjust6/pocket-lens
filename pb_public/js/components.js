@@ -350,21 +350,25 @@
         components: { AppIcon },
         props: {
             navigation: { type: Array, default: () => [] },
+            socials: { type: Array, default: () => [] },
             currentTheme: { type: String, default: 'dark' },
         },
         emits: ['toggle-theme'],
         template: `
-            <nav class="navbar glass-surface w-full fixed top-0 left-0 right-0 z-40 navbar-persistent"
+            <nav class="navbar glass-surface w-full fixed top-0 left-0 right-0 z-40 px-3 sm:px-6 navbar-persistent"
                 aria-label="Main Navigation">
                 <div v-if="navigation && navigation.length" class="flex-none lg:hidden">
                     <label for="my-drawer-3" aria-label="Open sidebar menu" class="btn btn-square btn-ghost">
                         <app-icon name="menu" />
                     </label>
                 </div>
-                <div class="menu menu-horizontal mx-2 flex-1 px-2">
+                <div class="flex-1 flex items-center min-w-0">
                     <router-link to="/"
-                        class="font-medium hover:text-secondary transition-colors duration-200 no-underline text-base-content"
-                        :aria-current="$route.path === '/' ? 'page' : null">Home</router-link>
+                        class="flex items-baseline gap-2.5 font-semibold tracking-tight hover:text-accent transition-colors duration-200 no-underline text-base-content truncate"
+                        :aria-current="$route.path === '/' ? 'page' : null">
+                        <span class="text-base sm:text-lg">Through Frank's Frame</span>
+                        <span class="hidden md:inline text-xs font-normal text-base-content/55">Visual Stories</span>
+                    </router-link>
                 </div>
                 <div class="hidden flex-none lg:flex items-center gap-6 px-2 text-sm">
                     <router-link v-for="item in navigation" :key="item.url" :to="item.url"
@@ -374,7 +378,19 @@
                         {{ item.title }}
                     </router-link>
                 </div>
-                <div class="flex-none ml-2">
+                <ul v-if="socials && socials.length" class="flex-none flex items-center gap-3 sm:gap-5 mr-2 sm:mr-3">
+                    <li v-for="social in socials" :key="social.name + ':' + social.url">
+                        <a :href="social.url"
+                            :target="social.url && social.url.startsWith('/') ? null : '_blank'"
+                            :rel="social.url && social.url.startsWith('/') ? null : 'noopener noreferrer'"
+                            :aria-label="social.name"
+                            :title="social.name"
+                            class="flex items-center text-base-content/75 hover:text-accent transition-colors duration-200 no-underline text-xs sm:text-sm font-medium">
+                            <span>{{ social.name }}</span>
+                        </a>
+                    </li>
+                </ul>
+                <div class="flex-none">
                     <button @click="$emit('toggle-theme')" type="button"
                         class="flex items-center justify-center group cursor-pointer bg-transparent p-2 rounded-xl border border-transparent hover:border-accent/50 transition-all duration-200"
                         aria-label="Toggle theme">
@@ -984,27 +1000,8 @@
                 <aside
                     v-show="sidebarOpen"
                     class="flex w-full shrink-0 flex-col border-t border-base-content/10 bg-base-200 lg:h-full lg:w-[22.5rem] lg:border-t-0 lg:border-l xl:w-[25rem] overflow-y-auto"
-                    aria-label="Album thumbnails and info"
+                    aria-label="Album thumbnails"
                 >
-                    <header class="px-6 pt-6 pb-5 text-right border-b border-base-content/10">
-                        <h1 class="text-2xl font-bold tracking-tight text-base-content">Through Frank's Frame</h1>
-                        <p class="mt-1.5 text-sm text-base-content/70">
-                            Visual Stories
-                        </p>
-                        <ul v-if="socials.length" class="mt-4 flex flex-wrap justify-end gap-3 text-xs">
-                            <li v-for="social in socials" :key="social.name">
-                                <a
-                                    :href="social.url"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    class="font-medium text-base-content/70 hover:text-accent transition-colors no-underline"
-                                >
-                                    {{ social.name }}
-                                </a>
-                            </li>
-                        </ul>
-                    </header>
-
                     <div v-if="items.length" class="grid grid-cols-2 gap-0 flex-1 content-start" role="list" aria-label="Album thumbnails">
                         <button
                             v-for="(item, idx) in items"

@@ -1,18 +1,20 @@
-<nav class="navbar glass-surface w-full fixed top-0 left-0 right-0 z-40 navbar-persistent"
+<nav class="navbar glass-surface w-full fixed top-0 left-0 right-0 z-40 px-3 sm:px-6 navbar-persistent"
     aria-label="Main Navigation">
     <% if (data.navigation && data.navigation.length) { %>
     <div class="flex-none lg:hidden">
-        <!-- hamburger icon -->
         <label for="my-drawer-3" aria-label="Open sidebar menu" class="btn btn-square btn-ghost">
             <%- include('icon.ejs', { name: 'menu' }) %>
         </label>
     </div>
     <% } %>
 
-    <div class="menu menu-horizontal mx-2 flex-1 px-2">
+    <div class="flex-1 flex items-center min-w-0">
         <a href="/"
-            class="font-medium hover:text-secondary transition-colors duration-200 no-underline text-base-content"
-            aria-current="<%= data.currentPath === '/' ? 'page' : 'false' %>">Home</a>
+            class="flex items-baseline gap-2.5 font-semibold tracking-tight hover:text-accent transition-colors duration-200 no-underline text-base-content truncate"
+            aria-current="<%= data.currentPath === '/' ? 'page' : 'false' %>">
+            <span class="text-base sm:text-lg">Through Frank's Frame</span>
+            <span class="hidden md:inline text-xs font-normal text-base-content/55">Visual Stories</span>
+        </a>
     </div>
     <div class="hidden flex-none lg:flex items-center gap-6 px-2 text-sm">
         <% (data.navigation || []).forEach(function(item) { %>
@@ -22,7 +24,23 @@
             </a>
         <% }); %>
     </div>
-    <div class="flex-none ml-2">
+    <% if (data.socials && data.socials.length) { %>
+    <ul class="flex-none flex items-center gap-3 sm:gap-5 mr-2 sm:mr-3">
+        <% data.socials.forEach(function(social) { %>
+        <% const isInternal = social.url && social.url.startsWith('/'); %>
+        <li>
+            <a href="<%= social.url %>"
+                <% if (!isInternal) { %>target="_blank" rel="noopener noreferrer"<% } %>
+                aria-label="<%= social.name %>"
+                title="<%= social.name %>"
+                class="flex items-center text-base-content/75 hover:text-accent transition-colors duration-200 no-underline text-xs sm:text-sm font-medium">
+                <span><%= social.name %></span>
+            </a>
+        </li>
+        <% }); %>
+    </ul>
+    <% } %>
+    <div class="flex-none">
         <button onclick="toggleTheme()" type="button"
             class="flex items-center justify-center group cursor-pointer bg-transparent p-2 rounded-xl border border-transparent hover:border-accent/50 transition-all duration-200"
             aria-label="Toggle theme">
