@@ -12,11 +12,10 @@ routerUse((e) => {
 
         if (
             (method === "GET" || method === "HEAD") &&
-            // PocketBase admin dashboard, API routes and clippy webhooks
+            // PocketBase admin dashboard and API routes
             cleanPath !== "_" &&
             !cleanPath.startsWith("_/") &&
             !cleanPath.startsWith("api/") &&
-            !cleanPath.startsWith("clippy/") &&
             cleanPath !== "blog/rss.xml" &&
             cleanPath !== "climbing/rss.xml"
         ) {

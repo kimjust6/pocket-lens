@@ -16,9 +16,6 @@ export const Collections = {
 	ClimbingPosts: "climbing_posts",
 	Huggies: "huggies",
 	Users: "users",
-	ZendeskOrganizations: "zendesk_organizations",
-	ZendeskTickets: "zendesk_tickets",
-	ZendeskuserDiscorduser: "zendeskuser_discorduser",
 } as const
 export type Collections = typeof Collections[keyof typeof Collections]
 
@@ -178,37 +175,6 @@ export type UsersRecord = {
 	verified?: boolean
 }
 
-export type ZendeskOrganizationsRecord = {
-	created: IsoAutoDateString
-	id: string
-	organizationId?: string
-	organizationName?: string
-	shortHand?: string
-	updated: IsoAutoDateString
-}
-
-export type ZendeskTicketsRecord<Tdata = unknown> = {
-	created: IsoAutoDateString
-	data?: null | Tdata
-	id: string
-	ticketId?: number
-	ticketType?: string
-	updated: IsoAutoDateString
-	zendeskActorId?: number
-	zendeskUserId?: number
-}
-
-export type ZendeskuserDiscorduserRecord = {
-	created: IsoAutoDateString
-	description?: string
-	discord_id?: string
-	id: string
-	name?: string
-	notification_options?: string
-	updated: IsoAutoDateString
-	zendesk_id?: string
-}
-
 // Response types include system fields and match responses from the PocketBase API
 export type AuthoriginsResponse<Texpand = unknown> = Required<AuthoriginsRecord> & BaseSystemFields<Texpand>
 export type ExternalauthsResponse<Texpand = unknown> = Required<ExternalauthsRecord> & BaseSystemFields<Texpand>
@@ -220,9 +186,6 @@ export type BlogPostsResponse<Texpand = unknown> = Required<BlogPostsRecord> & B
 export type ClimbingPostsResponse<Texpand = unknown> = Required<ClimbingPostsRecord> & BaseSystemFields<Texpand>
 export type HuggiesResponse<Texpand = unknown> = Required<HuggiesRecord> & BaseSystemFields<Texpand>
 export type UsersResponse<Texpand = unknown> = Required<UsersRecord> & AuthSystemFields<Texpand>
-export type ZendeskOrganizationsResponse<Texpand = unknown> = Required<ZendeskOrganizationsRecord> & BaseSystemFields<Texpand>
-export type ZendeskTicketsResponse<Tdata = unknown, Texpand = unknown> = Required<ZendeskTicketsRecord<Tdata>> & BaseSystemFields<Texpand>
-export type ZendeskuserDiscorduserResponse<Texpand = unknown> = Required<ZendeskuserDiscorduserRecord> & BaseSystemFields<Texpand>
 
 // Types containing all Records and Responses, useful for creating typing helper functions
 
@@ -237,9 +200,6 @@ export type CollectionRecords = {
 	climbing_posts: ClimbingPostsRecord
 	huggies: HuggiesRecord
 	users: UsersRecord
-	zendesk_organizations: ZendeskOrganizationsRecord
-	zendesk_tickets: ZendeskTicketsRecord
-	zendeskuser_discorduser: ZendeskuserDiscorduserRecord
 }
 
 export type CollectionResponses = {
@@ -253,9 +213,6 @@ export type CollectionResponses = {
 	climbing_posts: ClimbingPostsResponse
 	huggies: HuggiesResponse
 	users: UsersResponse
-	zendesk_organizations: ZendeskOrganizationsResponse
-	zendesk_tickets: ZendeskTicketsResponse
-	zendeskuser_discorduser: ZendeskuserDiscorduserResponse
 }
 
 // Utility types for create/update operations

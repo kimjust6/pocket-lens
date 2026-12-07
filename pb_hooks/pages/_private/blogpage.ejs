@@ -54,10 +54,9 @@
                             <%- include('icon.ejs', { name: 'back' }) %>
                             Back
                         </button>
-                        <a href="<%= blogView.backLink %>"
+                        <a href="/"
                             class="btn btn-accent btn-sm gap-2 rounded-full transition-all duration-200">
-                            <%- include('icon.ejs', { name: blogView.isClimbing ? 'mountain' : 'code' }) %>
-                            <%= blogView.backLabel %>
+                            Gallery
                         </a>
                         <% if (blogView.immichUrl) { %>
                         <a href="<%= blogView.immichUrl %>" target="_blank" rel="noopener noreferrer"

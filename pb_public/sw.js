@@ -55,10 +55,9 @@ self.addEventListener('fetch', (event) => {
         return; // Pass through directly to network
     }
 
-    // Bypass analytics, auth, webhook, and JSON API routes (allow /api/files/ for images)
+    // Bypass analytics, auth, and JSON API routes (allow /api/files/ for images)
     if (
         url.pathname.startsWith('/_/') ||
-        url.pathname.startsWith('/clippy/') ||
         (url.pathname.startsWith('/api/') && !url.pathname.startsWith('/api/files/')) ||
         url.pathname.includes('/auth-')
     ) {

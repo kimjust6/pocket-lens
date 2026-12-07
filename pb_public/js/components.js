@@ -749,7 +749,6 @@
                     if (
                         url.pathname.startsWith('/api/') ||
                         url.pathname.startsWith('/_/') ||
-                        url.pathname.startsWith('/clippy/') ||
                         url.pathname.endsWith('.xml') ||
                         url.pathname.endsWith('.txt')
                     ) {
@@ -904,8 +903,7 @@
                             Add an <code class="rounded bg-white/10 px-1.5 py-0.5">immichUrl</code> or <code class="rounded bg-white/10 px-1.5 py-0.5">googlePhotosUrl</code> to any blog post in PocketBase to feature its album here.
                         </p>
                         <div class="mt-5 flex flex-wrap justify-center gap-3">
-                            <router-link to="/blog/posts" class="btn btn-accent btn-sm rounded-full">Browse Blog Posts</router-link>
-                            <a href="/_/" class="btn btn-outline btn-sm rounded-full text-neutral-content">Open PocketBase Admin</a>
+                            <a href="/_/" class="btn btn-accent btn-sm rounded-full">Open PocketBase Admin</a>
                         </div>
                     </div>
 

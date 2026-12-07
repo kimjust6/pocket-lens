@@ -48,10 +48,7 @@
         const appConfig = readJsonScript('app-config-data', {
             siteName: DEFAULT_SITE_NAME,
             currentYear: new Date().getFullYear(),
-            navigation: [
-                { title: 'Climbing', url: '/climbing' },
-                { title: 'Development', url: '/blog/posts' },
-            ],
+            navigation: [],
             socials: [],
             staticPages: [],
         });
@@ -508,7 +505,7 @@
                     if (window.history.state && window.history.state.back) {
                         router.back();
                     } else {
-                        router.push(post.value?.backLink || (props.isClimbing ? '/climbing' : '/blog/posts'));
+                        router.push('/');
                     }
                 }
 
@@ -566,10 +563,9 @@
                                         <app-icon name="back" />
                                         Back
                                     </button>
-                                    <router-link :to="post.backLink"
+                                    <router-link to="/"
                                         class="btn btn-accent btn-sm gap-2 rounded-full transition-all duration-200">
-                                        <app-icon :name="post.isClimbing ? 'mountain' : 'code'" />
-                                        {{ post.backLabel }}
+                                        Gallery
                                     </router-link>
                                     <a v-if="post.immichUrl" :href="post.immichUrl" target="_blank" rel="noopener noreferrer"
                                         class="btn btn-primary btn-sm gap-2 rounded-full transition-all duration-200">
@@ -630,13 +626,10 @@
                 component: LensGalleryView,
                 props: { onEnter: () => consumeInitialPayload('lens-gallery') },
             },
-            { path: '/blog', redirect: '/blog/posts' },
-            { path: '/blog/posts', name: 'blog-list', component: BlogListView, props: { section: 'blog' } },
+            { path: '/blog', redirect: '/' },
+            { path: '/blog/posts', redirect: '/' },
             { path: '/blog/posts/:title/:id', name: 'blog-detail', component: BlogDetailView, props: { isClimbing: false } },
             { path: '/blog/posts/:title', name: 'blog-legacy', component: BlogDetailView, props: { isClimbing: false } },
-            { path: '/climbing', name: 'climbing-list', component: BlogListView, props: { section: 'climbing' } },
-            { path: '/climbing/:title/:id', name: 'climbing-detail', component: BlogDetailView, props: { isClimbing: true } },
-            { path: '/climbing/:title', name: 'climbing-legacy', component: BlogDetailView, props: { isClimbing: true } },
             ...staticRoutes,
             {
                 path: '/pagenotfound',

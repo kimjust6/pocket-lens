@@ -18,28 +18,13 @@ migrate((app) => {
             app.save(climbingPosts);
         }
 
-        const zendeskTickets = app.findCollectionByNameOrId("zendesk_tickets");
-        if (zendeskTickets) {
-            zendeskTickets.indexes = [
-                "CREATE INDEX `idx_zendesk_tickets_lookup` ON `zendesk_tickets` (`ticketId`, `created`)"
-            ];
-            app.save(zendeskTickets);
-        }
-
-        const zendeskDiscord = app.findCollectionByNameOrId("zendeskuser_discorduser");
-        if (zendeskDiscord) {
-            zendeskDiscord.indexes = [
-                "CREATE INDEX `idx_zendesk_discord_lookup` ON `zendeskuser_discorduser` (`zendesk_id`)"
-            ];
-            app.save(zendeskDiscord);
-        }
         console.log('[MIGRATION] Successfully created performance indexes');
     } catch (e) {
         console.log('[MIGRATION] Error creating performance indexes:', e);
     }
 }, (app) => {
     try {
-        const collections = ["blog_posts", "climbing_posts", "zendesk_tickets", "zendeskuser_discorduser"];
+        const collections = ["blog_posts", "climbing_posts"];
         collections.forEach((name) => {
             const col = app.findCollectionByNameOrId(name);
             if (col) {

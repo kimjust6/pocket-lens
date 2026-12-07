@@ -8,7 +8,7 @@ A personal blog application built with **PocketPages** (PocketBase), styled with
 *   **Modern UI**: Clean, responsive design using [DaisyUI](https://daisyui.com/) and [Tailwind CSS](https://tailwindcss.com/).
 *   **Server-Side Rendering**: Fast pages using EJS templates.
 *   **Zen Mode**: A dedicated minimalist page.
-*   **Custom Integrations**: Includes Zendesk and Discord webhook integrations.
+*   **Custom Integrations**: Includes Discord webhook integration.
 
 ## Prerequisites
 
