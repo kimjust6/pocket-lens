@@ -24,3 +24,32 @@ routerAdd("GET", "/blog/rss.xml", (e) => e.redirect(301, "/rss.xml?topic=blog"))
 routerAdd("GET", "/climbing/rss.xml", (e) => e.redirect(301, "/rss.xml?topic=climbing"));
 routerAdd("GET", "/sitemap", (e) => e.redirect(301, "/sitemap.xml"));
 routerAdd("GET", "/sitemap_index.xml", (e) => e.redirect(301, "/sitemap-index.xml"));
+
+routerAdd("GET", "/api/album-photo", (e) => {
+    const query = e.requestInfo()?.query || {};
+    const postId = String(query.id || "").trim();
+    const idx = parseInt(query.index, 10);
+    if (!postId || Number.isNaN(idx) || idx < 0) {
+        return e.json(400, { error: "Invalid album photo request" });
+    }
+
+    const { buildSinglePostPayload } = require(`${__hooks}/pages/utils/viewModels.js`);
+    const payload = buildSinglePostPayload(false, { id: postId });
+    if (!payload || !payload.found || !payload.post) {
+        return e.json(404, { error: "Album not found" });
+    }
+
+    const images = payload.post.albumImages || [];
+    if (!images[idx] || !images[idx].fullUrl) {
+        return e.json(404, { error: "Photo not found" });
+    }
+
+    const res = $http.send({ url: images[idx].fullUrl, method: "GET", timeout: 15 });
+    if (!res || res.statusCode < 200 || res.statusCode >= 400 || !res.body) {
+        return e.json(502, { error: "Failed to fetch photo" });
+    }
+
+    const contentType = res.headers?.["content-type"]?.[0] || res.headers?.["Content-Type"]?.[0] || "image/jpeg";
+    e.response.header().set("Cache-Control", "public, max-age=3600");
+    return e.blob(200, contentType, res.body);
+});

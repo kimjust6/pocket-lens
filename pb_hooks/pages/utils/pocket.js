@@ -63,7 +63,7 @@ function getConfigValue(envVarName, adminSettingKey = '') {
 }
 
 /**
- * Shared paginated query helper that enforces `isDeleted = false` and `page >= 1`.
+ * Shared paginated query helper that enforces `isDisplayed = true` and `page >= 1`.
  * @param {Object} opts
  * @returns {Object} Paginated result with `items`, `totalItems`, `totalPages`, `page`
  */
@@ -81,7 +81,7 @@ const getPaginatedRecords = ({
     const safePerPage = Math.max(1, parseInt(perPage, 10) || 6)
     const offset = (safePage - 1) * safePerPage
 
-    const filter = ['isDeleted = false', ...filterClauses].join(' && ')
+    const filter = ['isDisplayed = true', ...filterClauses].join(' && ')
     const records = $app.findRecordsByFilter(
         collection,
         filter,
@@ -95,7 +95,7 @@ const getPaginatedRecords = ({
     const queryBuilder = $app.db()
         .select('COUNT(*) as total')
         .from(tableName)
-        .where($dbx.exp('isDeleted = 0'))
+        .where($dbx.exp('isDisplayed = 1'))
 
     sqlConditions.forEach(({ expr, params }) => {
         queryBuilder.andWhere($dbx.exp(expr, params))
@@ -117,7 +117,7 @@ const getPostById = (postTypeOrBool, id) => {
     const { collection } = getPostTypeConfig(postTypeOrBool)
     return $app.findFirstRecordByFilter(
         collection,
-        "id = {:id} && isDeleted = false",
+        "id = {:id} && isDisplayed = true",
         { id }
     )
 }
@@ -126,7 +126,7 @@ const getPostsByTitlePrefix = (postTypeOrBool, titlePrefix) => {
     const { collection, sort } = getPostTypeConfig(postTypeOrBool)
     return $app.findRecordsByFilter(
         collection,
-        "title ~ {:titlePrefix} && isDeleted = false",
+        "title ~ {:titlePrefix} && isDisplayed = true",
         sort,
         0,
         0,
@@ -138,7 +138,7 @@ const getAllPosts = (postTypeOrBool, sortOverride = '') => {
     const { collection, sort } = getPostTypeConfig(postTypeOrBool)
     return $app.findRecordsByFilter(
         collection,
-        "isDeleted = false",
+        "isDisplayed = true",
         sortOverride || sort,
         0,
         0
@@ -183,7 +183,7 @@ const buildSearchFilter = (fields, query) => {
 }
 
 /**
- * Shared paginated post query by postType (`'blog' | 'climbing'`), enforcing `isDeleted = false`.
+ * Shared paginated post query by postType (`'blog' | 'climbing'`), enforcing `isDisplayed = true`.
  */
 function getPostsByType(postType, page = 1, perPage = 6, query = '', extraFilters = []) {
     const cfg = getPostTypeConfig(postType)
@@ -236,7 +236,7 @@ function getLatestBlogUpdateDate() {
     try {
         const rows = $app.findRecordsByFilter(
             POCKET_BLOGPOSTS,
-            "isDeleted = false",
+            "isDisplayed = true",
             "-updated,-created",
             1,
             0
@@ -276,7 +276,7 @@ function getSitemapPosts(isClimbing = false) {
     $app.db()
         .select(...selectCols)
         .from(cfg.tableName)
-        .where($dbx.exp('isDeleted = 0'))
+        .where($dbx.exp('isDisplayed = 1'))
         .orderBy(orderExpr)
         .all(rows)
 
@@ -321,7 +321,7 @@ function getCombinedHomepagePosts(page = 1, perPage = 6, query = '') {
     if (!String(query || '').trim()) {
         const unionSql = `
             SELECT id, 'blog_posts' AS col, COALESCE(NULLIF(manualPublishDate, ''), created) AS sortDate
-            FROM blog_posts WHERE isDeleted = 0
+            FROM blog_posts WHERE isDisplayed = 1
             UNION ALL
             SELECT id, 'climbing_posts' AS col, COALESCE(NULLIF(date, ''), created) AS sortDate
             FROM climbing_posts WHERE isDeleted = 0
@@ -407,7 +407,7 @@ function getAdjacentPosts(currentRecord, isClimbing = false) {
         try {
             const rows = $app.findRecordsByFilter(
                 collection,
-                `isDeleted = false && id != {:id} && (${sortField} ${op} {:date} || (${sortField} = {:date} && created ${op} {:created}))`,
+                `isDisplayed = true && id != {:id} && (${sortField} ${op} {:date} || (${sortField} = {:date} && created ${op} {:created}))`,
                 `${dir}${sortField},${dir}created`,
                 1,
                 0,
@@ -436,7 +436,7 @@ function getLensAlbumPosts(limit = 50) {
     try {
         return $app.findRecordsByFilter(
             POCKET_BLOGPOSTS,
-            'isDeleted = false && (immichUrl != "" || googlePhotosUrl != "")',
+            'isDisplayed = true && (immichUrl != "" || googlePhotosUrl != "")',
             '-manualPublishDate,-created',
             safeLimit,
             0

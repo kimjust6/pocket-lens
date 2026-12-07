@@ -15,7 +15,10 @@ const {
     prepareBlogPostsViewData,
     prepareBlogSingleViewData,
     buildLayoutContext,
-} = require("../pb_hooks/pages/utils/blog.js");
+    extractAlbumCoverFromHtml,
+    buildAlbumImageUrls,
+    getLensAlbumsPayload,
+} = require("../pb_hooks/pages/utils/albums.js");
 const { applySinglePostMetadata } = require("../pb_hooks/pages/utils/seo.js");
 
 function makeRecord(id, fields, collectionName = "blog_posts") {
@@ -84,7 +87,7 @@ describe("blog format & view-model helpers", () => {
         assert.ok(vm.rawRecord);
         const card = serializePostCard(vm);
         assert.equal(card.rawRecord, undefined);
-        assert.equal(card.link, "/blog/posts/first-post/id1");
+        assert.equal(card.link, "/albums/first-post/id1");
 
         const metadata = [];
         const homeView = prepareBlogPostsViewData({ items: [p1, p2] }, true, false, {}, null, { metadata });
@@ -106,7 +109,7 @@ describe("blog format & view-model helpers", () => {
         const page2Meta = [];
         prepareBlogPostsViewData({ items: [p1] }, false, false, { page: "2" }, null, { metadata: page2Meta });
         assert.equal(page2Meta.find((m) => m.name === "title")?.content, "The Dev Blog | Frank Huang - Page 2");
-        assert.match(page2Meta.find((m) => m.name === "og:url")?.content || "", /\/blog\/posts\?page=2$/);
+        assert.match(page2Meta.find((m) => m.name === "og:url")?.content || "", /\/albums\?page=2$/);
     });
 
     it("applies single post metadata cleanly without duplicate article:tag entries", () => {
@@ -187,5 +190,28 @@ describe("blog format & view-model helpers", () => {
         assert.equal(ctx.lcpPreload.sizes, "(max-width: 1024px) 100vw, 896px");
         assert.equal(ctx.appConfig.heroCards.length, 2);
         assert.equal(ctx.appConfig.staticPages.length, 3);
+    });
+
+    it("extracts album cover from Google Photos or og:image when coverImage is empty", () => {
+        const gpHtml = '<meta property="og:image" content="https://lh3.googleusercontent.com/pw/AP1GczTest123=w600-h315-p-k">';
+        const extracted = extractAlbumCoverFromHtml(gpHtml);
+        assert.equal(extracted, "https://lh3.googleusercontent.com/pw/AP1GczTest123");
+        assert.deepEqual(buildAlbumImageUrls(extracted), {
+            thumbUrl: "https://lh3.googleusercontent.com/pw/AP1GczTest123=w400-no",
+            fullUrl: "https://lh3.googleusercontent.com/pw/AP1GczTest123=w1400-no",
+        });
+
+        const rec = makeRecord("a1", {
+            title: "Album Post",
+            content1: "<p>Photos</p>",
+            googlePhotosUrl: "https://photos.app.goo.gl/example",
+        }, "blog_posts");
+        const albums = getLensAlbumsPayload({
+            getAlbumPosts: () => [rec],
+            httpSend: () => ({ statusCode: 200, raw: gpHtml }),
+        });
+        assert.equal(albums.length, 1);
+        assert.equal(albums[0].thumbUrl, "https://lh3.googleusercontent.com/pw/AP1GczTest123=w400-no");
+        assert.equal(albums[0].fullUrl, "https://lh3.googleusercontent.com/pw/AP1GczTest123=w1400-no");
     });
 });

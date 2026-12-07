@@ -13,7 +13,6 @@ export const Collections = {
 	Superusers: "_superusers",
 	AdminSettings: "admin_settings",
 	BlogPosts: "blog_posts",
-	ClimbingPosts: "climbing_posts",
 	Huggies: "huggies",
 	Users: "users",
 } as const
@@ -113,43 +112,12 @@ export type BlogPostsRecord = {
 	coverImageAlt?: string
 	created: IsoAutoDateString
 	id: string
-	isDeleted?: boolean
+	isDisplayed?: boolean
 	manualPublishDate?: IsoDateString
 	tags?: string
 	title?: string
 	updated: IsoAutoDateString
 	user?: RecordIdString
-}
-
-export const ClimbingPostsClimbTypeOptions = {
-	"Bouldering": "Bouldering",
-	"Sport": "Sport",
-	"Top Rope": "Top Rope",
-	"Trad": "Trad",
-} as const
-export type ClimbingPostsClimbTypeOptions = typeof ClimbingPostsClimbTypeOptions[keyof typeof ClimbingPostsClimbTypeOptions]
-
-export const ClimbingPostsStyleOptions = {
-	"Send": "Send",
-	"Flash": "Flash",
-	"Onsight": "Onsight",
-	"Project": "Project",
-	"Hangdog": "Hangdog",
-} as const
-export type ClimbingPostsStyleOptions = typeof ClimbingPostsStyleOptions[keyof typeof ClimbingPostsStyleOptions]
-export type ClimbingPostsRecord = {
-	climbType?: ClimbingPostsClimbTypeOptions
-	content?: HTMLString
-	coverImage?: FileNameString
-	created: IsoAutoDateString
-	date: IsoDateString
-	grade?: string
-	id: string
-	isDeleted?: boolean
-	location?: string
-	style?: ClimbingPostsStyleOptions
-	title: string
-	updated: IsoAutoDateString
 }
 
 export type HuggiesRecord = {
@@ -183,7 +151,6 @@ export type OtpsResponse<Texpand = unknown> = Required<OtpsRecord> & BaseSystemF
 export type SuperusersResponse<Texpand = unknown> = Required<SuperusersRecord> & AuthSystemFields<Texpand>
 export type AdminSettingsResponse<Texpand = unknown> = Required<AdminSettingsRecord> & BaseSystemFields<Texpand>
 export type BlogPostsResponse<Texpand = unknown> = Required<BlogPostsRecord> & BaseSystemFields<Texpand>
-export type ClimbingPostsResponse<Texpand = unknown> = Required<ClimbingPostsRecord> & BaseSystemFields<Texpand>
 export type HuggiesResponse<Texpand = unknown> = Required<HuggiesRecord> & BaseSystemFields<Texpand>
 export type UsersResponse<Texpand = unknown> = Required<UsersRecord> & AuthSystemFields<Texpand>
 
@@ -197,7 +164,6 @@ export type CollectionRecords = {
 	_superusers: SuperusersRecord
 	admin_settings: AdminSettingsRecord
 	blog_posts: BlogPostsRecord
-	climbing_posts: ClimbingPostsRecord
 	huggies: HuggiesRecord
 	users: UsersRecord
 }
@@ -210,7 +176,6 @@ export type CollectionResponses = {
 	_superusers: SuperusersResponse
 	admin_settings: AdminSettingsResponse
 	blog_posts: BlogPostsResponse
-	climbing_posts: ClimbingPostsResponse
 	huggies: HuggiesResponse
 	users: UsersResponse
 }

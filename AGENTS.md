@@ -6,7 +6,7 @@ Guidelines and coding standards for AI agents working in this PocketPages & Pock
 
 ### 1. Server-Side Logic in `pb_hooks`
 - **Keep Views Clean**: Delegate data processing, pagination, metadata generation, and view model assembly to helper functions in `pb_hooks/pages/utils/common.js` or `pb_hooks/pages/utils/pocket.js`.
-- **Database Queries**: Use PocketBase `$app` methods (such as `$app.findRecordsByFilter` and `$app.db()`) within `pocket.js`. Always enforce `isDeleted = false` filters.
+- **Database Queries**: Use PocketBase `$app` methods (such as `$app.findRecordsByFilter` and `$app.db()`) within `pocket.js`. Always enforce `isDisplayed = true` filters.
 - **Server Context**: Use `<script server>` in EJS pages to invoke backend helpers and set up structured view parameters before rendering HTML.
 
 ### 2. Analytics & Privacy

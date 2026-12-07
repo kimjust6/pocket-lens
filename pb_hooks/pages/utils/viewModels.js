@@ -31,7 +31,11 @@ const {
     resolvePostImage,
     resolvePostImageSrcset,
     normalizePostRecord,
+    extractAlbumCoverFromHtml,
+    extractAlbumImagesFromHtml,
+    buildAlbumImageUrls,
 } = format;
+const { decodeHttpBody } = require("./http.js");
 
 const { sanitizeSearchTerm, trackGAEvent } = analytics;
 const { setOrUpdateMeta, setMetaFields, applySectionMeta, applySinglePostMetadata } = seo;
@@ -230,6 +234,9 @@ function prepareBlogSingleViewData(singleBlog, isClimbing, params = {}, data = {
 
     const immichUrl = !isClimbing && typeof singleBlog.getString === "function" ? (singleBlog.getString("immichUrl") || "") : (singleBlog.immichUrl || "");
     const googlePhotosUrl = !isClimbing && typeof singleBlog.getString === "function" ? (singleBlog.getString("googlePhotosUrl") || "") : (singleBlog.googlePhotosUrl || "");
+    const albumImages = !isClimbing && (googlePhotosUrl || immichUrl)
+        ? fetchAlbumImages(googlePhotosUrl, immichUrl, options.httpSend)
+        : [];
 
     return {
         id: normalized.id,
@@ -240,8 +247,7 @@ function prepareBlogSingleViewData(singleBlog, isClimbing, params = {}, data = {
         coverImageAlt,
         badges,
         isClimbing,
-        immichUrl,
-        googlePhotosUrl,
+        albumImages,
         formattedDate,
         formattedUpdated,
         dateIso,
@@ -359,8 +365,7 @@ function serializeSinglePostPayload(view, isClimbing) {
             backLink: view.backLink,
             backLabel: view.backLabel,
             dateLabel: view.dateLabel,
-            immichUrl: view.immichUrl || "",
-            googlePhotosUrl: view.googlePhotosUrl || "",
+            albumImages: view.albumImages || [],
         },
     };
 }
@@ -374,8 +379,45 @@ function buildSinglePostPayload(isClimbing, params = {}, req = null, data = {}) 
     return serializeSinglePostPayload(view, isClimbing);
 }
 
+const ALBUM_COVER_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+const albumImagesCache = new Map();
+
+/**
+ * Fetch and cache all photo URLs from a post's Google Photos or Immich album link.
+ * @param {string} googlePhotosUrl
+ * @param {string} immichUrl
+ * @param {Function} [httpSend]
+ * @returns {Array<{ thumbUrl: string, fullUrl: string }>}
+ */
+function fetchAlbumImages(googlePhotosUrl, immichUrl, httpSend) {
+    const send = httpSend || (typeof $http !== "undefined" && typeof $http.send === "function" ? $http.send.bind($http) : null);
+    if (!send) return [];
+
+    const candidates = [googlePhotosUrl, immichUrl].filter(Boolean);
+    const now = Date.now();
+    for (const url of candidates) {
+        const cached = albumImagesCache.get(url);
+        if (cached && now - cached.ts < ALBUM_COVER_CACHE_TTL_MS) {
+            if (cached.images && cached.images.length > 0) return cached.images;
+            continue;
+        }
+        let images = [];
+        try {
+            const res = send({ url, method: "GET", timeout: 5 });
+            if (res && res.statusCode >= 200 && res.statusCode < 400) {
+                const html = typeof res.raw === "string" && res.raw ? res.raw : decodeHttpBody(res.body);
+                images = extractAlbumImagesFromHtml(html);
+            }
+        } catch (_) {}
+        albumImagesCache.set(url, { images, ts: now });
+        if (images.length > 0) return images;
+    }
+    return [];
+}
+
 /**
  * Build serialized Lens album items from blog posts containing Immich or Google Photos album links.
+ * Falls back to extracting a cover image from the album URL when `coverImage` is empty.
  * @param {Object} [options]
  * @returns {Array<Object>}
  */
@@ -391,16 +433,25 @@ function getLensAlbumsPayload(options = {}) {
         const normalized = normalizePostRecord(post, false);
         const immichUrl = typeof post.getString === "function" ? (post.getString("immichUrl") || "") : (post.immichUrl || "");
         const googlePhotosUrl = typeof post.getString === "function" ? (post.getString("googlePhotosUrl") || "") : (post.googlePhotosUrl || "");
+        let thumbUrl = resolvePostImage(post, false, "350x0");
+        let fullUrl = resolvePostImage(post, false, "1000x0");
+        let imageSrcset = resolvePostImageSrcset(post);
+        if (!thumbUrl && !fullUrl) {
+            const albumImgs = fetchAlbumImages(googlePhotosUrl, immichUrl, options.httpSend);
+            if (albumImgs.length > 0) {
+                thumbUrl = albumImgs[0].thumbUrl;
+                fullUrl = albumImgs[0].fullUrl;
+                imageSrcset = null;
+            }
+        }
         return {
             id: normalized.id,
             title: normalized.title,
             description: extractPreviewText(normalized.leadContent),
-            thumbUrl: resolvePostImage(post, false, "350x0"),
-            fullUrl: resolvePostImage(post, false, "1000x0"),
-            imageSrcset: resolvePostImageSrcset(post),
+            thumbUrl,
+            fullUrl,
+            imageSrcset,
             postUrl: getPostUrl(normalized.id, normalized.title, false),
-            immichUrl,
-            googlePhotosUrl,
             formattedDate: formatDateTime(new Date(normalized.dateRaw)),
             position: "center",
         };

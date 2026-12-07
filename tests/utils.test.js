@@ -26,7 +26,7 @@ describe("format helpers", () => {
 
     it("slugifies titles and builds canonical post URLs", () => {
         assert.equal(slugifyTitle("Hello, World! 2026"), "hello-world-2026");
-        assert.equal(getPostUrl("abc123", "Hello, World!", false), "/blog/posts/hello-world/abc123");
+        assert.equal(getPostUrl("abc123", "Hello, World!", false), "/albums/hello-world/abc123");
         assert.equal(getPostUrl("xyz789", "V5 Project", true), "/climbing/v5-project/xyz789");
     });
 

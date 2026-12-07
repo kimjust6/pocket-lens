@@ -240,8 +240,7 @@ function buildJsonLdGraph(data) {
     };
 
     const sectionRoutes = [
-        { prefix: "/blog", name: "Development", url: `${baseUrl}/blog/posts` },
-        { prefix: "/climbing", name: "Climbing", url: `${baseUrl}/climbing` },
+        { prefix: "/albums", name: "Albums", url: `${baseUrl}/` },
     ];
     const matchedSection = sectionRoutes.find((s) => currentPath.startsWith(s.prefix));
     if (matchedSection) {
@@ -284,14 +283,6 @@ function buildJsonLdGraph(data) {
             publisher: {
                 "@type": "Person",
                 "@id": `${baseUrl}/#author`,
-            },
-            potentialAction: {
-                "@type": "SearchAction",
-                target: {
-                    "@type": "EntryPoint",
-                    urlTemplate: `${baseUrl}/blog/posts?query={search_term_string}`,
-                },
-                "query-input": "required name=search_term_string",
             },
         },
         {

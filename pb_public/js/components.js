@@ -162,10 +162,6 @@
                         <p class="text-sm text-base-content line-clamp-3">{{ blog.previewText }}</p>
                         <div class="text-xs text-base-content/60 mt-2 flex items-center gap-1.5">
                             <span>{{ blog.formattedDate }}</span>
-                            <template v-if="blog.readingTime">
-                                <span>•</span>
-                                <span class="opacity-75">{{ blog.readingTime }}</span>
-                            </template>
                         </div>
                     </div>
                 </div>
@@ -661,13 +657,6 @@
                             </p>
                             <div class="text-sm text-base-content/60 flex items-center gap-2 mt-2">
                                 <span>{{ post.formattedDate }}</span>
-                                <template v-if="post.readingTime">
-                                    <span>•</span>
-                                    <span class="inline-flex items-center gap-1 opacity-75">
-                                        <app-icon name="clock" />
-                                        {{ post.readingTime }}
-                                    </span>
-                                </template>
                             </div>
                         </div>
                     </div>
@@ -886,12 +875,31 @@
         template: `
             <section class="not-prose flex w-full flex-col bg-base-100 lg:h-[calc(100vh-4rem)] lg:flex-row lg:overflow-hidden" aria-label="Lens photo gallery">
                 <div class="relative flex-1 h-[55vh] lg:h-full lg:min-h-0 bg-neutral overflow-hidden select-none">
-                    <transition name="lens-fade">
+                    <router-link
+                        v-if="activeItem && activeItem.postUrl"
+                        :to="activeItem.postUrl"
+                        :aria-label="'View album: ' + activeItem.title"
+                        class="block absolute inset-0 cursor-pointer"
+                    >
+                        <transition name="lens-fade">
+                            <img
+                                v-if="activeItem.fullUrl"
+                                :key="activeItem.id"
+                                :src="activeItem.fullUrl"
+                                :alt="activeItem.title"
+                                referrerpolicy="no-referrer"
+                                :style="{ objectPosition: activeItem.position || 'center' }"
+                                class="absolute inset-0 h-full w-full object-cover"
+                            />
+                        </transition>
+                    </router-link>
+                    <transition v-else name="lens-fade">
                         <img
                             v-if="activeItem && activeItem.fullUrl"
                             :key="activeItem.id"
                             :src="activeItem.fullUrl"
                             :alt="activeItem.title"
+                            referrerpolicy="no-referrer"
                             :style="{ objectPosition: activeItem.position || 'center' }"
                             class="absolute inset-0 h-full w-full object-cover"
                         />
@@ -907,7 +915,7 @@
                         </div>
                     </div>
 
-                    <div v-if="activeItem" class="pointer-events-none absolute inset-x-0 bottom-0 h-52 bg-gradient-to-t from-black/90 via-black/45 to-transparent"></div>
+                    <div v-if="activeItem" class="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black/75 via-black/30 to-transparent"></div>
 
                     <div v-if="items.length" class="absolute top-4 left-4 z-10 rounded-full bg-black/50 px-3 py-1 text-xs font-medium tracking-wider text-white/90 backdrop-blur-md">
                         {{ currentIndex + 1 }} / {{ items.length }}
@@ -953,35 +961,21 @@
                         </svg>
                     </button>
 
-                    <div v-if="activeItem" class="absolute inset-x-0 bottom-0 z-10 p-6 sm:p-8 text-white">
-                        <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-white drop-shadow">{{ activeItem.title }}</h2>
-                        <p v-if="activeItem.description" class="mt-1 max-w-2xl text-sm sm:text-base text-white/80 drop-shadow line-clamp-2">{{ activeItem.description }}</p>
-                        <div class="mt-3 flex flex-wrap items-center gap-2">
-                            <a
-                                v-if="activeItem.immichUrl"
-                                :href="activeItem.immichUrl"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                class="btn btn-primary btn-sm rounded-full border-0 shadow-md"
-                            >
-                                Immich Album
-                            </a>
-                            <a
-                                v-if="activeItem.googlePhotosUrl"
-                                :href="activeItem.googlePhotosUrl"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                class="btn btn-secondary btn-sm rounded-full border-0 shadow-md"
-                            >
-                                Google Photos
-                            </a>
-                            <router-link
-                                v-if="activeItem.postUrl"
-                                :to="activeItem.postUrl"
-                                class="btn btn-accent btn-sm rounded-full border-0 shadow-md"
-                            >
-                                Read Post
-                            </router-link>
+                    <div v-if="activeItem" class="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-6 pt-20 pb-6 sm:px-8 sm:pb-8 text-white">
+                        <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                            <div class="max-w-2xl select-none">
+                                <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-white drop-shadow-sm">{{ activeItem.title }}</h2>
+                                <p v-if="activeItem.description" class="mt-1 text-sm sm:text-base text-white/85 drop-shadow-sm line-clamp-2">{{ activeItem.description }}</p>
+                            </div>
+                            <div class="pointer-events-auto shrink-0 flex flex-wrap items-center gap-2">
+                                <router-link
+                                    v-if="activeItem.postUrl"
+                                    :to="activeItem.postUrl"
+                                    class="btn btn-accent btn-sm rounded-full border-0 shadow-md"
+                                >
+                                    View Album
+                                </router-link>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1025,6 +1019,7 @@
                                 v-if="item.thumbUrl"
                                 :src="item.thumbUrl"
                                 :alt="item.title"
+                                referrerpolicy="no-referrer"
                                 class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                             />
                             <div v-else class="flex h-full w-full items-center justify-center p-2 text-center text-xs font-medium text-base-content/70">
@@ -1042,8 +1037,6 @@
 
                     <footer class="px-6 py-4 text-right text-xs text-base-content/50 border-t border-base-content/10">
                         <span>&copy; {{ currentYear }} {{ siteName }}.</span>
-                        <span class="mx-1">&middot;</span>
-                        <span>Design: <a href="https://html5up.net" target="_blank" rel="noopener noreferrer" class="underline hover:text-base-content">HTML5 UP</a></span>
                     </footer>
                 </aside>
             </section>

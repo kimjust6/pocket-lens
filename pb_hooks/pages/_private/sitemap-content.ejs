@@ -1,5 +1,5 @@
 <script server>
-  const { getSitemapData } = require(`${__hooks}/pages/utils/blog.js`)
+  const { getSitemapData } = require(`${__hooks}/pages/utils/albums.js`)
   const { escapeXml, getImageUrl, getPostUrl, safeToIsoString } = require(`${__hooks}/pages/utils/format.js`)
   const sitemapData = getSitemapData()
   const postsBlog = (typeof blogposts !== 'undefined' ? blogposts : sitemapData.blogposts) || []
@@ -21,12 +21,10 @@
     : safeIsoDate()
 
   const staticPages = [
-    { loc: `${siteBaseUrl}/`,           lastmod: latestBlogUpdate,     priority: '1.00', changefreq: 'weekly' },
-    { loc: `${siteBaseUrl}/blog/posts`, lastmod: latestBlogUpdate,     priority: '0.90', changefreq: 'daily'  },
-    { loc: `${siteBaseUrl}/climbing`,   lastmod: latestClimbingUpdate, priority: '0.90', changefreq: 'daily'  },
-    { loc: `${siteBaseUrl}/faq`,        lastmod: latestBlogUpdate,     priority: '0.60', changefreq: 'monthly' },
-    { loc: `${siteBaseUrl}/privacy`,    lastmod: latestBlogUpdate,     priority: '0.30', changefreq: 'yearly'  },
-    { loc: `${siteBaseUrl}/terms`,      lastmod: latestBlogUpdate,     priority: '0.30', changefreq: 'yearly'  },
+    { loc: `${siteBaseUrl}/`,           lastmod: latestBlogUpdate, priority: '1.00', changefreq: 'weekly' },
+    { loc: `${siteBaseUrl}/faq`,        lastmod: latestBlogUpdate, priority: '0.60', changefreq: 'monthly' },
+    { loc: `${siteBaseUrl}/privacy`,    lastmod: latestBlogUpdate, priority: '0.30', changefreq: 'yearly'  },
+    { loc: `${siteBaseUrl}/terms`,      lastmod: latestBlogUpdate, priority: '0.30', changefreq: 'yearly'  },
   ]
 
   const renderUrl = ({ loc, lastmod, changefreq, priority, image }) => {

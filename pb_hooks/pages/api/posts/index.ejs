@@ -1,5 +1,5 @@
 <script server>
-    const { buildBlogPostsPayload } = require(`${__hooks}/pages/utils/blog.js`)
+    const { buildBlogPostsPayload } = require(`${__hooks}/pages/utils/albums.js`)
 
     const section = String(params?.section || 'blog').toLowerCase()
     const isHomepage = section === 'home'

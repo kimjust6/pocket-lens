@@ -1,1 +1,12 @@
-<%- include('postroute.ejs', { isClimbing: false }) %>
+<script server>
+    const { handleSinglePostRoute } = require(`${__hooks}/pages/utils/albums.js`)
+    const { getPostUrl } = require(`${__hooks}/pages/utils/format.js`)
+    const reqObj = typeof request !== 'undefined' ? request : null
+    const { isListView, singleBlogView } = handleSinglePostRoute(false, params, data, reqObj, api, redirect)
+    if (isListView) {
+        redirect('/', 302)
+    } else if (singleBlogView) {
+        redirect(getPostUrl(singleBlogView.id, singleBlogView.title, false), 301)
+    }
+</script>
+<%- include('pagenotfound.ejs') %>

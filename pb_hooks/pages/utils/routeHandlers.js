@@ -72,20 +72,14 @@ function handleSinglePostRoute(isClimbing, params = {}, data = {}, req = null, a
  */
 function getSitemapData() {
     let blogposts = [];
-    let climbingposts = [];
     try {
         blogposts = getSitemapPosts(false) || [];
     } catch (err) {
-        console.error("Error fetching blog posts for sitemap:", err);
-    }
-    try {
-        climbingposts = getSitemapPosts(true) || [];
-    } catch (err) {
-        console.error("Error fetching climbing logs for sitemap:", err);
+        console.error("Error fetching album posts for sitemap:", err);
     }
     return {
         blogposts,
-        climbingposts,
+        climbingposts: [],
         baseUrl: getBaseUrl(),
         slugifyTitle,
     };

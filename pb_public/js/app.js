@@ -15,6 +15,7 @@
             setBoundedCache,
             getListCacheKey,
             createBlogClient,
+            createZipBlob,
         } = window.BlogApi;
 
         const {
@@ -501,6 +502,63 @@
                     });
                 }
 
+                const lightboxIndex = ref(null);
+                const downloadingAll = ref(false);
+                const downloadProgress = ref('');
+
+                async function downloadAllPhotos() {
+                    const images = post.value?.albumImages || [];
+                    if (!images.length || downloadingAll.value) return;
+                    downloadingAll.value = true;
+                    downloadProgress.value = `0 / ${images.length}`;
+                    try {
+                        const files = [];
+                        for (let i = 0; i < images.length; i++) {
+                            downloadProgress.value = `${i + 1} / ${images.length}`;
+                            const res = await fetch(`/api/album-photo?id=${encodeURIComponent(post.value.id)}&index=${i}`);
+                            if (!res.ok) throw new Error(`Failed to fetch photo ${i + 1}`);
+                            const buf = await res.arrayBuffer();
+                            const num = String(i + 1).padStart(2, '0');
+                            files.push({ name: `photo-${num}.jpg`, data: new Uint8Array(buf) });
+                        }
+                        const zipBlob = createZipBlob(files);
+                        const slug = (post.value.title || 'album').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'album';
+                        const url = URL.createObjectURL(zipBlob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `${slug}.zip`;
+                        document.body.appendChild(a);
+                        a.click();
+                        a.remove();
+                        setTimeout(() => URL.revokeObjectURL(url), 1000);
+                    } catch (err) {
+                        console.error('Download all failed:', err);
+                    } finally {
+                        downloadingAll.value = false;
+                        downloadProgress.value = '';
+                    }
+                }
+
+                function openLightbox(idx) {
+                    lightboxIndex.value = idx;
+                }
+
+                function closeLightbox() {
+                    lightboxIndex.value = null;
+                }
+
+                function prevLightbox() {
+                    const len = post.value?.albumImages?.length || 0;
+                    if (!len || lightboxIndex.value === null) return;
+                    lightboxIndex.value = (lightboxIndex.value - 1 + len) % len;
+                }
+
+                function nextLightbox() {
+                    const len = post.value?.albumImages?.length || 0;
+                    if (!len || lightboxIndex.value === null) return;
+                    lightboxIndex.value = (lightboxIndex.value + 1) % len;
+                }
+
                 function goBack() {
                     if (window.history.state && window.history.state.back) {
                         router.back();
@@ -524,15 +582,23 @@
                     notFound,
                     loadPost,
                     goBack,
+                    lightboxIndex,
+                    openLightbox,
+                    closeLightbox,
+                    prevLightbox,
+                    nextLightbox,
+                    downloadingAll,
+                    downloadProgress,
+                    downloadAllPhotos,
                 };
             },
             template: `
                 <not-found-view v-if="notFound" :site-name="siteName" />
                 <route-error-view v-else-if="fetchError" @retry="loadPost" />
-                <div v-else-if="loading && !post" class="bg-base-200 py-24 min-h-[calc(100vh-12.54rem)] flex justify-center items-start">
+                <div v-else-if="loading && !post" class="bg-base-200 py-24 min-h-[calc(100vh-4rem)] flex justify-center items-start">
                     <span class="loading loading-spinner loading-lg text-accent" role="status" aria-label="Loading post"></span>
                 </div>
-                <div v-else-if="post" class="hero bg-base-200 py-12 min-h-[calc(100vh-12.54rem)] flex flex-col items-center justify-start blog-card-transition"
+                <div v-else-if="post" class="hero bg-base-200 py-12 min-h-[calc(100vh-4rem)] flex flex-col items-center justify-start blog-card-transition"
                     :style="'--blog-card-id: blog-card-' + post.id">
                     <div class="hero-content max-w-4xl 2xl:max-w-6xl flex flex-col w-full gap-0">
                         <img v-if="post.imageUrl" :src="post.imageUrl"
@@ -567,27 +633,22 @@
                                         class="btn btn-accent btn-sm gap-2 rounded-full transition-all duration-200">
                                         Gallery
                                     </router-link>
-                                    <a v-if="post.immichUrl" :href="post.immichUrl" target="_blank" rel="noopener noreferrer"
-                                        class="btn btn-primary btn-sm gap-2 rounded-full transition-all duration-200">
-                                        Immich Album
-                                    </a>
-                                    <a v-if="post.googlePhotosUrl" :href="post.googlePhotosUrl" target="_blank" rel="noopener noreferrer"
-                                        class="btn btn-secondary btn-sm gap-2 rounded-full transition-all duration-200">
-                                        Google Photos
-                                    </a>
+                                    <button
+                                        v-if="post.albumImages && post.albumImages.length"
+                                        type="button"
+                                        :disabled="downloadingAll"
+                                        @click="downloadAllPhotos"
+                                        class="btn btn-primary btn-sm gap-2 rounded-full transition-all duration-200"
+                                    >
+                                        <span v-if="downloadingAll" class="loading loading-spinner loading-xs"></span>
+                                        {{ downloadingAll ? 'Downloading ' + downloadProgress : 'Download All (' + post.albumImages.length + ')' }}
+                                    </button>
                                 </div>
                                 <div class="text-right flex flex-col items-end gap-1">
                                     <div>
                                         {{ post.dateLabel }}:
                                         <time v-if="post.dateIso" :datetime="post.dateIso"><strong>{{ post.formattedDate }}</strong></time>
                                         <strong v-else>{{ post.formattedDate }}</strong>
-                                        <template v-if="post.readingTime">
-                                            <span class="mx-1 text-base-content/40">•</span>
-                                            <span class="inline-flex items-center gap-1 text-xs opacity-75">
-                                                <app-icon name="clock" />
-                                                {{ post.readingTime }}
-                                            </span>
-                                        </template>
                                     </div>
                                     <div v-if="post.formattedUpdated" class="text-xs text-base-content/70">
                                         Updated:
@@ -599,6 +660,73 @@
                         </div>
 
                         <prose-content :content="post.cleanContent" :secondary-content="post.cleanContent2 || ''" />
+
+                        <section v-if="post.albumImages && post.albumImages.length" class="not-prose w-full px-4 sm:px-8 pb-8" aria-label="Album photos">
+                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                                <button
+                                    v-for="(img, idx) in post.albumImages"
+                                    :key="img.thumbUrl || idx"
+                                    type="button"
+                                    @click="openLightbox(idx)"
+                                    class="group relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-base-300 shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                                >
+                                    <img
+                                        :src="img.thumbUrl"
+                                        :alt="post.title + ' photo ' + (idx + 1)"
+                                        referrerpolicy="no-referrer"
+                                        class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                    />
+                                </button>
+                            </div>
+                        </section>
+
+                        <div
+                            v-if="lightboxIndex !== null && post.albumImages && post.albumImages[lightboxIndex]"
+                            class="not-prose fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm"
+                            @click.self="closeLightbox"
+                        >
+                            <button
+                                type="button"
+                                @click="closeLightbox"
+                                aria-label="Back to album"
+                                class="btn btn-sm gap-1.5 rounded-full absolute top-4 left-4 border-white/20 bg-black/60 text-white hover:bg-black"
+                            >
+                                <app-icon name="back" />
+                                Back
+                            </button>
+                            <button
+                                type="button"
+                                @click="closeLightbox"
+                                aria-label="Close photo"
+                                class="btn btn-circle btn-sm absolute top-4 right-4 border-white/20 bg-black/60 text-white hover:bg-black"
+                            >
+                                ✕
+                            </button>
+                            <button
+                                v-if="post.albumImages.length > 1"
+                                type="button"
+                                @click="prevLightbox"
+                                aria-label="Previous photo"
+                                class="btn btn-circle btn-md absolute left-4 top-1/2 -translate-y-1/2 border-white/20 bg-black/60 text-white hover:bg-black"
+                            >
+                                ‹
+                            </button>
+                            <img
+                                :src="post.albumImages[lightboxIndex].fullUrl"
+                                :alt="post.title + ' photo ' + (lightboxIndex + 1)"
+                                referrerpolicy="no-referrer"
+                                class="max-h-[90vh] max-w-[90vw] rounded-lg object-contain shadow-2xl"
+                            />
+                            <button
+                                v-if="post.albumImages.length > 1"
+                                type="button"
+                                @click="nextLightbox"
+                                aria-label="Next photo"
+                                class="btn btn-circle btn-md absolute right-4 top-1/2 -translate-y-1/2 border-white/20 bg-black/60 text-white hover:bg-black"
+                            >
+                                ›
+                            </button>
+                        </div>
 
                         <adjacent-posts-nav
                             :prev-post="post.prevPost"
@@ -626,6 +754,9 @@
                 component: LensGalleryView,
                 props: { onEnter: () => consumeInitialPayload('lens-gallery') },
             },
+            { path: '/albums', redirect: '/' },
+            { path: '/albums/:title/:id', name: 'album-detail', component: BlogDetailView, props: { isClimbing: false } },
+            { path: '/albums/:title', name: 'album-legacy', component: BlogDetailView, props: { isClimbing: false } },
             { path: '/blog', redirect: '/' },
             { path: '/blog/posts', redirect: '/' },
             { path: '/blog/posts/:title/:id', name: 'blog-detail', component: BlogDetailView, props: { isClimbing: false } },
@@ -829,7 +960,7 @@
                     </div>
                     <site-sidebar :navigation="navigation" @close="drawerOpen = false" />
                 </div>
-                <site-footer :socials="socials" :current-year="currentYear" />
+                <site-footer v-if="$route.name !== 'home' && $route.name !== 'album-detail' && $route.name !== 'album-legacy' && $route.name !== 'blog-detail' && $route.name !== 'blog-legacy'" :socials="socials" :current-year="currentYear" />
             `,
         });
 

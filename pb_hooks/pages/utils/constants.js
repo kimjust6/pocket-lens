@@ -12,7 +12,7 @@ const POCKET_ADMIN_GA_API_SECRET = "SECRET_GA_API_SECRET";
 const GA_MEASUREMENT_ID = "G-6P8M4DJNQL";
 const SITE_NAME = "The Frank Blog";
 const SITE_DESCRIPTION = "Keeping a personal record of my mistakes and lessons learned as a developer.";
-const DEFAULT_BASE_URL = "https://myblog.jkim.win";
+const DEFAULT_BASE_URL = "https://lens.pockethost.io";
 const AUTHOR_NAME = "Frank Huang";
 const AUTHOR_SHORT_NAME = "Frank H";
 const AUTHOR_URL = "https://www.jkim.win";
@@ -38,11 +38,11 @@ const POST_TYPE_CONFIG = {
         dateField: "manualPublishDate",
         contentFields: ["content1", "content2"],
         searchFields: ["title", "tags", "content1", "content2"],
-        routePrefix: "/blog/posts",
-        sectionLabel: "Software Development",
-        backLabel: "More Dev Posts",
+        routePrefix: "/albums",
+        sectionLabel: "Albums",
+        backLabel: "Gallery",
         dateLabel: "Posted",
-        heading: "The Dev Blog",
+        heading: "Lens Albums",
         subheading: "Explore recent insights, retrospectives, and stories.",
         searchPlaceholder: "Search blogs...",
         searchLabel: "Search blog posts",

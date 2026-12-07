@@ -2,7 +2,7 @@ const { describe, it, afterEach } = require("node:test");
 const assert = require("node:assert/strict");
 
 const middleware = require("../pb_hooks/pages/+middleware.js");
-const { handleSinglePostRoute } = require("../pb_hooks/pages/utils/blog.js");
+const { handleSinglePostRoute } = require("../pb_hooks/pages/utils/albums.js");
 const { sendDiscordMessage } = require("../pb_hooks/pages/utils/discord.js");
 
 describe("middleware & route controllers", () => {

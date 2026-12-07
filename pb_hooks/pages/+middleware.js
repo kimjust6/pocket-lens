@@ -8,7 +8,7 @@ const {
     SITE_NAVIGATION,
     SITE_SOCIALS,
 } = require('./utils/constants.js');
-const { getBaseUrl } = require('./utils/blog.js');
+const { getBaseUrl } = require('./utils/albums.js');
 
 /** @type {import('pocketpages').MiddlewareLoaderFunc} */
 module.exports = function (api) {
@@ -45,7 +45,7 @@ module.exports = function (api) {
                     "script-src 'self' 'unsafe-inline' https://*.youtube.com https://youtube.com https://*.ytimg.com https://www.googletagmanager.com https://www.google.com https://cdnjs.cloudflare.com",
                     "frame-src 'self' https://*.youtube.com https://youtube.com https://*.youtube-nocookie.com",
                     "frame-ancestors 'self'",
-                    "img-src 'self' data: blob: https://*.ytimg.com https://*.youtube.com https://*.ggpht.com https://www.google.com https://www.googletagmanager.com",
+                    "img-src 'self' data: blob: https://*.googleusercontent.com https://*.ytimg.com https://*.youtube.com https://*.ggpht.com https://www.google.com https://www.googletagmanager.com",
                     "connect-src 'self' https://*.youtube.com https://youtubei.googleapis.com https://yt3.ggpht.com https://www.google-analytics.com https://www.googletagmanager.com",
                     "media-src 'self' blob: https://*.youtube.com https://*.googlevideo.com",
                     "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com",

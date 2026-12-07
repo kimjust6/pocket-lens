@@ -395,6 +395,64 @@ function normalizePostRecord(record, typeOrBool) {
     };
 }
 
+/**
+ * Extract all unique album image base URLs from a Google Photos or Immich album HTML page.
+ * @param {string} html
+ * @returns {Array<{ thumbUrl: string, fullUrl: string }>}
+ */
+function extractAlbumImagesFromHtml(html) {
+    if (typeof html !== "string" || !html) return [];
+    const matches = html.match(/https:\/\/lh3\.googleusercontent\.com\/pw\/[A-Za-z0-9_-]+/g) || [];
+    const seen = new Set();
+    const images = [];
+    for (const url of matches) {
+        if (!seen.has(url)) {
+            seen.add(url);
+            images.push(buildAlbumImageUrls(url));
+        }
+    }
+    if (images.length > 0) return images;
+
+    const ogMatch =
+        html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i) ||
+        html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i);
+    if (ogMatch && ogMatch[1]) {
+        return [buildAlbumImageUrls(ogMatch[1].replace(/&amp;/g, "&"))];
+    }
+    return [];
+}
+
+/**
+ * Extract a single cover image URL from a Google Photos or Immich album HTML page.
+ * @param {string} html
+ * @returns {string}
+ */
+function extractAlbumCoverFromHtml(html) {
+    const images = extractAlbumImagesFromHtml(html);
+    if (!images.length || !images[0].fullUrl) return "";
+    return images[0].fullUrl.split("=")[0];
+}
+
+/**
+ * Build thumbnail and full-size image URLs from an extracted album cover URL.
+ * @param {string} coverUrl
+ * @returns {{ thumbUrl: string|null, fullUrl: string|null }}
+ */
+function buildAlbumImageUrls(coverUrl) {
+    if (!coverUrl) return { thumbUrl: null, fullUrl: null };
+    if (/^https:\/\/lh3\.googleusercontent\.com\/pw\/[A-Za-z0-9_-]+/.test(coverUrl)) {
+        const base = coverUrl.split("=")[0];
+        return {
+            thumbUrl: `${base}=w400-no`,
+            fullUrl: `${base}=w1400-no`,
+        };
+    }
+    return {
+        thumbUrl: coverUrl,
+        fullUrl: coverUrl,
+    };
+}
+
 module.exports = {
     formatDateTime,
     safeToIsoString,
@@ -414,4 +472,7 @@ module.exports = {
     resolvePostImage,
     resolvePostImageSrcset,
     normalizePostRecord,
+    extractAlbumCoverFromHtml,
+    extractAlbumImagesFromHtml,
+    buildAlbumImageUrls,
 };

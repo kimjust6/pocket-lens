@@ -1,5 +1,5 @@
 <script server>
-    const { prepareBlogSingleViewData } = require(`${__hooks}/pages/utils/blog.js`)
+    const { prepareBlogSingleViewData } = require(`${__hooks}/pages/utils/albums.js`)
     const { IMAGE_SIZES } = require(`${__hooks}/pages/utils/constants.js`)
 
     if (typeof isClimbing === 'undefined') {
@@ -58,18 +58,6 @@
                             class="btn btn-accent btn-sm gap-2 rounded-full transition-all duration-200">
                             Gallery
                         </a>
-                        <% if (blogView.immichUrl) { %>
-                        <a href="<%= blogView.immichUrl %>" target="_blank" rel="noopener noreferrer"
-                            class="btn btn-primary btn-sm gap-2 rounded-full transition-all duration-200">
-                            Immich Album
-                        </a>
-                        <% } %>
-                        <% if (blogView.googlePhotosUrl) { %>
-                        <a href="<%= blogView.googlePhotosUrl %>" target="_blank" rel="noopener noreferrer"
-                            class="btn btn-secondary btn-sm gap-2 rounded-full transition-all duration-200">
-                            Google Photos
-                        </a>
-                        <% } %>
                     </div>
                     <div class="text-right flex flex-col items-end gap-1">
                         <div>
@@ -78,13 +66,6 @@
                                 <time datetime="<%= blogView.dateIso %>"><strong><%= blogView.formattedDate %></strong></time>
                             <% } else { %>
                                 <strong><%= blogView.formattedDate %></strong>
-                            <% } %>
-                            <% if (blogView.readingTime) { %>
-                                <span class="mx-1 text-base-content/40">•</span>
-                                <span class="inline-flex items-center gap-1 text-xs opacity-75">
-                                    <%- include('icon.ejs', { name: 'clock' }) %>
-                                    <%= blogView.readingTime %>
-                                </span>
                             <% } %>
                         </div>
                         <% if (blogView.formattedUpdated) { %>
@@ -112,6 +93,18 @@
                     </div>
                 <% } %>
             </div>
+
+            <% if (blogView.albumImages && blogView.albumImages.length) { %>
+            <section class="not-prose w-full px-4 sm:px-8 pb-8" aria-label="Album photos">
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    <% blogView.albumImages.forEach(function(img, idx) { %>
+                    <div class="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-base-300 shadow-sm">
+                        <img src="<%= img.thumbUrl %>" alt="<%= blogView.title %> photo <%= idx + 1 %>" referrerpolicy="no-referrer" class="h-full w-full object-cover" />
+                    </div>
+                    <% }); %>
+                </div>
+            </section>
+            <% } %>
 
             <!-- Previous & Next Post Navigation -->
             <% if (blogView.prevPost || blogView.nextPost) { %>
