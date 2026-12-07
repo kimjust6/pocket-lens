@@ -115,11 +115,11 @@ describe("seo helpers", () => {
         const graph = buildJsonLdGraph({
             baseUrl: "https://myblog.jkim.win",
             currentPath: "/climbing/v5-send/123",
-            siteName: "The Frank Blog",
+            siteName: "Frame",
             siteDescription: "Notes",
             authorName: "Frank Huang",
             authorUrl: "https://www.jkim.win",
-            socials: [{ url: "https://github.com/kimjust6" }],
+            socials: [{ url: "https://www.jkim.win" }],
             metadata: [
                 { name: "og:type", content: "article" },
                 { name: "og:title", content: "V5 Send" },

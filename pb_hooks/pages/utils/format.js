@@ -434,22 +434,24 @@ function extractAlbumCoverFromHtml(html) {
 }
 
 /**
- * Build thumbnail and full-size image URLs from an extracted album cover URL.
+ * Build thumbnail, display, and original-resolution download URLs from an extracted album cover URL.
  * @param {string} coverUrl
- * @returns {{ thumbUrl: string|null, fullUrl: string|null }}
+ * @returns {{ thumbUrl: string|null, fullUrl: string|null, downloadUrl: string|null }}
  */
 function buildAlbumImageUrls(coverUrl) {
-    if (!coverUrl) return { thumbUrl: null, fullUrl: null };
+    if (!coverUrl) return { thumbUrl: null, fullUrl: null, downloadUrl: null };
     if (/^https:\/\/lh3\.googleusercontent\.com\/pw\/[A-Za-z0-9_-]+/.test(coverUrl)) {
         const base = coverUrl.split("=")[0];
         return {
             thumbUrl: `${base}=w400-no`,
-            fullUrl: `${base}=w1400-no`,
+            fullUrl: `${base}=w1080-no`,
+            downloadUrl: `${base}=s0`,
         };
     }
     return {
         thumbUrl: coverUrl,
         fullUrl: coverUrl,
+        downloadUrl: coverUrl,
     };
 }
 

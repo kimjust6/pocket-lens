@@ -1,6 +1,6 @@
-# Frank Huang's Blog
+# Frame
 
-A personal blog application built with **PocketPages** (PocketBase), styled with **DaisyUI** and **Tailwind CSS**.
+Frank's portfolio built with **PocketPages** (PocketBase), **Vue.js**, and **DaisyUI**.
 
 ## Features
 

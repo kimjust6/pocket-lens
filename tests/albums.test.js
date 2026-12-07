@@ -104,11 +104,11 @@ describe("blog format & view-model helpers", () => {
 
         const devMeta = [];
         prepareBlogPostsViewData({ items: [p1] }, false, false, {}, null, { metadata: devMeta });
-        assert.equal(devMeta.find((m) => m.name === "og:title")?.content, "The Development Blog");
+        assert.equal(devMeta.find((m) => m.name === "og:title")?.content, "Through Frank's Frame");
 
         const page2Meta = [];
         prepareBlogPostsViewData({ items: [p1] }, false, false, { page: "2" }, null, { metadata: page2Meta });
-        assert.equal(page2Meta.find((m) => m.name === "title")?.content, "The Dev Blog | Frank Huang - Page 2");
+        assert.equal(page2Meta.find((m) => m.name === "title")?.content, "Frame Albums | Frank Huang - Page 2");
         assert.match(page2Meta.find((m) => m.name === "og:url")?.content || "", /\/albums\?page=2$/);
     });
 
@@ -179,7 +179,7 @@ describe("blog format & view-model helpers", () => {
 
     it("assembles layout context with LCP preload and appConfig", () => {
         const ctx = buildLayoutContext({
-            siteName: "The Frank Blog",
+            siteName: "Frame",
             metadata: [],
             initialRouteData: {
                 type: "post-detail",
@@ -198,7 +198,8 @@ describe("blog format & view-model helpers", () => {
         assert.equal(extracted, "https://lh3.googleusercontent.com/pw/AP1GczTest123");
         assert.deepEqual(buildAlbumImageUrls(extracted), {
             thumbUrl: "https://lh3.googleusercontent.com/pw/AP1GczTest123=w400-no",
-            fullUrl: "https://lh3.googleusercontent.com/pw/AP1GczTest123=w1400-no",
+            fullUrl: "https://lh3.googleusercontent.com/pw/AP1GczTest123=w1080-no",
+            downloadUrl: "https://lh3.googleusercontent.com/pw/AP1GczTest123=s0",
         });
 
         const rec = makeRecord("a1", {
@@ -212,6 +213,6 @@ describe("blog format & view-model helpers", () => {
         });
         assert.equal(albums.length, 1);
         assert.equal(albums[0].thumbUrl, "https://lh3.googleusercontent.com/pw/AP1GczTest123=w400-no");
-        assert.equal(albums[0].fullUrl, "https://lh3.googleusercontent.com/pw/AP1GczTest123=w1400-no");
+        assert.equal(albums[0].fullUrl, "https://lh3.googleusercontent.com/pw/AP1GczTest123=w1080-no");
     });
 });

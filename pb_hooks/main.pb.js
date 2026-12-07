@@ -40,11 +40,12 @@ routerAdd("GET", "/api/album-photo", (e) => {
     }
 
     const images = payload.post.albumImages || [];
-    if (!images[idx] || !images[idx].fullUrl) {
+    const targetUrl = images[idx]?.downloadUrl || images[idx]?.fullUrl;
+    if (!targetUrl) {
         return e.json(404, { error: "Photo not found" });
     }
 
-    const res = $http.send({ url: images[idx].fullUrl, method: "GET", timeout: 15 });
+    const res = $http.send({ url: targetUrl, method: "GET", timeout: 15 });
     if (!res || res.statusCode < 200 || res.statusCode >= 400 || !res.body) {
         return e.json(502, { error: "Failed to fetch photo" });
     }

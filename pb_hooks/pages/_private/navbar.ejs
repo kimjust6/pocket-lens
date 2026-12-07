@@ -1,11 +1,13 @@
 <nav class="navbar glass-surface w-full fixed top-0 left-0 right-0 z-40 navbar-persistent"
     aria-label="Main Navigation">
+    <% if (data.navigation && data.navigation.length) { %>
     <div class="flex-none lg:hidden">
         <!-- hamburger icon -->
         <label for="my-drawer-3" aria-label="Open sidebar menu" class="btn btn-square btn-ghost">
             <%- include('icon.ejs', { name: 'menu' }) %>
         </label>
     </div>
+    <% } %>
 
     <div class="menu menu-horizontal mx-2 flex-1 px-2">
         <a href="/"

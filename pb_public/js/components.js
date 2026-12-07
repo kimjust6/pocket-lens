@@ -5,7 +5,7 @@
 
     const { ref, computed, watch, nextTick, onMounted, onBeforeUnmount, inject, h, render } = Vue;
     const { useRouter } = VueRouter;
-    const DEFAULT_SITE_NAME = 'The Frank Blog';
+    const DEFAULT_SITE_NAME = "frame | frank's portfolio";
     const IMAGE_SIZES = (typeof window !== 'undefined' && window.BlogApi && window.BlogApi.IMAGE_SIZES) || {
         hero: '(max-width: 1024px) 100vw, 50vw',
         grid: '(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 350px',
@@ -356,7 +356,7 @@
         template: `
             <nav class="navbar glass-surface w-full fixed top-0 left-0 right-0 z-40 navbar-persistent"
                 aria-label="Main Navigation">
-                <div class="flex-none lg:hidden">
+                <div v-if="navigation && navigation.length" class="flex-none lg:hidden">
                     <label for="my-drawer-3" aria-label="Open sidebar menu" class="btn btn-square btn-ghost">
                         <app-icon name="menu" />
                     </label>
@@ -745,7 +745,7 @@
                     }
                     event.preventDefault();
                     router.push(url.pathname + url.search + url.hash);
-                } catch (_) {}
+                } catch (_) { }
             }
 
             return { proseRef, handleProseClick };
@@ -849,7 +849,7 @@
             }
 
             onMounted(() => {
-                document.title = `${siteName.value} | Lens`;
+                document.title = siteName.value;
                 preloadAdjacent(currentIndex.value);
                 window.addEventListener('keydown', onKeyDown);
             });
@@ -908,7 +908,7 @@
                     <div v-if="!items.length" class="flex h-full w-full flex-col items-center justify-center p-8 text-center text-neutral-content">
                         <h2 class="text-2xl font-bold">No Photo Albums Yet</h2>
                         <p class="mt-2 max-w-md text-sm opacity-75">
-                            Add an <code class="rounded bg-white/10 px-1.5 py-0.5">immichUrl</code> or <code class="rounded bg-white/10 px-1.5 py-0.5">googlePhotosUrl</code> to any blog post in PocketBase to feature its album here.
+                            Add an <code class="rounded bg-white/10 px-1.5 py-0.5">immichUrl</code> or <code class="rounded bg-white/10 px-1.5 py-0.5">googlePhotosUrl</code> to any photo album in PocketBase to feature it here.
                         </p>
                         <div class="mt-5 flex flex-wrap justify-center gap-3">
                             <a href="/_/" class="btn btn-accent btn-sm rounded-full">Open PocketBase Admin</a>
@@ -964,6 +964,7 @@
                     <div v-if="activeItem" class="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-6 pt-20 pb-6 sm:px-8 sm:pb-8 text-white">
                         <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                             <div class="max-w-2xl select-none">
+                                <p v-if="activeItem.formattedDate" class="text-xs font-medium uppercase tracking-wider text-white/70 mb-1 drop-shadow-sm">{{ activeItem.formattedDate }}</p>
                                 <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-white drop-shadow-sm">{{ activeItem.title }}</h2>
                                 <p v-if="activeItem.description" class="mt-1 text-sm sm:text-base text-white/85 drop-shadow-sm line-clamp-2">{{ activeItem.description }}</p>
                             </div>
@@ -986,9 +987,9 @@
                     aria-label="Album thumbnails and info"
                 >
                     <header class="px-6 pt-6 pb-5 text-right border-b border-base-content/10">
-                        <h1 class="text-2xl font-bold tracking-tight text-base-content">Lens</h1>
+                        <h1 class="text-2xl font-bold tracking-tight text-base-content">Through Frank's Frame</h1>
                         <p class="mt-1.5 text-sm text-base-content/70">
-                            Photo albums &amp; visual stories (Immich &amp; Google Photos).
+                            Visual Stories
                         </p>
                         <ul v-if="socials.length" class="mt-4 flex flex-wrap justify-end gap-3 text-xs">
                             <li v-for="social in socials" :key="social.name">
@@ -1012,7 +1013,7 @@
                             role="listitem"
                             @click="selectSlide(idx)"
                             :aria-label="'View ' + item.title"
-                            :aria-current="idx === currentIndex ? 'true' : 'false'"
+                            :aria-current="idx === currentIndex ? 'true' : null"
                             class="group relative aspect-[3/2] w-full overflow-hidden bg-base-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                         >
                             <img
@@ -1025,6 +1026,12 @@
                             <div v-else class="flex h-full w-full items-center justify-center p-2 text-center text-xs font-medium text-base-content/70">
                                 {{ item.title }}
                             </div>
+                            <span
+                                class="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-2.5 pt-6 pb-2 text-left"
+                            >
+                                <span class="block text-xs font-semibold text-white leading-tight line-clamp-1 drop-shadow-sm">{{ item.title }}</span>
+                                <span v-if="item.formattedDate" class="block text-[10px] text-white/75 leading-tight mt-0.5">{{ item.formattedDate }}</span>
+                            </span>
                             <span
                                 class="pointer-events-none absolute inset-0 transition-all duration-200"
                                 :class="idx === currentIndex ? 'ring-2 ring-inset ring-accent bg-accent/10' : 'bg-black/20 group-hover:bg-transparent'"

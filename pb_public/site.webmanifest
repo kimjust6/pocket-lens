@@ -1,7 +1,7 @@
 {
-    "name": "The Frank Blog",
-    "short_name": "Frank Blog",
-    "description": "Keeping a personal record of my mistakes and lessons learned as a developer.",
+    "name": "Frame",
+    "short_name": "Frame",
+    "description": "Through Frank's Frame — Photography portfolio and visual stories.",
     "start_url": "/",
     "display": "standalone",
     "background_color": "#0f141c",

@@ -10,8 +10,8 @@ const POCKET_ADMIN_DISCORD_BOT_TOKEN = "SECRET_DISCORD_BOT_TOKEN";
 const POCKET_ADMIN_GA_API_SECRET = "SECRET_GA_API_SECRET";
 
 const GA_MEASUREMENT_ID = "G-6P8M4DJNQL";
-const SITE_NAME = "The Frank Blog";
-const SITE_DESCRIPTION = "Keeping a personal record of my mistakes and lessons learned as a developer.";
+const SITE_NAME = "frame | frank's portfolio";
+const SITE_DESCRIPTION = "Through Frank's Frame — Photography portfolio and visual stories.";
 const DEFAULT_BASE_URL = "https://lens.pockethost.io";
 const AUTHOR_NAME = "Frank Huang";
 const AUTHOR_SHORT_NAME = "Frank H";
@@ -22,8 +22,7 @@ const SITE_NAVIGATION = [];
 
 const SITE_SOCIALS = [
     { name: "Portfolio", url: "https://www.jkim.win" },
-    { name: "GitHub", url: "https://www.github.com/kimjust6" },
-    { name: "Instagram", url: "https://www.instagram.com/milklatteteas" },
+    { name: "Instagram", url: "https://www.instagram.com/ilyfrankh/" },
     { name: "Bluesky", url: "https://bsky.app/profile/milklattetea.bsky.social" },
 ];
 
@@ -42,12 +41,12 @@ const POST_TYPE_CONFIG = {
         sectionLabel: "Albums",
         backLabel: "Gallery",
         dateLabel: "Posted",
-        heading: "Lens Albums",
-        subheading: "Explore recent insights, retrospectives, and stories.",
-        searchPlaceholder: "Search blogs...",
-        searchLabel: "Search blog posts",
-        listTitle: `The Dev Blog | ${AUTHOR_NAME}`,
-        ogTitle: "The Development Blog",
+        heading: "Frame Albums",
+        subheading: "Explore photo albums and visual stories.",
+        searchPlaceholder: "Search albums...",
+        searchLabel: "Search photo albums",
+        listTitle: `Frame Albums | ${AUTHOR_NAME}`,
+        ogTitle: "Through Frank's Frame",
         listDescription: SITE_DESCRIPTION,
         listSiteName: SITE_NAME,
         searchSiteName: SITE_NAME,
@@ -120,7 +119,7 @@ const STATIC_PAGES = {
         sections: [
             {
                 title: "What is this site?",
-                body: "A personal blog and climbing journal by Frank Huang, covering software engineering lessons, PocketBase/PocketPages experiments, and outdoor/indoor climbing logs.",
+                body: "A photography portfolio and visual gallery by Frank Huang, featuring curated photo albums and visual stories.",
             },
             {
                 title: "What stack powers it?",
@@ -128,7 +127,7 @@ const STATIC_PAGES = {
             },
             {
                 title: "Can I subscribe via RSS?",
-                body: "Yes. Use /rss.xml for all posts, /blog/rss.xml for development posts, or /climbing/rss.xml for climbing logs.",
+                body: "Yes. Use /rss.xml to subscribe to new photo albums and updates.",
             },
         ],
     },
@@ -158,11 +157,11 @@ const STATIC_PAGES = {
         sections: [
             {
                 title: "Content & Accuracy",
-                body: "All articles, code snippets, and climbing notes reflect personal experience and are provided as-is without warranty.",
+                body: "All photographs, albums, and stories are by Frank Huang and provided for personal viewing.",
             },
             {
                 title: "Acceptable Use",
-                body: "You may read, share, and reference public posts with attribution. Automated scraping that degrades site availability is not permitted.",
+                body: "You may view, share, and download personal copies of public albums with attribution. Automated scraping that degrades site availability is not permitted.",
             },
         ],
     },

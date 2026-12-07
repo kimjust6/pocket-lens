@@ -50,12 +50,12 @@
                     <div class="flex items-center gap-2 flex-wrap">
                         <button type="button"
                             onclick="if (window.history.length > 1) { window.history.back(); } else { window.location.href = '<%= blogView.backLink %>'; }"
-                            class="btn btn-accent btn-sm gap-2 rounded-full transition-all duration-200">
+                            class="btn btn-ghost border border-base-content/15 btn-sm gap-2 rounded-full transition-all duration-200">
                             <%- include('icon.ejs', { name: 'back' }) %>
                             Back
                         </button>
                         <a href="/"
-                            class="btn btn-accent btn-sm gap-2 rounded-full transition-all duration-200">
+                            class="btn btn-ghost border border-base-content/15 btn-sm gap-2 rounded-full transition-all duration-200">
                             Gallery
                         </a>
                     </div>
@@ -95,11 +95,11 @@
             </div>
 
             <% if (blogView.albumImages && blogView.albumImages.length) { %>
-            <section class="not-prose w-full px-4 sm:px-8 pb-8" aria-label="Album photos">
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <section class="not-prose w-full px-4 sm:px-6 pb-8" aria-label="Album photos">
+                <div class="columns-2 sm:columns-3 gap-3 space-y-3">
                     <% blogView.albumImages.forEach(function(img, idx) { %>
-                    <div class="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-base-300 shadow-sm">
-                        <img src="<%= img.thumbUrl %>" alt="<%= blogView.title %> photo <%= idx + 1 %>" referrerpolicy="no-referrer" class="h-full w-full object-cover" />
+                    <div class="relative break-inside-avoid overflow-hidden rounded-xl bg-base-300 shadow-sm">
+                        <img src="<%= img.thumbUrl %>" alt="<%= blogView.title %> photo <%= idx + 1 %>" referrerpolicy="no-referrer" class="w-full h-auto object-cover" />
                     </div>
                     <% }); %>
                 </div>

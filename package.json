@@ -1,5 +1,5 @@
 {
-  "name": "franks-blog",
+  "name": "frame",
   "private": true,
   "version": "0.0.2",
   "scripts": {
@@ -20,10 +20,9 @@
     "test": "node --test tests/*.test.js",
     "postinstall": "node scripts/patch-phio.mjs"
   },
-  "description": "Frank Huang's personal blog using PocketPages and DaisyUI.",
+  "description": "Through Frank's Frame — Frank's portfolio using PocketPages and DaisyUI.",
   "author": {
-    "name": "Frank Huang",
-    "github": "kimjust6"
+    "name": "Frank Huang"
   },
   "repository": {
     "type": "git",

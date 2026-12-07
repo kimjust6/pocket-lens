@@ -64,7 +64,7 @@
             prefetchTargetRoute,
         } = createBlogClient(initialPayload);
 
-        const { createApp, ref, shallowRef, computed, watch, nextTick, onBeforeUnmount, inject } = Vue;
+        const { createApp, ref, shallowRef, computed, watch, nextTick, onMounted, onBeforeUnmount, inject } = Vue;
         const { createRouter, createWebHistory, useRoute, useRouter } = VueRouter;
 
         const DEFAULT_SECTION_META = {
@@ -505,11 +505,13 @@
                 const lightboxIndex = ref(null);
                 const downloadingAll = ref(false);
                 const downloadProgress = ref('');
+                const downloadError = ref('');
 
                 async function downloadAllPhotos() {
                     const images = post.value?.albumImages || [];
                     if (!images.length || downloadingAll.value) return;
                     downloadingAll.value = true;
+                    downloadError.value = '';
                     downloadProgress.value = `0 / ${images.length}`;
                     try {
                         const files = [];
@@ -533,18 +535,28 @@
                         setTimeout(() => URL.revokeObjectURL(url), 1000);
                     } catch (err) {
                         console.error('Download all failed:', err);
+                        downloadError.value = 'Could not download all photos. Please try again.';
                     } finally {
                         downloadingAll.value = false;
                         downloadProgress.value = '';
                     }
                 }
 
+                function setBodyScrollLock(locked) {
+                    if (typeof document === 'undefined') return;
+                    const val = locked ? 'hidden' : '';
+                    document.documentElement.style.overflow = val;
+                    document.body.style.overflow = val;
+                }
+
                 function openLightbox(idx) {
                     lightboxIndex.value = idx;
+                    setBodyScrollLock(true);
                 }
 
                 function closeLightbox() {
                     lightboxIndex.value = null;
+                    setBodyScrollLock(false);
                 }
 
                 function prevLightbox() {
@@ -558,6 +570,34 @@
                     if (!len || lightboxIndex.value === null) return;
                     lightboxIndex.value = (lightboxIndex.value + 1) % len;
                 }
+
+                function photoFilename(idx) {
+                    const slug = (post.value?.title || 'album').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'album';
+                    return `${slug}-${String(idx + 1).padStart(2, '0')}.jpg`;
+                }
+
+                function onLightboxKeyDown(e) {
+                    if (lightboxIndex.value === null) return;
+                    if (e.key === 'Escape') {
+                        e.preventDefault();
+                        closeLightbox();
+                    } else if (e.key === 'ArrowLeft') {
+                        e.preventDefault();
+                        prevLightbox();
+                    } else if (e.key === 'ArrowRight') {
+                        e.preventDefault();
+                        nextLightbox();
+                    }
+                }
+
+                onMounted(() => {
+                    window.addEventListener('keydown', onLightboxKeyDown);
+                });
+
+                onBeforeUnmount(() => {
+                    window.removeEventListener('keydown', onLightboxKeyDown);
+                    setBodyScrollLock(false);
+                });
 
                 function goBack() {
                     if (window.history.state && window.history.state.back) {
@@ -587,8 +627,10 @@
                     closeLightbox,
                     prevLightbox,
                     nextLightbox,
+                    photoFilename,
                     downloadingAll,
                     downloadProgress,
+                    downloadError,
                     downloadAllPhotos,
                 };
             },
@@ -598,7 +640,7 @@
                 <div v-else-if="loading && !post" class="bg-base-200 py-24 min-h-[calc(100vh-4rem)] flex justify-center items-start">
                     <span class="loading loading-spinner loading-lg text-accent" role="status" aria-label="Loading post"></span>
                 </div>
-                <div v-else-if="post" class="hero bg-base-200 py-12 min-h-[calc(100vh-4rem)] flex flex-col items-center justify-start blog-card-transition"
+                <div v-else-if="post" class="hero bg-base-200 py-8 min-h-[calc(100vh-4rem)] flex flex-col items-center justify-start blog-card-transition"
                     :style="'--blog-card-id: blog-card-' + post.id">
                     <div class="hero-content max-w-4xl 2xl:max-w-6xl flex flex-col w-full gap-0">
                         <img v-if="post.imageUrl" :src="post.imageUrl"
@@ -608,8 +650,8 @@
                             :style="'--blog-image-id: blog-image-' + post.id + '; aspect-ratio: 16/9;'"
                             :alt="post.coverImageAlt || post.title" width="896" height="504" fetchpriority="high" decoding="async" />
 
-                        <div class="w-full pt-6 pb-8 border-b border-base-content/10 flex flex-col gap-4">
-                            <h1 class="text-4xl md:text-5xl font-bold text-accent leading-tight blog-title-transition text-center mb-2"
+                        <div class="w-full pt-4 pb-6 border-b border-base-content/10 flex flex-col gap-4">
+                            <h1 class="text-4xl md:text-5xl font-bold text-accent leading-tight blog-title-transition text-center mb-1"
                                 :style="'--blog-title-id: blog-title-' + post.id">
                                 {{ post.title }}
                             </h1>
@@ -625,12 +667,12 @@
                             <div class="flex justify-between items-center w-full text-sm text-base-content flex-wrap gap-4">
                                 <div class="flex items-center gap-2 flex-wrap">
                                     <button type="button" @click="goBack"
-                                        class="btn btn-accent btn-sm gap-2 rounded-full transition-all duration-200">
+                                        class="btn btn-ghost border border-base-content/15 btn-sm gap-2 rounded-full transition-all duration-200">
                                         <app-icon name="back" />
                                         Back
                                     </button>
                                     <router-link to="/"
-                                        class="btn btn-accent btn-sm gap-2 rounded-full transition-all duration-200">
+                                        class="btn btn-ghost border border-base-content/15 btn-sm gap-2 rounded-full transition-all duration-200">
                                         Gallery
                                     </router-link>
                                     <button
@@ -638,7 +680,7 @@
                                         type="button"
                                         :disabled="downloadingAll"
                                         @click="downloadAllPhotos"
-                                        class="btn btn-primary btn-sm gap-2 rounded-full transition-all duration-200"
+                                        class="btn btn-accent btn-sm gap-2 rounded-full transition-all duration-200 shadow-sm"
                                     >
                                         <span v-if="downloadingAll" class="loading loading-spinner loading-xs"></span>
                                         {{ downloadingAll ? 'Downloading ' + downloadProgress : 'Download All (' + post.albumImages.length + ')' }}
@@ -659,55 +701,90 @@
                             </div>
                         </div>
 
+                        <div v-if="downloadError" role="alert" class="alert alert-error mt-3 text-sm py-2 px-4 rounded-xl flex justify-between items-center">
+                            <span>{{ downloadError }}</span>
+                            <button type="button" @click="downloadError = ''" class="btn btn-ghost btn-xs">✕</button>
+                        </div>
+
                         <prose-content :content="post.cleanContent" :secondary-content="post.cleanContent2 || ''" />
 
-                        <section v-if="post.albumImages && post.albumImages.length" class="not-prose w-full px-4 sm:px-8 pb-8" aria-label="Album photos">
-                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                                <button
+                        <section v-if="post.albumImages && post.albumImages.length" class="not-prose w-full px-4 sm:px-6 pb-8" aria-label="Album photos">
+                            <div class="columns-2 sm:columns-3 gap-3 space-y-3">
+                                <div
                                     v-for="(img, idx) in post.albumImages"
                                     :key="img.thumbUrl || idx"
-                                    type="button"
-                                    @click="openLightbox(idx)"
-                                    class="group relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-base-300 shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                                    class="group relative break-inside-avoid overflow-hidden rounded-xl bg-base-300 shadow-sm"
                                 >
-                                    <img
-                                        :src="img.thumbUrl"
-                                        :alt="post.title + ' photo ' + (idx + 1)"
-                                        referrerpolicy="no-referrer"
-                                        class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                                    />
-                                </button>
+                                    <button
+                                        type="button"
+                                        @click="openLightbox(idx)"
+                                        :aria-label="'View photo ' + (idx + 1)"
+                                        class="block w-full cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                                    >
+                                        <img
+                                            :src="img.thumbUrl"
+                                            :alt="post.title + ' photo ' + (idx + 1)"
+                                            referrerpolicy="no-referrer"
+                                            class="w-full h-auto object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                                        />
+                                    </button>
+                                    <a
+                                        :href="'/api/album-photo?id=' + encodeURIComponent(post.id) + '&index=' + idx"
+                                        :download="photoFilename(idx)"
+                                        @click.stop
+                                        title="Download photo"
+                                        aria-label="Download photo"
+                                        class="btn btn-circle btn-xs absolute bottom-2 right-2 border-white/20 bg-black/60 text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100 hover:bg-black"
+                                    >
+                                        ↓
+                                    </a>
+                                </div>
                             </div>
                         </section>
 
                         <div
                             v-if="lightboxIndex !== null && post.albumImages && post.albumImages[lightboxIndex]"
-                            class="not-prose fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm"
+                            role="dialog"
+                            aria-modal="true"
+                            :aria-label="post.title + ' photo viewer'"
+                            class="not-prose fixed inset-0 z-50 flex items-center justify-center bg-black/95 p-1 sm:p-2 backdrop-blur-sm"
                             @click.self="closeLightbox"
                         >
                             <button
                                 type="button"
                                 @click="closeLightbox"
                                 aria-label="Back to album"
-                                class="btn btn-sm gap-1.5 rounded-full absolute top-4 left-4 border-white/20 bg-black/60 text-white hover:bg-black"
+                                class="btn btn-sm gap-1.5 rounded-full absolute top-4 left-4 z-10 border-white/20 bg-black/60 text-white hover:bg-black"
                             >
                                 <app-icon name="back" />
                                 Back
                             </button>
-                            <button
-                                type="button"
-                                @click="closeLightbox"
-                                aria-label="Close photo"
-                                class="btn btn-circle btn-sm absolute top-4 right-4 border-white/20 bg-black/60 text-white hover:bg-black"
-                            >
-                                ✕
-                            </button>
+                            <div class="absolute top-4 left-1/2 z-10 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-xs font-medium tracking-wider text-white/90">
+                                {{ lightboxIndex + 1 }} / {{ post.albumImages.length }}
+                            </div>
+                            <div class="absolute top-4 right-4 z-10 flex items-center gap-2">
+                                <a
+                                    :href="'/api/album-photo?id=' + encodeURIComponent(post.id) + '&index=' + lightboxIndex"
+                                    :download="photoFilename(lightboxIndex)"
+                                    class="btn btn-sm rounded-full border-white/20 bg-black/60 text-white hover:bg-black"
+                                >
+                                    Download
+                                </a>
+                                <button
+                                    type="button"
+                                    @click="closeLightbox"
+                                    aria-label="Close photo"
+                                    class="btn btn-circle btn-sm border-white/20 bg-black/60 text-white hover:bg-black"
+                                >
+                                    ✕
+                                </button>
+                            </div>
                             <button
                                 v-if="post.albumImages.length > 1"
                                 type="button"
                                 @click="prevLightbox"
                                 aria-label="Previous photo"
-                                class="btn btn-circle btn-md absolute left-4 top-1/2 -translate-y-1/2 border-white/20 bg-black/60 text-white hover:bg-black"
+                                class="btn btn-circle btn-md absolute left-4 top-1/2 z-10 -translate-y-1/2 border-white/20 bg-black/60 text-white hover:bg-black"
                             >
                                 ‹
                             </button>
@@ -715,14 +792,14 @@
                                 :src="post.albumImages[lightboxIndex].fullUrl"
                                 :alt="post.title + ' photo ' + (lightboxIndex + 1)"
                                 referrerpolicy="no-referrer"
-                                class="max-h-[90vh] max-w-[90vw] rounded-lg object-contain shadow-2xl"
+                                class="h-[96vh] w-[96vw] max-h-[96vh] max-w-[96vw] object-contain drop-shadow-2xl"
                             />
                             <button
                                 v-if="post.albumImages.length > 1"
                                 type="button"
                                 @click="nextLightbox"
                                 aria-label="Next photo"
-                                class="btn btn-circle btn-md absolute right-4 top-1/2 -translate-y-1/2 border-white/20 bg-black/60 text-white hover:bg-black"
+                                class="btn btn-circle btn-md absolute right-4 top-1/2 z-10 -translate-y-1/2 border-white/20 bg-black/60 text-white hover:bg-black"
                             >
                                 ›
                             </button>
