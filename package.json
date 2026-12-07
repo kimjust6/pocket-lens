@@ -1,5 +1,5 @@
 {
-  "name": "justins-blog",
+  "name": "franks-blog",
   "private": true,
   "version": "0.0.2",
   "scripts": {
@@ -10,7 +10,7 @@
     "js": "node scripts/build-js.mjs",
     "build": "tailwindcss -i ./pb_hooks/pages/app.tailwind.css -o ./pb_hooks/pages/app.css --minify && node scripts/build-js.mjs",
     "push2": "npm run build && node scripts/patch-phio.mjs && npx phio deploy my-blog -e pb_data \"pb_data/**/*\" \"pb_migrations/*.db*\" package.json bun.lock bun.lockb patches \"patches/**/*\" \"tests/**/*\"",
-    "push": "npm run build && node scripts/patch-phio.mjs && npx phio deploy mlt-blog -e pb_data \"pb_data/**/*\" \"pb_migrations/*.db*\" package.json bun.lock bun.lockb patches \"patches/**/*\" \"tests/**/*\"",
+    "push": "npm run build && node scripts/patch-phio.mjs && npx phio deploy lens -e pb_data \"pb_data/**/*\" \"pb_migrations/*.db*\" package.json bun.lock bun.lockb patches \"patches/**/*\" \"tests/**/*\"",
     "login": "npx phio login",
     "update": "pocketbase update",
     "typegen": "node scripts/typegen.mjs",
@@ -20,20 +20,20 @@
     "test": "node --test tests/*.test.js",
     "postinstall": "node scripts/patch-phio.mjs"
   },
-  "description": "Justin's personal blog using PocketPages and DaisyUI.",
+  "description": "Frank Huang's personal blog using PocketPages and DaisyUI.",
   "author": {
-    "name": "Justin Kim",
+    "name": "Frank Huang",
     "github": "kimjust6"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/kimjust6/pocket-blog/"
+    "url": "https://github.com/kimjust6/pocket-lens-blog.git"
   },
   "keywords": [
     "pocketpages",
     "blog",
     "daisyui",
-    "justin kim"
+    "frank huang"
   ],
   "devDependencies": {
     "@esbuild/linux-x64": "^0.28.1",

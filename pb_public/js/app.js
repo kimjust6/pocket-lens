@@ -41,6 +41,7 @@
             NotFoundView,
             RouteErrorView,
             StaticPageView,
+            LensGalleryView,
         } = window.BlogComponents;
 
         const initialPayload = readJsonScript('initial-route-data', null);
@@ -570,6 +571,14 @@
                                         <app-icon :name="post.isClimbing ? 'mountain' : 'code'" />
                                         {{ post.backLabel }}
                                     </router-link>
+                                    <a v-if="post.immichUrl" :href="post.immichUrl" target="_blank" rel="noopener noreferrer"
+                                        class="btn btn-primary btn-sm gap-2 rounded-full transition-all duration-200">
+                                        Immich Album
+                                    </a>
+                                    <a v-if="post.googlePhotosUrl" :href="post.googlePhotosUrl" target="_blank" rel="noopener noreferrer"
+                                        class="btn btn-secondary btn-sm gap-2 rounded-full transition-all duration-200">
+                                        Google Photos
+                                    </a>
                                 </div>
                                 <div class="text-right flex flex-col items-end gap-1">
                                     <div>
@@ -615,7 +624,12 @@
         }));
 
         const routes = [
-            { path: '/', name: 'home', component: BlogListView, props: { section: 'home' } },
+            {
+                path: '/',
+                name: 'home',
+                component: LensGalleryView,
+                props: { onEnter: () => consumeInitialPayload('lens-gallery') },
+            },
             { path: '/blog', redirect: '/blog/posts' },
             { path: '/blog/posts', name: 'blog-list', component: BlogListView, props: { section: 'blog' } },
             { path: '/blog/posts/:title/:id', name: 'blog-detail', component: BlogDetailView, props: { isClimbing: false } },

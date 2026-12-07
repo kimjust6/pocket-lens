@@ -117,9 +117,9 @@ describe("seo helpers", () => {
         const graph = buildJsonLdGraph({
             baseUrl: "https://myblog.jkim.win",
             currentPath: "/climbing/v5-send/123",
-            siteName: "The Justin Blog",
+            siteName: "The Frank Blog",
             siteDescription: "Notes",
-            authorName: "Justin Kim",
+            authorName: "Frank Huang",
             authorUrl: "https://www.jkim.win",
             socials: [{ url: "https://github.com/kimjust6" }],
             metadata: [

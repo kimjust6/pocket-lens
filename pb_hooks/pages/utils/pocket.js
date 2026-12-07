@@ -425,6 +425,30 @@ function getAdjacentPosts(currentRecord, isClimbing = false) {
     };
 }
 
+/**
+ * Fetch non-deleted blog posts that have an Immich or Google Photos album URL.
+ * @param {number} [limit=50]
+ * @returns {Array<Object>}
+ */
+function getLensAlbumPosts(limit = 50) {
+    if (typeof $app === 'undefined') return [];
+    const safeLimit = Math.max(1, parseInt(limit, 10) || 50);
+    try {
+        return $app.findRecordsByFilter(
+            POCKET_BLOGPOSTS,
+            'isDeleted = false && (immichUrl != "" || googlePhotosUrl != "")',
+            '-manualPublishDate,-created',
+            safeLimit,
+            0
+        ) || [];
+    } catch (err) {
+        try {
+            $app.logger().warn('Error querying Lens album posts', 'error', err);
+        } catch (_) {}
+        return [];
+    }
+}
+
 module.exports = {
     getPostById,
     getPostsByTitlePrefix,
@@ -439,6 +463,7 @@ module.exports = {
     buildSearchFilter,
     getCombinedHomepagePosts,
     getAdjacentPosts,
+    getLensAlbumPosts,
     getAdminSetting,
     getConfigValue,
 }

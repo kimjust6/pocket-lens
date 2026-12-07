@@ -183,8 +183,8 @@
         async function prefetchTargetRoute(to, from, signal) {
             resolvedRoutePayload = null;
 
-            if (to.name === 'home' || to.name === 'blog-list' || to.name === 'climbing-list') {
-                const section = to.name === 'home' ? 'home' : (to.name === 'climbing-list' ? 'climbing' : 'blog');
+            if (to.name === 'blog-list' || to.name === 'climbing-list') {
+                const section = to.name === 'climbing-list' ? 'climbing' : 'blog';
                 const entry = await fetchPostsPayload(section, to.query, signal);
                 if (signal && signal.aborted) return null;
 

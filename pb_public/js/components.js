@@ -3,9 +3,9 @@
 
     if (typeof Vue === 'undefined' || typeof VueRouter === 'undefined') return;
 
-    const { ref, computed, watch, nextTick, onMounted, inject, h, render } = Vue;
+    const { ref, computed, watch, nextTick, onMounted, onBeforeUnmount, inject, h, render } = Vue;
     const { useRouter } = VueRouter;
-    const DEFAULT_SITE_NAME = 'The Justin Blog';
+    const DEFAULT_SITE_NAME = 'The Frank Blog';
     const IMAGE_SIZES = (typeof window !== 'undefined' && window.BlogApi && window.BlogApi.IMAGE_SIZES) || {
         hero: '(max-width: 1024px) 100vw, 50vw',
         grid: '(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 350px',
@@ -441,7 +441,7 @@
                             </li>
                         </ul>
                     </nav>
-                    <p class="opacity-60">&copy; {{ currentYear }} Justin K. All rights reserved.</p>
+                    <p class="opacity-60">&copy; {{ currentYear }} Frank H. All rights reserved.</p>
                 </div>
             </footer>
         `,
@@ -770,6 +770,288 @@
         `,
     };
 
+    const LensGalleryView = {
+        name: 'LensGalleryView',
+        props: {
+            onEnter: { type: Function, default: null },
+        },
+        setup(props) {
+            const appConfig = inject('appConfig', {});
+            const initialPayload = typeof props.onEnter === 'function' ? props.onEnter() : null;
+            const items = computed(() => {
+                if (Array.isArray(appConfig.lensItems) && appConfig.lensItems.length > 0) {
+                    return appConfig.lensItems;
+                }
+                if (initialPayload && Array.isArray(initialPayload.items)) {
+                    return initialPayload.items;
+                }
+                return [];
+            });
+
+            const currentIndex = ref(0);
+            const sidebarOpen = ref(true);
+
+            const activeItem = computed(() => items.value[currentIndex.value] || null);
+            const socials = computed(() => appConfig.socials || []);
+            const siteName = computed(() => appConfig.siteName || DEFAULT_SITE_NAME);
+            const currentYear = computed(() => appConfig.currentYear || new Date().getFullYear());
+
+            function preloadAdjacent(idx) {
+                const list = items.value;
+                if (!list.length || typeof window === 'undefined' || !window.BlogApi?.preloadImage) return;
+                const nextIdx = (idx + 1) % list.length;
+                const prevIdx = (idx - 1 + list.length) % list.length;
+                if (list[nextIdx]?.fullUrl) window.BlogApi.preloadImage(list[nextIdx].fullUrl, 1000);
+                if (list[prevIdx]?.fullUrl) window.BlogApi.preloadImage(list[prevIdx].fullUrl, 1000);
+            }
+
+            function selectSlide(idx) {
+                const len = items.value.length;
+                if (!len) return;
+                const normalized = ((idx % len) + len) % len;
+                currentIndex.value = normalized;
+                preloadAdjacent(normalized);
+            }
+
+            function nextSlide() {
+                selectSlide(currentIndex.value + 1);
+            }
+
+            function prevSlide() {
+                selectSlide(currentIndex.value - 1);
+            }
+
+            function moveUp() {
+                if (currentIndex.value >= 2) {
+                    selectSlide(currentIndex.value - 2);
+                }
+            }
+
+            function moveDown() {
+                if (currentIndex.value + 2 < items.value.length) {
+                    selectSlide(currentIndex.value + 2);
+                }
+            }
+
+            function toggleSidebar() {
+                sidebarOpen.value = !sidebarOpen.value;
+            }
+
+            function onKeyDown(e) {
+                const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
+                if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable) return;
+                if (e.key === 'ArrowRight') {
+                    e.preventDefault();
+                    nextSlide();
+                } else if (e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    prevSlide();
+                } else if (e.key === ' ') {
+                    e.preventDefault();
+                    nextSlide();
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    moveUp();
+                } else if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    moveDown();
+                } else if (e.key === 'Escape') {
+                    toggleSidebar();
+                }
+            }
+
+            onMounted(() => {
+                document.title = `${siteName.value} | Lens`;
+                preloadAdjacent(currentIndex.value);
+                window.addEventListener('keydown', onKeyDown);
+            });
+
+            onBeforeUnmount(() => {
+                window.removeEventListener('keydown', onKeyDown);
+            });
+
+            return {
+                items,
+                currentIndex,
+                sidebarOpen,
+                activeItem,
+                socials,
+                siteName,
+                currentYear,
+                selectSlide,
+                nextSlide,
+                prevSlide,
+                toggleSidebar,
+            };
+        },
+        template: `
+            <section class="not-prose flex w-full flex-col bg-base-100 lg:h-[calc(100vh-4rem)] lg:flex-row lg:overflow-hidden" aria-label="Lens photo gallery">
+                <div class="relative flex-1 h-[55vh] lg:h-full lg:min-h-0 bg-neutral overflow-hidden select-none">
+                    <transition name="lens-fade">
+                        <img
+                            v-if="activeItem && activeItem.fullUrl"
+                            :key="activeItem.id"
+                            :src="activeItem.fullUrl"
+                            :alt="activeItem.title"
+                            :style="{ objectPosition: activeItem.position || 'center' }"
+                            class="absolute inset-0 h-full w-full object-cover"
+                        />
+                    </transition>
+
+                    <div v-if="!items.length" class="flex h-full w-full flex-col items-center justify-center p-8 text-center text-neutral-content">
+                        <h2 class="text-2xl font-bold">No Photo Albums Yet</h2>
+                        <p class="mt-2 max-w-md text-sm opacity-75">
+                            Add an <code class="rounded bg-white/10 px-1.5 py-0.5">immichUrl</code> or <code class="rounded bg-white/10 px-1.5 py-0.5">googlePhotosUrl</code> to any blog post in PocketBase to feature its album here.
+                        </p>
+                        <div class="mt-5 flex flex-wrap justify-center gap-3">
+                            <router-link to="/blog/posts" class="btn btn-accent btn-sm rounded-full">Browse Blog Posts</router-link>
+                            <a href="/_/" class="btn btn-outline btn-sm rounded-full text-neutral-content">Open PocketBase Admin</a>
+                        </div>
+                    </div>
+
+                    <div v-if="activeItem" class="pointer-events-none absolute inset-x-0 bottom-0 h-52 bg-gradient-to-t from-black/90 via-black/45 to-transparent"></div>
+
+                    <div v-if="items.length" class="absolute top-4 left-4 z-10 rounded-full bg-black/50 px-3 py-1 text-xs font-medium tracking-wider text-white/90 backdrop-blur-md">
+                        {{ currentIndex + 1 }} / {{ items.length }}
+                    </div>
+
+                    <button
+                        v-if="items.length"
+                        type="button"
+                        @click="toggleSidebar"
+                        :aria-expanded="sidebarOpen"
+                        aria-label="Toggle gallery sidebar"
+                        title="Toggle sidebar (Esc)"
+                        class="btn btn-circle btn-sm absolute top-4 right-4 z-10 border-white/20 bg-black/50 text-white backdrop-blur-md hover:bg-black/75"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 transition-transform duration-200" :class="{ 'rotate-180': !sidebarOpen }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                        </svg>
+                    </button>
+
+                    <button
+                        v-if="items.length > 1"
+                        type="button"
+                        @click="prevSlide"
+                        aria-label="Previous album"
+                        title="Previous (Left Arrow)"
+                        class="btn btn-circle btn-md absolute left-3 top-1/2 z-10 -translate-y-1/2 border-white/20 bg-black/45 text-white backdrop-blur-md hover:bg-black/75"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                        </svg>
+                    </button>
+
+                    <button
+                        v-if="items.length > 1"
+                        type="button"
+                        @click="nextSlide"
+                        aria-label="Next album"
+                        title="Next (Right Arrow / Space)"
+                        class="btn btn-circle btn-md absolute right-3 top-1/2 z-10 -translate-y-1/2 border-white/20 bg-black/45 text-white backdrop-blur-md hover:bg-black/75"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                        </svg>
+                    </button>
+
+                    <div v-if="activeItem" class="absolute inset-x-0 bottom-0 z-10 p-6 sm:p-8 text-white">
+                        <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-white drop-shadow">{{ activeItem.title }}</h2>
+                        <p v-if="activeItem.description" class="mt-1 max-w-2xl text-sm sm:text-base text-white/80 drop-shadow line-clamp-2">{{ activeItem.description }}</p>
+                        <div class="mt-3 flex flex-wrap items-center gap-2">
+                            <a
+                                v-if="activeItem.immichUrl"
+                                :href="activeItem.immichUrl"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="btn btn-primary btn-sm rounded-full border-0 shadow-md"
+                            >
+                                Immich Album
+                            </a>
+                            <a
+                                v-if="activeItem.googlePhotosUrl"
+                                :href="activeItem.googlePhotosUrl"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="btn btn-secondary btn-sm rounded-full border-0 shadow-md"
+                            >
+                                Google Photos
+                            </a>
+                            <router-link
+                                v-if="activeItem.postUrl"
+                                :to="activeItem.postUrl"
+                                class="btn btn-accent btn-sm rounded-full border-0 shadow-md"
+                            >
+                                Read Post
+                            </router-link>
+                        </div>
+                    </div>
+                </div>
+
+                <aside
+                    v-show="sidebarOpen"
+                    class="flex w-full shrink-0 flex-col border-t border-base-content/10 bg-base-200 lg:h-full lg:w-[22.5rem] lg:border-t-0 lg:border-l xl:w-[25rem] overflow-y-auto"
+                    aria-label="Album thumbnails and info"
+                >
+                    <header class="px-6 pt-6 pb-5 text-right border-b border-base-content/10">
+                        <h1 class="text-2xl font-bold tracking-tight text-base-content">Lens</h1>
+                        <p class="mt-1.5 text-sm text-base-content/70">
+                            Photo albums &amp; visual stories (Immich &amp; Google Photos).
+                        </p>
+                        <ul v-if="socials.length" class="mt-4 flex flex-wrap justify-end gap-3 text-xs">
+                            <li v-for="social in socials" :key="social.name">
+                                <a
+                                    :href="social.url"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="font-medium text-base-content/70 hover:text-accent transition-colors no-underline"
+                                >
+                                    {{ social.name }}
+                                </a>
+                            </li>
+                        </ul>
+                    </header>
+
+                    <div v-if="items.length" class="grid grid-cols-2 gap-0 flex-1 content-start" role="list" aria-label="Album thumbnails">
+                        <button
+                            v-for="(item, idx) in items"
+                            :key="item.id"
+                            type="button"
+                            role="listitem"
+                            @click="selectSlide(idx)"
+                            :aria-label="'View ' + item.title"
+                            :aria-current="idx === currentIndex ? 'true' : 'false'"
+                            class="group relative aspect-[3/2] w-full overflow-hidden bg-base-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                        >
+                            <img
+                                v-if="item.thumbUrl"
+                                :src="item.thumbUrl"
+                                :alt="item.title"
+                                class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                            />
+                            <div v-else class="flex h-full w-full items-center justify-center p-2 text-center text-xs font-medium text-base-content/70">
+                                {{ item.title }}
+                            </div>
+                            <span
+                                class="pointer-events-none absolute inset-0 transition-all duration-200"
+                                :class="idx === currentIndex ? 'ring-2 ring-inset ring-accent bg-accent/10' : 'bg-black/20 group-hover:bg-transparent'"
+                            ></span>
+                        </button>
+                    </div>
+                    <div v-else class="flex-1 p-6 text-right text-sm text-base-content/60">
+                        No albums configured yet.
+                    </div>
+
+                    <footer class="px-6 py-4 text-right text-xs text-base-content/50 border-t border-base-content/10">
+                        <span>&copy; {{ currentYear }} {{ siteName }}.</span>
+                        <span class="mx-1">&middot;</span>
+                        <span>Design: <a href="https://html5up.net" target="_blank" rel="noopener noreferrer" class="underline hover:text-base-content">HTML5 UP</a></span>
+                    </footer>
+                </aside>
+            </section>
+        `,
+    };
+
     window.BlogComponents = {
         DEFAULT_SITE_NAME,
         trackPostClick,
@@ -789,6 +1071,7 @@
         NotFoundView,
         RouteErrorView,
         StaticPageView,
+        LensGalleryView,
     };
 })();
 

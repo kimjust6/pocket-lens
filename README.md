@@ -1,4 +1,4 @@
-# Justin's Blog
+# Frank Huang's Blog
 
 A personal blog application built with **PocketPages** (PocketBase), styled with **DaisyUI** and **Tailwind CSS**.
 
@@ -19,8 +19,8 @@ A personal blog application built with **PocketPages** (PocketBase), styled with
 
 1.  Clone the repository:
     ```bash
-    git clone https://github.com/kimjust6/pocket-blog.git
-    cd pocket-blog
+    git clone https://github.com/kimjust6/pocket-lens-blog.git
+    cd pocket-lens-blog
     ```
 
 2.  Install dependencies:
@@ -56,4 +56,4 @@ npm run push
 
 ## Author
 
-**Justin Kim**
+**Frank Huang**

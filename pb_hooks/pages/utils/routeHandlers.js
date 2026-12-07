@@ -13,6 +13,7 @@ const { applyStaticPageMetadata, buildJsonLdGraph } = require("./seo.js");
 const {
     prepareBlogSingleViewData,
     serializeSinglePostPayload,
+    getLensAlbumsPayload,
 } = require("./viewModels.js");
 
 /**
@@ -107,6 +108,13 @@ function getSitemapIndexData() {
  */
 function getLcpPreload(initRoute) {
     if (!initRoute) return null;
+    if (initRoute.type === "lens-gallery" && initRoute.items?.[0]?.fullUrl) {
+        return {
+            href: initRoute.items[0].fullUrl,
+            srcset: null,
+            sizes: null,
+        };
+    }
     if (initRoute.type === "post-detail" && initRoute.post?.imageUrl) {
         const srcset = initRoute.post.imageSrcset || null;
         return {
@@ -162,6 +170,7 @@ function buildLayoutContext(data = {}) {
                 climbing: pickSectionMeta(POST_TYPE_CONFIG.climbing),
             },
             staticPages: Object.values(STATIC_PAGES),
+            lensItems: getLensAlbumsPayload(),
         },
     };
 }

@@ -26,11 +26,11 @@ const POCKET_ADMIN_COLLECTION_ADDRESS = "COLLECTION_SCHEDULE_ADDRESS";
 const POCKET_ADMIN_GA_API_SECRET = "SECRET_GA_API_SECRET";
 
 const GA_MEASUREMENT_ID = "G-6P8M4DJNQL";
-const SITE_NAME = "The Justin Blog";
+const SITE_NAME = "The Frank Blog";
 const SITE_DESCRIPTION = "Keeping a personal record of my mistakes and lessons learned as a developer.";
 const DEFAULT_BASE_URL = "https://myblog.jkim.win";
-const AUTHOR_NAME = "Justin Kim";
-const AUTHOR_SHORT_NAME = "Justin K";
+const AUTHOR_NAME = "Frank Huang";
+const AUTHOR_SHORT_NAME = "Frank H";
 const AUTHOR_URL = "https://www.jkim.win";
 const TWITTER_HANDLE = "@MatchaLatteTea";
 
@@ -194,7 +194,7 @@ const STATIC_PAGES = {
         sections: [
             {
                 title: "What is this site?",
-                body: "A personal blog and climbing journal by Justin Kim, covering software engineering lessons, PocketBase/PocketPages experiments, and outdoor/indoor climbing logs.",
+                body: "A personal blog and climbing journal by Frank Huang, covering software engineering lessons, PocketBase/PocketPages experiments, and outdoor/indoor climbing logs.",
             },
             {
                 title: "What stack powers it?",

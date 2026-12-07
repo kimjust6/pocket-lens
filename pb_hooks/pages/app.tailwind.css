@@ -376,4 +376,16 @@ iframe {
     padding-top: 2.25rem !important;
 }
 
+/* Lens gallery slide transition */
+.lens-fade-enter-active,
+.lens-fade-leave-active {
+    transition: opacity 0.35s ease;
+}
+
+.lens-fade-enter-from,
+.lens-fade-leave-to {
+    opacity: 0;
+}
+
+
 

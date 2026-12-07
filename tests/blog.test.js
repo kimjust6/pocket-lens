@@ -105,7 +105,7 @@ describe("blog format & view-model helpers", () => {
 
         const page2Meta = [];
         prepareBlogPostsViewData({ items: [p1] }, false, false, { page: "2" }, null, { metadata: page2Meta });
-        assert.equal(page2Meta.find((m) => m.name === "title")?.content, "The Dev Blog | Justin Kim - Page 2");
+        assert.equal(page2Meta.find((m) => m.name === "title")?.content, "The Dev Blog | Frank Huang - Page 2");
         assert.match(page2Meta.find((m) => m.name === "og:url")?.content || "", /\/blog\/posts\?page=2$/);
     });
 
@@ -176,7 +176,7 @@ describe("blog format & view-model helpers", () => {
 
     it("assembles layout context with LCP preload and appConfig", () => {
         const ctx = buildLayoutContext({
-            siteName: "The Justin Blog",
+            siteName: "The Frank Blog",
             metadata: [],
             initialRouteData: {
                 type: "post-detail",

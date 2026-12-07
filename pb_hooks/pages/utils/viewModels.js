@@ -11,6 +11,7 @@ const {
     getCombinedHomepagePosts,
     isClimbingRecord,
     getAdjacentPosts,
+    getLensAlbumPosts,
 } = require("./pocket.js");
 const format = require("./format.js");
 const analytics = require("./analytics.js");
@@ -227,6 +228,9 @@ function prepareBlogSingleViewData(singleBlog, isClimbing, params = {}, data = {
         };
     };
 
+    const immichUrl = !isClimbing && typeof singleBlog.getString === "function" ? (singleBlog.getString("immichUrl") || "") : (singleBlog.immichUrl || "");
+    const googlePhotosUrl = !isClimbing && typeof singleBlog.getString === "function" ? (singleBlog.getString("googlePhotosUrl") || "") : (singleBlog.googlePhotosUrl || "");
+
     return {
         id: normalized.id,
         rawBlog: singleBlog,
@@ -236,6 +240,8 @@ function prepareBlogSingleViewData(singleBlog, isClimbing, params = {}, data = {
         coverImageAlt,
         badges,
         isClimbing,
+        immichUrl,
+        googlePhotosUrl,
         formattedDate,
         formattedUpdated,
         dateIso,
@@ -353,6 +359,8 @@ function serializeSinglePostPayload(view, isClimbing) {
             backLink: view.backLink,
             backLabel: view.backLabel,
             dateLabel: view.dateLabel,
+            immichUrl: view.immichUrl || "",
+            googlePhotosUrl: view.googlePhotosUrl || "",
         },
     };
 }
@@ -366,6 +374,39 @@ function buildSinglePostPayload(isClimbing, params = {}, req = null, data = {}) 
     return serializeSinglePostPayload(view, isClimbing);
 }
 
+/**
+ * Build serialized Lens album items from blog posts containing Immich or Google Photos album links.
+ * @param {Object} [options]
+ * @returns {Array<Object>}
+ */
+function getLensAlbumsPayload(options = {}) {
+    const fetchAlbums = options.getAlbumPosts || getLensAlbumPosts;
+    let records = [];
+    try {
+        records = fetchAlbums() || [];
+    } catch (_) {
+        records = [];
+    }
+    return records.map((post) => {
+        const normalized = normalizePostRecord(post, false);
+        const immichUrl = typeof post.getString === "function" ? (post.getString("immichUrl") || "") : (post.immichUrl || "");
+        const googlePhotosUrl = typeof post.getString === "function" ? (post.getString("googlePhotosUrl") || "") : (post.googlePhotosUrl || "");
+        return {
+            id: normalized.id,
+            title: normalized.title,
+            description: extractPreviewText(normalized.leadContent),
+            thumbUrl: resolvePostImage(post, false, "350x0"),
+            fullUrl: resolvePostImage(post, false, "1000x0"),
+            imageSrcset: resolvePostImageSrcset(post),
+            postUrl: getPostUrl(normalized.id, normalized.title, false),
+            immichUrl,
+            googlePhotosUrl,
+            formattedDate: formatDateTime(new Date(normalized.dateRaw)),
+            position: "center",
+        };
+    });
+}
+
 module.exports = {
     formatPostViewModel,
     prepareBlogPostsViewData,
@@ -374,4 +415,5 @@ module.exports = {
     serializeSinglePostPayload,
     buildBlogPostsPayload,
     buildSinglePostPayload,
+    getLensAlbumsPayload,
 };
