@@ -13,6 +13,7 @@
             safeDecodePath,
             createBlogClient,
             createZipBlob,
+            runLocalViewTransition,
         } = window.BlogApi;
 
         const {
@@ -53,7 +54,7 @@
             prefetchTargetRoute,
         } = createBlogClient(initialPayload);
 
-        const { createApp, ref, shallowRef, watch, nextTick, onMounted, onBeforeUnmount, inject } = Vue;
+        const { createApp, ref, shallowRef, computed, watch, nextTick, onMounted, onBeforeUnmount, inject } = Vue;
         const { createRouter, createWebHistory, useRoute, useRouter } = VueRouter;
 
         function updateHeadMeta({ title, description, url, robots } = {}) {
@@ -166,10 +167,62 @@
                     });
                 }
 
+                const ALBUM_INITIAL_BATCH = 24;
+                const ALBUM_LOAD_STEP = 18;
                 const lightboxIndex = ref(null);
+                const activeMorphIndex = ref(null);
+                const visibleAlbumCount = ref(ALBUM_INITIAL_BATCH);
+                const loadMoreSentinelRef = ref(null);
+                let loadMoreObserver = null;
                 const downloadingAll = ref(false);
                 const downloadProgress = ref('');
                 const downloadError = ref('');
+
+                const visibleAlbumImages = computed(() => {
+                    const all = post.value?.albumImages || [];
+                    return all.slice(0, visibleAlbumCount.value);
+                });
+
+                const hasMoreAlbumImages = computed(() => {
+                    const total = post.value?.albumImages?.length || 0;
+                    return visibleAlbumCount.value < total;
+                });
+
+                function loadMoreAlbumImages() {
+                    const total = post.value?.albumImages?.length || 0;
+                    if (visibleAlbumCount.value >= total) return;
+                    const nextCount = Math.min(total, visibleAlbumCount.value + ALBUM_LOAD_STEP);
+                    runLocalViewTransition(async () => {
+                        visibleAlbumCount.value = nextCount;
+                        await nextTick();
+                    });
+                }
+
+                function disconnectLoadMoreObserver() {
+                    if (loadMoreObserver) {
+                        loadMoreObserver.disconnect();
+                        loadMoreObserver = null;
+                    }
+                }
+
+                function setupLoadMoreObserver() {
+                    disconnectLoadMoreObserver();
+                    const el = loadMoreSentinelRef.value;
+                    if (!el || !hasMoreAlbumImages.value) return;
+                    if (typeof IntersectionObserver !== 'function') {
+                        visibleAlbumCount.value = post.value?.albumImages?.length || ALBUM_INITIAL_BATCH;
+                        return;
+                    }
+                    loadMoreObserver = new IntersectionObserver(
+                        (entries) => {
+                            if (entries.some((entry) => entry.isIntersecting)) {
+                                loadMoreAlbumImages();
+                            }
+                        },
+                        { rootMargin: '400px 0px' }
+                    );
+                    loadMoreObserver.observe(el);
+                }
 
                 async function downloadAllPhotos() {
                     const images = post.value?.albumImages || [];
@@ -214,24 +267,47 @@
                 }
 
                 function openLightbox(idx) {
-                    lightboxIndex.value = idx;
-                    setBodyScrollLock(true);
+                    activeMorphIndex.value = idx;
+                    runLocalViewTransition(async () => {
+                        lightboxIndex.value = idx;
+                        setBodyScrollLock(true);
+                        await nextTick();
+                    });
                 }
 
                 function closeLightbox() {
-                    lightboxIndex.value = null;
-                    setBodyScrollLock(false);
+                    if (lightboxIndex.value === null) return;
+                    activeMorphIndex.value = lightboxIndex.value;
+                    runLocalViewTransition(
+                        async () => {
+                            lightboxIndex.value = null;
+                            setBodyScrollLock(false);
+                            await nextTick();
+                        },
+                        () => {
+                            activeMorphIndex.value = null;
+                        }
+                    );
                 }
 
                 function prevLightbox() {
                     if (lightboxIndex.value === null || lightboxIndex.value <= 0) return;
-                    lightboxIndex.value -= 1;
+                    runLocalViewTransition(async () => {
+                        lightboxIndex.value -= 1;
+                        await nextTick();
+                    });
                 }
 
                 function nextLightbox() {
                     const len = post.value?.albumImages?.length || 0;
                     if (!len || lightboxIndex.value === null || lightboxIndex.value >= len - 1) return;
-                    lightboxIndex.value += 1;
+                    runLocalViewTransition(async () => {
+                        lightboxIndex.value += 1;
+                        if (lightboxIndex.value >= visibleAlbumCount.value) {
+                            visibleAlbumCount.value = Math.min(len, lightboxIndex.value + 1);
+                        }
+                        await nextTick();
+                    });
                 }
 
                 function photoFilename(idx) {
@@ -255,11 +331,25 @@
 
                 onMounted(() => {
                     window.addEventListener('keydown', onLightboxKeyDown);
+                    setupLoadMoreObserver();
                 });
 
                 onBeforeUnmount(() => {
                     window.removeEventListener('keydown', onLightboxKeyDown);
+                    disconnectLoadMoreObserver();
                     setBodyScrollLock(false);
+                });
+
+                watch(
+                    () => post.value?.id,
+                    () => {
+                        visibleAlbumCount.value = ALBUM_INITIAL_BATCH;
+                        nextTick(setupLoadMoreObserver);
+                    }
+                );
+
+                watch(loadMoreSentinelRef, () => {
+                    setupLoadMoreObserver();
                 });
 
                 function goBack() {
@@ -286,11 +376,16 @@
                     loadPost,
                     goBack,
                     lightboxIndex,
+                    activeMorphIndex,
                     openLightbox,
                     closeLightbox,
                     prevLightbox,
                     nextLightbox,
                     photoFilename,
+                    visibleAlbumImages,
+                    hasMoreAlbumImages,
+                    loadMoreSentinelRef,
+                    loadMoreAlbumImages,
                     downloadingAll,
                     downloadProgress,
                     downloadError,
@@ -306,6 +401,14 @@
                 <article v-else-if="post" class="hero bg-base-200 py-8 min-h-[calc(100vh-4rem)] flex flex-col items-center justify-start blog-card-transition"
                     :style="'--blog-card-id: blog-card-' + post.id">
                     <div class="hero-content max-w-4xl 2xl:max-w-6xl flex flex-col w-full gap-0">
+                        <adjacent-posts-nav
+                            :prev-post="post.prevPost"
+                            :next-post="post.nextPost"
+                            :prev-label="post.prevLabel || ''"
+                            :next-label="post.nextLabel || ''"
+                            :is-climbing="!!post.isClimbing"
+                        />
+
                         <img v-if="post.imageUrl" :src="post.imageUrl"
                             :srcset="post.imageSrcset || null"
                             :sizes="post.imageSrcset ? detailSizes : null"
@@ -330,14 +433,10 @@
                             <div class="flex justify-between items-center w-full text-sm text-base-content flex-wrap gap-4">
                                 <div class="flex items-center gap-2 flex-wrap">
                                     <button type="button" @click="goBack"
-                                        class="btn btn-ghost border border-base-content/15 btn-sm gap-2 rounded-full transition-all duration-200">
+                                        class="btn btn-ghost bg-transparent hover:bg-base-content/10 border border-base-content/15 text-base-content hover:text-primary btn-sm gap-2 rounded-full transition-all duration-200 active:scale-[0.98]">
                                         <app-icon name="back" />
                                         Back
                                     </button>
-                                    <router-link to="/"
-                                        class="btn btn-ghost border border-base-content/15 btn-sm gap-2 rounded-full transition-all duration-200">
-                                        Gallery
-                                    </router-link>
                                     <button
                                         v-if="post.albumImages && post.albumImages.length"
                                         type="button"
@@ -374,7 +473,7 @@
                         <section v-if="post.albumImages && post.albumImages.length" class="not-prose w-full px-4 sm:px-6 pb-8" aria-label="Album photos">
                             <div class="columns-2 sm:columns-3 gap-3 space-y-3">
                                 <div
-                                    v-for="(img, idx) in post.albumImages"
+                                    v-for="(img, idx) in visibleAlbumImages"
                                     :key="img.thumbUrl || idx"
                                     class="group relative break-inside-avoid overflow-hidden rounded-xl bg-base-300 shadow-sm"
                                 >
@@ -388,6 +487,9 @@
                                             :src="img.thumbUrl"
                                             :alt="post.title + ' photo ' + (idx + 1)"
                                             referrerpolicy="no-referrer"
+                                            loading="lazy"
+                                            decoding="async"
+                                            :style="activeMorphIndex === idx && lightboxIndex === null ? { viewTransitionName: 'lightbox-photo' } : null"
                                             class="w-full h-auto object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                                         />
                                     </button>
@@ -402,6 +504,14 @@
                                         ↓
                                     </a>
                                 </div>
+                            </div>
+                            <div
+                                v-if="hasMoreAlbumImages"
+                                ref="loadMoreSentinelRef"
+                                class="mt-6 flex items-center justify-center gap-2 py-4 text-xs text-base-content/60"
+                            >
+                                <span class="loading loading-spinner loading-xs" aria-hidden="true"></span>
+                                <span>Loading more photos ({{ visibleAlbumImages.length }} / {{ post.albumImages.length }})</span>
                             </div>
                         </section>
 
@@ -457,6 +567,7 @@
                                 :src="post.albumImages[lightboxIndex].fullUrl"
                                 :alt="post.title + ' photo ' + (lightboxIndex + 1)"
                                 referrerpolicy="no-referrer"
+                                :style="lightboxIndex !== null ? { viewTransitionName: 'lightbox-photo' } : null"
                                 class="h-[96vh] w-[96vw] max-h-[96vh] max-w-[96vw] object-contain drop-shadow-2xl"
                             />
                             <button
@@ -471,14 +582,6 @@
                                 </svg>
                             </button>
                         </div>
-
-                        <adjacent-posts-nav
-                            :prev-post="post.prevPost"
-                            :next-post="post.nextPost"
-                            :prev-label="post.prevLabel || ''"
-                            :next-label="post.nextLabel || ''"
-                            :is-climbing="!!post.isClimbing"
-                        />
                     </div>
                 </article>
             `,
@@ -545,6 +648,12 @@
             history: createWebHistory(),
             routes,
             scrollBehavior(to, from, savedPosition) {
+                if (to.name === 'home' && from.name === 'home') {
+                    queueMicrotask(() => {
+                        queueMicrotask(resolvePendingViewUpdate);
+                    });
+                    return false;
+                }
                 let target = { top: 0, behavior: 'instant' };
                 if (savedPosition) target = Object.assign({}, savedPosition, { behavior: 'instant' });
                 else if (to.hash) target = { el: to.hash, behavior: 'smooth' };
@@ -595,12 +704,15 @@
                 JSON.stringify(to.query) === JSON.stringify(from.query) &&
                 to.hash !== from.hash;
 
+            const sameHomeSearch = to.name === 'home' && from.name === 'home';
+
             const reducedMotion =
                 typeof window.matchMedia === 'function' &&
                 window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
             if (
                 samePageHashOnly ||
+                sameHomeSearch ||
                 reducedMotion ||
                 typeof document.startViewTransition !== 'function'
             ) {
@@ -714,12 +826,12 @@
                 <div class="drawer flex-1">
                     <input id="my-drawer-3" v-model="drawerOpen" type="checkbox" class="drawer-toggle" aria-label="Toggle navigation drawer" />
                     <div class="drawer-content flex min-h-full flex-col">
-                        <site-navbar :navigation="navigation" :socials="socials" :navbar-title="navbarTitle" :navbar-subtitle="navbarSubtitle" :current-theme="currentTheme" @toggle-theme="onToggleTheme" />
-                        <main id="main-content" tabindex="-1" class="prose max-w-none flex-1 pt-16">
+                        <site-navbar :navigation="navigation" :socials="socials" :navbar-title="navbarTitle" :navbar-subtitle="navbarSubtitle" :current-theme="currentTheme" :drawer-open="drawerOpen" @toggle-theme="onToggleTheme" />
+                        <main id="main-content" tabindex="-1" class="prose max-w-none flex-1 lg:pt-16" :class="{ 'pb-16 lg:pb-0': $route.name === 'home' || $route.name === 'album-detail' || $route.name === 'album-legacy' || $route.name === 'blog-detail' || $route.name === 'blog-legacy' }">
                             <router-view :key="$route.name || $route.path"></router-view>
                         </main>
                     </div>
-                    <site-sidebar :navigation="navigation" @close="drawerOpen = false" />
+                    <site-sidebar :navigation="navigation" :socials="socials" @close="drawerOpen = false" />
                 </div>
                 <site-footer v-if="$route.name !== 'home' && $route.name !== 'album-detail' && $route.name !== 'album-legacy' && $route.name !== 'blog-detail' && $route.name !== 'blog-legacy'" :socials="socials" :current-year="currentYear" />
             `,

@@ -200,6 +200,18 @@ input::-ms-reveal {
     animation: none !important;
 }
 
+/* Keep root solid during in-page local view transitions (search, sidebar, lightbox) */
+html.vt-local-active::view-transition-old(root),
+html.vt-local-active::view-transition-new(root),
+html.vt-search-active::view-transition-old(root),
+html.vt-search-active::view-transition-new(root) {
+    animation: none !important;
+}
+
+html.vt-local-active .lens-hero-container {
+    view-transition-name: lens-hero;
+}
+
 /* Image Morphing Optimizations — names are dynamic (blog-image-{id}) so this
    rule targets the ::view-transition-image-pair to set object-fit globally */
 ::view-transition-old(root),

@@ -99,20 +99,35 @@
                 const currentTheme = html.getAttribute('data-theme') === 'nord' ? 'nord' : 'dark';
                 const newTheme = currentTheme === 'dark' ? 'nord' : 'dark';
 
-                html.setAttribute('data-theme', newTheme);
-                try {
-                    localStorage.setItem('theme', newTheme);
-                } catch (_) {}
-                document.cookie = `theme=${newTheme}; path=/; max-age=31536000; SameSite=Lax`;
+                const applyTheme = () => {
+                    html.setAttribute('data-theme', newTheme);
+                    try {
+                        localStorage.setItem('theme', newTheme);
+                    } catch (_) {}
+                    document.cookie = `theme=${newTheme}; path=/; max-age=31536000; SameSite=Lax`;
 
-                if (newTheme === 'dark') {
-                    html.classList.add('dark');
+                    if (newTheme === 'dark') {
+                        html.classList.add('dark');
+                    } else {
+                        html.classList.remove('dark');
+                    }
+
+                    syncThemeIcons(newTheme);
+                    window.dispatchEvent(new CustomEvent('theme-change', { detail: newTheme }));
+                };
+
+                const reducedMotion =
+                    typeof window.matchMedia === 'function' &&
+                    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                if (!reducedMotion && typeof document.startViewTransition === 'function') {
+                    try {
+                        document.startViewTransition(applyTheme);
+                    } catch (_) {
+                        applyTheme();
+                    }
                 } else {
-                    html.classList.remove('dark');
+                    applyTheme();
                 }
-
-                syncThemeIcons(newTheme);
-                window.dispatchEvent(new CustomEvent('theme-change', { detail: newTheme }));
                 return newTheme;
             }
             window.toggleTheme = toggleTheme;
@@ -160,7 +175,7 @@
                 <div class="drawer-content flex min-h-full flex-col">
                     <!-- Navbar -->
                     <%- include('navbar.ejs') %>
-                    <main id="main-content" tabindex="-1" class="prose max-w-none flex-1 pt-16">
+                    <main id="main-content" tabindex="-1" class="prose max-w-none flex-1 pb-16 lg:pb-0 lg:pt-16">
                         <%- slot %>
                     </main>
                 </div>

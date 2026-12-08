@@ -1,8 +1,8 @@
-<nav class="navbar glass-surface w-full fixed top-0 left-0 right-0 z-40 px-3 sm:px-6 navbar-persistent"
+<nav class="navbar glass-surface w-full fixed bottom-0 lg:bottom-auto lg:top-0 left-0 right-0 z-40 border-t border-base-content/10 lg:border-t-0 lg:border-b px-2 sm:px-6 gap-1 sm:gap-2 navbar-persistent"
     aria-label="Main Navigation">
-    <% if (data.navigation && data.navigation.length) { %>
+    <% if ((data.navigation && data.navigation.length) || (data.socials && data.socials.length)) { %>
     <div class="flex-none lg:hidden">
-        <label for="my-drawer-3" aria-label="Open sidebar menu" class="btn btn-square btn-ghost">
+        <label for="my-drawer-3" aria-label="Open sidebar menu" class="btn btn-square btn-sm sm:btn-md btn-ghost">
             <%- include('icon.ejs', { name: 'menu' }) %>
         </label>
     </div>
@@ -10,10 +10,10 @@
 
     <div class="flex-1 flex items-center min-w-0">
         <a href="/"
-            class="flex flex-col leading-tight font-semibold tracking-tight hover:text-accent transition-colors duration-200 no-underline text-base-content truncate"
+            class="flex flex-col min-w-0 max-w-full leading-tight font-semibold tracking-tight hover:text-accent transition-colors duration-200 no-underline text-base-content"
             aria-current="<%= data.currentPath === '/' ? 'page' : 'false' %>">
-            <span class="text-base sm:text-lg"><%= data.navbarTitle || "Through Frank's Frame" %></span>
-            <span class="text-[11px] font-normal text-base-content/55"><%= data.navbarSubtitle || 'Visual Stories' %></span>
+            <span class="text-sm sm:text-lg truncate"><%= data.navbarTitle || "Through Frank's Frame" %></span>
+            <span class="text-[11px] font-normal text-base-content/55 truncate"><%= data.navbarSubtitle || 'Visual Stories' %></span>
         </a>
     </div>
     <div class="hidden flex-none lg:flex items-center gap-6 px-2 text-sm">
@@ -25,7 +25,7 @@
         <% }); %>
     </div>
     <% if (data.socials && data.socials.length) { %>
-    <ul class="flex-none flex items-center gap-3 sm:gap-5 mr-2 sm:mr-3">
+    <ul class="hidden lg:flex flex-none items-center gap-4 lg:gap-5 mr-2 sm:mr-3">
         <% data.socials.forEach(function(social) { %>
         <% const isInternal = social.url && social.url.startsWith('/'); %>
         <li>

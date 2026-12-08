@@ -325,12 +325,49 @@
         return new Blob([...localParts, ...centralParts, eocd], { type: 'application/zip' });
     }
 
+    function runLocalViewTransition(updateFn, onDone) {
+        const reducedMotion =
+            typeof window !== 'undefined' &&
+            typeof window.matchMedia === 'function' &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (
+            reducedMotion ||
+            typeof document === 'undefined' ||
+            typeof document.startViewTransition !== 'function'
+        ) {
+            Promise.resolve(updateFn()).finally(() => {
+                if (typeof onDone === 'function') onDone();
+            });
+            return;
+        }
+        const rootEl = document.documentElement;
+        rootEl.classList.add('vt-local-active');
+        try {
+            const vt = document.startViewTransition(() => Promise.resolve(updateFn()));
+            if (vt && vt.finished) {
+                vt.finished.catch(() => {}).finally(() => {
+                    rootEl.classList.remove('vt-local-active');
+                    if (typeof onDone === 'function') onDone();
+                });
+            } else {
+                rootEl.classList.remove('vt-local-active');
+                if (typeof onDone === 'function') onDone();
+            }
+        } catch (_) {
+            rootEl.classList.remove('vt-local-active');
+            Promise.resolve(updateFn()).finally(() => {
+                if (typeof onDone === 'function') onDone();
+            });
+        }
+    }
+
     global.BlogApi = {
         IMAGE_SIZES,
         readJsonScript,
         isDesktop,
         safeDecodePath,
         preloadImage,
+        runLocalViewTransition,
         setBoundedCache,
         getListCacheKey,
         createListSnapshot,
