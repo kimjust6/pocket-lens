@@ -53,13 +53,14 @@
             staticPages: [],
         })
 
+        const albumClient = createAlbumClient(initialPayload)
         const {
             consumeInitialPayload,
             seedCacheFromInitial,
             consumeResolvedPayload,
             fetchSinglePostPayload,
             prefetchTargetRoute,
-        } = createAlbumClient(initialPayload)
+        } = albumClient
 
         const {
             createApp,
@@ -2098,6 +2099,7 @@
             console.error('Vue runtime error:', info, err)
         }
         app.provide('appConfig', appConfig)
+        app.provide('albumClient', albumClient)
         app.use(router)
         router.isReady().then(() => {
             app.mount(mountEl)

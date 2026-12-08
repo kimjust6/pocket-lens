@@ -23,11 +23,21 @@
 
 <section class="mx-auto w-full max-w-4xl px-4 sm:px-6 py-10 sm:py-12">
     <header class="mb-8 border-b border-base-content/10 pb-6">
-        <h1 class="text-3xl font-bold tracking-tight text-accent">Diary</h1>
-        <p class="mt-2 text-sm sm:text-base text-base-content/75">
+        <div class="flex items-baseline justify-between gap-3 flex-wrap">
+            <h1
+                class="text-3xl sm:text-4xl font-bold tracking-tight text-accent m-0"
+            >
+                Diary
+            </h1>
+            <span class="text-xs font-medium text-base-content/55 tabular-nums">
+                <%= items.length %> <%= items.length === 1 ? 'entry' : 'entries'
+                %>
+            </span>
+        </div>
+        <p class="mt-2 text-sm sm:text-base text-base-content/75 mb-0">
             Field notes, reflections, and visual stories.
         </p>
-        <div class="mt-4 max-w-md">
+        <div class="mt-5 max-w-md">
             <form action="/diary" method="get" class="relative" role="search">
                 <label for="diary-search-input" class="sr-only"
                     >Search diary entries</label
@@ -62,10 +72,10 @@
     </header>
 
     <% if (items.length) { %>
-    <div class="space-y-6">
+    <div class="space-y-5">
         <% items.forEach((item) => { %>
         <article
-            class="glass-card rounded-2xl overflow-hidden transition-all duration-200"
+            class="glass-card rounded-2xl overflow-hidden transition-all duration-200 hover:border-accent/35"
         >
             <a
                 href="<%= item.postUrl %>"
@@ -73,52 +83,70 @@
             >
                 <% if (item.thumbUrl) { %>
                 <div
-                    class="sm:w-56 shrink-0 aspect-[16/10] sm:aspect-auto overflow-hidden bg-base-300"
+                    class="sm:w-64 shrink-0 aspect-[16/10] sm:aspect-auto relative overflow-hidden bg-base-300/70"
                 >
                     <img
                         src="<%= item.thumbUrl %>"
                         alt="<%= item.coverImageAlt || item.title %>"
                         loading="lazy"
                         decoding="async"
-                        class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        class="relative h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                     />
                 </div>
                 <% } %>
-                <div class="flex-1 p-5 sm:p-6 flex flex-col justify-between">
+                <div
+                    class="flex-1 p-5 sm:p-6 flex flex-col justify-between gap-4"
+                >
                     <div>
                         <div
-                            class="flex flex-wrap items-center gap-2 text-xs text-base-content/60 mb-1.5 tabular-nums"
+                            class="flex flex-wrap items-center gap-2 text-xs text-base-content/60 mb-2 tabular-nums"
                         >
                             <% if (item.formattedDate) { %>
                             <span><%= item.formattedDate %></span>
                             <% } %>
                             <% if (item.formattedDate && item.readingTime) { %>
-                            <span>·</span>
+                            <span class="opacity-50">·</span>
                             <% } %>
                             <% if (item.readingTime) { %>
-                            <span><%= item.readingTime %></span>
+                            <span class="inline-flex items-center gap-1">
+                                <%- include('icon.ejs', { name: 'clock',
+                                iconClass: 'h-3.5 w-3.5 opacity-70' }) %>
+                                <span><%= item.readingTime %></span>
+                            </span>
                             <% } %>
                         </div>
                         <h2
-                            class="text-xl font-bold text-primary dark:text-accent group-hover:underline mt-0 mb-2"
+                            class="text-xl font-bold text-primary dark:text-accent group-hover:text-accent transition-colors duration-200 mt-0 mb-2"
                         >
                             <%= item.title %>
                         </h2>
                         <% if (item.description) { %>
                         <p
-                            class="text-sm text-base-content/80 line-clamp-2 m-0"
+                            class="text-sm text-base-content/80 line-clamp-2 m-0 leading-relaxed"
                         >
                             <%= item.description %>
                         </p>
                         <% } %>
                     </div>
-                    <% if (item.tags && item.tags.length) { %>
-                    <div class="mt-4 flex flex-wrap gap-1.5">
-                        <% item.tags.forEach((tag) => { %>
-                        <span class="badge badge-sm tag-pill"><%= tag %></span>
-                        <% }) %>
+                    <div
+                        class="flex items-center justify-between gap-3 flex-wrap"
+                    >
+                        <% if (item.tags && item.tags.length) { %>
+                        <div class="flex flex-wrap gap-1.5">
+                            <% item.tags.forEach((tag) => { %>
+                            <span class="badge badge-sm tag-pill"
+                                ><%= tag %></span
+                            >
+                            <% }) %>
+                        </div>
+                        <% } %>
+                        <span
+                            class="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-accent opacity-0 group-hover:opacity-100 transition-opacity duration-200 ml-auto"
+                        >
+                            <span>Read</span>
+                            <%- include('icon.ejs', { name: 'next', iconClass: 'h-3.5 w-3.5' }) %>
+                        </span>
                     </div>
-                    <% } %>
                 </div>
             </a>
         </article>

@@ -106,6 +106,8 @@
             (typeof fetch === 'function' ? fetch.bind(global) : null)
         const listCache = new Map()
         const postCache = new Map()
+        const diariesCache = new Map()
+        const diaryEntryCache = new Map()
         let currentInitial = initialPayload || null
         let resolvedRoutePayload = null
 
@@ -146,6 +148,35 @@
                     postCache,
                     `post:${climbingFlag}:id:${currentInitial.post.id}`,
                     entry,
+                    50
+                )
+            } else if (currentInitial.type === 'diary-list') {
+                const q = String(currentInitial.query || '').trim()
+                setBoundedCache(
+                    diariesCache,
+                    q,
+                    {
+                        items: Array.isArray(currentInitial.items)
+                            ? currentInitial.items
+                            : [],
+                        query: q,
+                    },
+                    25
+                )
+            } else if (
+                currentInitial.type === 'diary-detail' &&
+                currentInitial.found &&
+                currentInitial.entry &&
+                currentInitial.entry.id
+            ) {
+                setBoundedCache(
+                    diaryEntryCache,
+                    String(currentInitial.entry.id),
+                    {
+                        ok: true,
+                        found: true,
+                        data: currentInitial,
+                    },
                     50
                 )
             }
@@ -225,8 +256,118 @@
             return entry
         }
 
+        async function fetchDiariesPayload(query, signal) {
+            const q = String(query || '').trim()
+            if (diariesCache.has(q)) {
+                return diariesCache.get(q)
+            }
+            if (q && diariesCache.has('')) {
+                const base = diariesCache.get('')
+                const qLower = q.toLowerCase()
+                const filtered = (base.items || []).filter((item) => {
+                    const title = (item.title || '').toLowerCase()
+                    const desc = (item.description || '').toLowerCase()
+                    const tags = Array.isArray(item.tags)
+                        ? item.tags.join(' ').toLowerCase()
+                        : ''
+                    return (
+                        title.includes(qLower) ||
+                        desc.includes(qLower) ||
+                        tags.includes(qLower)
+                    )
+                })
+                const localPayload = { items: filtered, query: q }
+                setBoundedCache(diariesCache, q, localPayload, 25)
+                return localPayload
+            }
+            const url = q
+                ? `/api/diaries?query=${encodeURIComponent(q)}`
+                : '/api/diaries'
+            const res = await fetchFn(
+                url,
+                signal
+                    ? { signal, headers: { Accept: 'application/json' } }
+                    : { headers: { Accept: 'application/json' } }
+            )
+            if (!res.ok) throw new Error(`HTTP ${res.status}`)
+            const json = await res.json()
+            const entry = {
+                items: Array.isArray(json.items) ? json.items : [],
+                query: typeof json.query === 'string' ? json.query : q,
+            }
+            setBoundedCache(diariesCache, q, entry, 25)
+            return entry
+        }
+
+        async function fetchDiaryEntryPayload(id, signal) {
+            const cleanId = String(id || '').trim()
+            if (cleanId && diaryEntryCache.has(cleanId)) {
+                return diaryEntryCache.get(cleanId)
+            }
+            const res = await fetchFn(
+                `/api/diaries?id=${encodeURIComponent(cleanId)}`,
+                signal
+                    ? { signal, headers: { Accept: 'application/json' } }
+                    : { headers: { Accept: 'application/json' } }
+            )
+            if (res.status === 404) {
+                return { ok: false, found: false, status: 404, data: null }
+            }
+            if (!res.ok) throw new Error(`HTTP ${res.status}`)
+            const json = await res.json()
+            const entry = {
+                ok: true,
+                found: !!(json && json.found && json.entry),
+                data: json,
+            }
+            if (entry.found && json.entry.id) {
+                setBoundedCache(
+                    diaryEntryCache,
+                    String(json.entry.id),
+                    entry,
+                    50
+                )
+            }
+            return entry
+        }
+
         async function prefetchTargetRoute(to, from, signal) {
             resolvedRoutePayload = null
+
+            if (to.name === 'diary') {
+                const q =
+                    typeof to.query?.query === 'string' ? to.query.query : ''
+                const entry = await fetchDiariesPayload(q, signal)
+                if (signal && signal.aborted) return null
+                resolvedRoutePayload = {
+                    fullPath: to.fullPath,
+                    type: 'diary-list',
+                    entry,
+                }
+                const firstThumb = entry?.items?.[0]?.thumbUrl
+                if (firstThumb) {
+                    await preloadImage(firstThumb, 150)
+                }
+                return null
+            }
+
+            if (to.name === 'diary-detail') {
+                const entry = await fetchDiaryEntryPayload(
+                    to.params?.id,
+                    signal
+                )
+                if (signal && signal.aborted) return null
+                resolvedRoutePayload = {
+                    fullPath: to.fullPath,
+                    type: 'diary-detail',
+                    entry,
+                }
+                const coverUrl = entry?.data?.entry?.coverImageUrl
+                if (coverUrl) {
+                    await preloadImage(coverUrl, 150)
+                }
+                return null
+            }
 
             if (to.name === 'album-detail' || to.name === 'album-legacy') {
                 const entry = await fetchSinglePostPayload(
@@ -275,11 +416,15 @@
         return {
             listCache,
             postCache,
+            diariesCache,
+            diaryEntryCache,
             consumeInitialPayload,
             seedCacheFromInitial,
             consumeResolvedPayload,
             fetchPostsPayload,
             fetchSinglePostPayload,
+            fetchDiariesPayload,
+            fetchDiaryEntryPayload,
             prefetchTargetRoute,
         }
     }

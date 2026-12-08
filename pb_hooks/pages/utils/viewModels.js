@@ -5,6 +5,8 @@ const {
     getPostTypeConfig,
 } = require('./constants.js')
 const {
+    createTtlCache,
+    getSiteSettings,
     getPostById,
     getPostsByTitlePrefix,
     getAlbums,
@@ -14,6 +16,8 @@ const {
     getDiaryById,
     getAdjacentDiaries,
 } = require('./pocket.js')
+
+const lensPayloadCache = createTtlCache(60 * 1000, 10)
 const format = require('./format.js')
 const analytics = require('./analytics.js')
 const seo = require('./seo.js')
@@ -473,6 +477,18 @@ function buildSinglePostPayload(
  * @returns {Array<Object>}
  */
 function getLensAlbumsPayload(options = {}) {
+    const canCache =
+        typeof $app !== 'undefined' &&
+        !options.getAlbumPosts &&
+        !options.httpSend &&
+        !options.bypassCache
+    const sortOrder = canCache ? getSiteSettings().album_sort || 'newest' : ''
+    const cacheKey = `lens:${sortOrder}`
+    if (canCache) {
+        const cached = lensPayloadCache.get(cacheKey)
+        if (cached) return cached
+    }
+
     const fetchAlbums = options.getAlbumPosts || getLensAlbumPosts
     let records = []
     try {
@@ -480,7 +496,7 @@ function getLensAlbumsPayload(options = {}) {
     } catch (_) {
         records = []
     }
-    return records.map((post) => {
+    const items = records.map((post) => {
         const normalized = normalizePostRecord(post, false)
         const immichUrl = getRecordString(post, 'immichUrl')
         const googlePhotosUrl = getRecordString(post, 'googlePhotosUrl')
@@ -512,6 +528,10 @@ function getLensAlbumsPayload(options = {}) {
             position: 'center',
         }
     })
+    if (canCache) {
+        lensPayloadCache.set(cacheKey, items)
+    }
+    return items
 }
 
 /**
@@ -528,8 +548,10 @@ function formatDiaryCard(record) {
     const title = getRecordString(record, 'title') || 'Untitled'
     const rawDescription = getRecordString(record, 'description')
     const rawContent = getRecordString(record, 'content')
-    const sanitizedContent = rawContent ? format.sanitizeHtml(rawContent) : ''
-    const preview = rawDescription || extractPreviewText(sanitizedContent) || ''
+    let preview = rawDescription
+    if (!preview && rawContent) {
+        preview = extractPreviewText(format.sanitizeHtml(rawContent)) || ''
+    }
     const coverImage = getRecordString(record, 'coverImage')
     const coverImageAlt = getRecordString(record, 'coverImageAlt') || title
     const coverImageUrl = coverImage

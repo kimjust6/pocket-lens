@@ -411,11 +411,14 @@
         },
         setup(props) {
             const appConfig = inject('appConfig', {})
+            const albumClient = inject('albumClient', null)
             const route = useRoute()
             const router = useRouter()
             const items = ref([])
             const loading = ref(true)
+            const hasLoadedOnce = ref(false)
             const fetchError = ref(false)
+            const loadedThumbs = reactive({})
             const initialQuery =
                 typeof route?.query?.query === 'string'
                     ? route.query.query.trim()
@@ -470,20 +473,56 @@
                         searchQuery.value = initial.query
                     }
                     loading.value = false
+                    hasLoadedOnce.value = true
                     return
                 }
-                loading.value = true
+                const prefetched = albumClient?.consumeResolvedPayload
+                    ? albumClient.consumeResolvedPayload(
+                          route.fullPath,
+                          'diary-list'
+                      )
+                    : null
+                if (prefetched && prefetched.entry) {
+                    items.value = Array.isArray(prefetched.entry.items)
+                        ? prefetched.entry.items
+                        : []
+                    loading.value = false
+                    hasLoadedOnce.value = true
+                    return
+                }
+                const q = activeQuery.value
+                if (albumClient?.diariesCache?.has(q)) {
+                    const cached = albumClient.diariesCache.get(q)
+                    items.value = Array.isArray(cached.items)
+                        ? cached.items
+                        : []
+                    loading.value = false
+                    hasLoadedOnce.value = true
+                    return
+                }
+                if (!hasLoadedOnce.value) {
+                    loading.value = true
+                }
                 try {
-                    const q = activeQuery.value
-                    const url = q
-                        ? `/api/diaries?query=${encodeURIComponent(q)}`
-                        : '/api/diaries'
-                    const res = await fetch(url, {
-                        headers: { Accept: 'application/json' },
-                    })
-                    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-                    const data = await res.json()
-                    items.value = Array.isArray(data.items) ? data.items : []
+                    if (albumClient?.fetchDiariesPayload) {
+                        const data = await albumClient.fetchDiariesPayload(q)
+                        items.value = Array.isArray(data.items)
+                            ? data.items
+                            : []
+                    } else {
+                        const url = q
+                            ? `/api/diaries?query=${encodeURIComponent(q)}`
+                            : '/api/diaries'
+                        const res = await fetch(url, {
+                            headers: { Accept: 'application/json' },
+                        })
+                        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+                        const data = await res.json()
+                        items.value = Array.isArray(data.items)
+                            ? data.items
+                            : []
+                    }
+                    hasLoadedOnce.value = true
                 } catch (_) {
                     fetchError.value = true
                 } finally {
@@ -538,6 +577,7 @@
                 items,
                 loading,
                 fetchError,
+                loadedThumbs,
                 searchQuery,
                 activeQuery,
                 loadDiaries,
@@ -548,11 +588,16 @@
         template: `
             <section class="mx-auto w-full max-w-4xl px-4 sm:px-6 py-10 sm:py-12">
                 <header class="mb-8 border-b border-base-content/10 pb-6">
-                    <h1 class="text-3xl font-bold tracking-tight text-accent">Diary</h1>
-                    <p class="mt-2 text-sm sm:text-base text-base-content/75">
+                    <div class="flex items-baseline justify-between gap-3 flex-wrap">
+                        <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-accent m-0">Diary</h1>
+                        <span v-if="!loading && !fetchError" class="text-xs font-medium text-base-content/55 tabular-nums">
+                            {{ items.length }} {{ items.length === 1 ? 'entry' : 'entries' }}
+                        </span>
+                    </div>
+                    <p class="mt-2 text-sm sm:text-base text-base-content/75 mb-0">
                         Field notes, reflections, and visual stories.
                     </p>
-                    <div class="mt-4 max-w-md">
+                    <div class="mt-5 max-w-md">
                         <form @submit.prevent="applySearchQuery(searchQuery)" class="relative" role="search">
                             <label for="diary-search-input" class="sr-only">Search diary entries</label>
                             <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-base-content/50">
@@ -596,11 +641,11 @@
                     <p class="text-base font-medium text-base-content/80 mb-4">Unable to load diary entries.</p>
                     <button type="button" @click="loadDiaries" class="btn btn-primary btn-sm rounded-full">Retry</button>
                 </div>
-                <div v-else-if="items.length" class="space-y-6">
+                <transition-group v-else-if="items.length" name="diary-fade" tag="div" class="space-y-5 relative">
                     <article
                         v-for="item in items"
                         :key="item.id"
-                        class="glass-card rounded-2xl overflow-hidden transition-all duration-200"
+                        class="glass-card rounded-2xl overflow-hidden transition-all duration-200 hover:border-accent/35"
                     >
                         <router-link
                             :to="item.postUrl"
@@ -608,45 +653,60 @@
                         >
                             <div
                                 v-if="item.thumbUrl"
-                                class="sm:w-56 shrink-0 aspect-[16/10] sm:aspect-auto overflow-hidden bg-base-300"
+                                class="sm:w-64 shrink-0 aspect-[16/10] sm:aspect-auto relative overflow-hidden bg-base-300/70"
                             >
+                                <div
+                                    v-if="!loadedThumbs[item.id]"
+                                    class="skeleton pointer-events-none absolute inset-0"
+                                ></div>
                                 <img
                                     :src="item.thumbUrl"
                                     :alt="item.coverImageAlt || item.title"
                                     loading="lazy"
                                     decoding="async"
-                                    class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                    @load="loadedThumbs[item.id] = true"
+                                    @error="loadedThumbs[item.id] = true"
+                                    class="relative h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                                 />
                             </div>
-                            <div class="flex-1 p-5 sm:p-6 flex flex-col justify-between">
+                            <div class="flex-1 p-5 sm:p-6 flex flex-col justify-between gap-4">
                                 <div>
-                                    <div class="flex flex-wrap items-center gap-2 text-xs text-base-content/60 mb-1.5 tabular-nums">
+                                    <div class="flex flex-wrap items-center gap-2 text-xs text-base-content/60 mb-2 tabular-nums">
                                         <span v-if="item.formattedDate">{{ item.formattedDate }}</span>
-                                        <span v-if="item.formattedDate && item.readingTime">·</span>
-                                        <span v-if="item.readingTime">{{ item.readingTime }}</span>
+                                        <span v-if="item.formattedDate && item.readingTime" class="opacity-50">·</span>
+                                        <span v-if="item.readingTime" class="inline-flex items-center gap-1">
+                                            <app-icon name="clock" icon-class="h-3.5 w-3.5 opacity-70" />
+                                            <span>{{ item.readingTime }}</span>
+                                        </span>
                                     </div>
-                                    <h2 class="text-xl font-bold text-primary dark:text-accent group-hover:underline mt-0 mb-2">
+                                    <h2 class="text-xl font-bold text-primary dark:text-accent group-hover:text-accent transition-colors duration-200 mt-0 mb-2">
                                         {{ item.title }}
                                     </h2>
-                                    <p v-if="item.description" class="text-sm text-base-content/80 line-clamp-2 m-0">
+                                    <p v-if="item.description" class="text-sm text-base-content/80 line-clamp-2 m-0 leading-relaxed">
                                         {{ item.description }}
                                     </p>
                                 </div>
-                                <div v-if="item.tags && item.tags.length" class="mt-4 flex flex-wrap gap-1.5">
-                                    <span
-                                        v-for="tag in item.tags"
-                                        :key="tag"
-                                        role="button"
-                                        tabindex="0"
-                                        @click.prevent.stop="applySearchQuery(tag)"
-                                        @keydown.enter.prevent.stop="applySearchQuery(tag)"
-                                        class="badge badge-sm tag-pill"
-                                    >{{ tag }}</span>
+                                <div class="flex items-center justify-between gap-3 flex-wrap">
+                                    <div v-if="item.tags && item.tags.length" class="flex flex-wrap gap-1.5">
+                                        <span
+                                            v-for="tag in item.tags"
+                                            :key="tag"
+                                            role="button"
+                                            tabindex="0"
+                                            @click.prevent.stop="applySearchQuery(tag)"
+                                            @keydown.enter.prevent.stop="applySearchQuery(tag)"
+                                            class="badge badge-sm tag-pill"
+                                        >{{ tag }}</span>
+                                    </div>
+                                    <span class="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-accent opacity-0 group-hover:opacity-100 transition-opacity duration-200 ml-auto">
+                                        <span>Read</span>
+                                        <app-icon name="next" icon-class="h-3.5 w-3.5" />
+                                    </span>
                                 </div>
                             </div>
                         </router-link>
                     </article>
-                </div>
+                </transition-group>
                 <div v-else class="rounded-2xl border border-base-content/10 bg-base-200/50 p-10 text-center text-base-content/70">
                     <template v-if="activeQuery">
                         <p class="text-base font-medium m-0">No diary entries matching "{{ activeQuery }}".</p>
@@ -668,6 +728,7 @@
         },
         setup(props) {
             const appConfig = inject('appConfig', {})
+            const albumClient = inject('albumClient', null)
             const route = useRoute()
             const entry = ref(null)
             const loading = ref(true)
@@ -694,27 +755,59 @@
                     loading.value = false
                     return
                 }
+                const prefetched = albumClient?.consumeResolvedPayload
+                    ? albumClient.consumeResolvedPayload(
+                          route.fullPath,
+                          'diary-detail'
+                      )
+                    : null
+                if (prefetched && prefetched.entry) {
+                    if (
+                        !prefetched.entry.found ||
+                        !prefetched.entry.data?.entry
+                    ) {
+                        notFound.value = true
+                        entry.value = null
+                    } else {
+                        entry.value = prefetched.entry.data.entry
+                        document.title = `${entry.value.title} | ${siteName.value}`
+                    }
+                    loading.value = false
+                    return
+                }
                 loading.value = true
                 try {
                     const id = String(route.params.id || '').trim()
-                    const res = await fetch(
-                        `/api/diaries?id=${encodeURIComponent(id)}`,
-                        { headers: { Accept: 'application/json' } }
-                    )
-                    if (res.status === 404) {
-                        notFound.value = true
-                        entry.value = null
-                        return
+                    if (albumClient?.fetchDiaryEntryPayload) {
+                        const result =
+                            await albumClient.fetchDiaryEntryPayload(id)
+                        if (!result.found || !result.data?.entry) {
+                            notFound.value = true
+                            entry.value = null
+                            return
+                        }
+                        entry.value = result.data.entry
+                        document.title = `${entry.value.title} | ${siteName.value}`
+                    } else {
+                        const res = await fetch(
+                            `/api/diaries?id=${encodeURIComponent(id)}`,
+                            { headers: { Accept: 'application/json' } }
+                        )
+                        if (res.status === 404) {
+                            notFound.value = true
+                            entry.value = null
+                            return
+                        }
+                        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+                        const data = await res.json()
+                        if (!data.found || !data.entry) {
+                            notFound.value = true
+                            entry.value = null
+                            return
+                        }
+                        entry.value = data.entry
+                        document.title = `${data.entry.title} | ${siteName.value}`
                     }
-                    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-                    const data = await res.json()
-                    if (!data.found || !data.entry) {
-                        notFound.value = true
-                        entry.value = null
-                        return
-                    }
-                    entry.value = data.entry
-                    document.title = `${data.entry.title} | ${siteName.value}`
                 } catch (_) {
                     fetchError.value = true
                 } finally {

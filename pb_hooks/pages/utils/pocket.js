@@ -515,6 +515,21 @@ function getAdjacentLabels(sortOrder) {
     return { leftLabel: `Previous ${noun}`, rightLabel: `Next ${noun}` }
 }
 
+const adjacentPostsCache = createTtlCache(60 * 1000, 10)
+
+function sortOrderToSql(sortOrder) {
+    const pbSort = resolveAlbumSort(sortOrder)
+    return pbSort
+        .split(',')
+        .map((part) => {
+            const trimmed = part.trim()
+            if (trimmed.startsWith('-')) return `${trimmed.slice(1)} DESC`
+            if (trimmed.startsWith('+')) return `${trimmed.slice(1)} ASC`
+            return `${trimmed} ASC`
+        })
+        .join(', ')
+}
+
 function getAdjacentPosts(currentRecord, isClimbing = false, options = {}) {
     if (!currentRecord)
         return {
@@ -548,14 +563,43 @@ function getAdjacentPosts(currentRecord, isClimbing = false, options = {}) {
         return { prev: null, next: null, ...labels }
     }
 
-    const collection = POCKET_ALBUMS
-    const sortExpr = resolveAlbumSort(sortOrder)
-    const filter =
-        'isDisplayed = true && (immichUrl != "" || googlePhotosUrl != "")'
+    const cacheKey = String(sortOrder || 'newest')
+        .trim()
+        .toLowerCase()
 
     try {
-        const rows =
-            $app.findRecordsByFilter(collection, filter, sortExpr, 0, 0) || []
+        let rows = !options.bypassCache
+            ? adjacentPostsCache.get(cacheKey)
+            : null
+        if (!rows) {
+            const raw = arrayOf(
+                new DynamicModel({
+                    id: '',
+                    title: '',
+                    manualPublishDate: '',
+                    created: '',
+                })
+            )
+            $app.db()
+                .select('id', 'title', 'manualPublishDate', 'created')
+                .from(POCKET_ALBUMS)
+                .where(
+                    $dbx.exp(
+                        "isDisplayed = 1 AND (immichUrl != '' OR googlePhotosUrl != '')"
+                    )
+                )
+                .orderBy(sortOrderToSql(sortOrder))
+                .all(raw)
+            rows = (raw || []).map((r) => ({
+                id: r.id,
+                getString(key) {
+                    return r[key] != null ? String(r[key]) : ''
+                },
+            }))
+            if (!options.bypassCache) {
+                adjacentPostsCache.set(cacheKey, rows)
+            }
+        }
         const idx = rows.findIndex((r) => r && r.id === currentRecord.id)
         if (idx === -1) return { prev: null, next: null, ...labels }
         return {
@@ -888,6 +932,8 @@ function getPageBySlug(slug, options = {}) {
     return pages[key] || cloneStaticPageFallback(key, null)
 }
 
+const diariesCache = createTtlCache(60 * 1000, 30)
+
 /**
  * Fetch displayed diary posts from `diaries`, ordered by `-manualPublishDate,-created`.
  * @param {Object} [options]
@@ -900,6 +946,12 @@ function getDiaries(options = {}) {
     const query = String(options.query || '').trim()
     const limit = Math.max(1, Math.min(200, Number(options.limit) || 100))
     const offset = Math.max(0, Number(options.offset) || 0)
+    const cacheKey = `${query.toLowerCase()}:${limit}:${offset}`
+
+    if (!findRecords && !options.bypassCache) {
+        const cached = diariesCache.get(cacheKey)
+        if (cached) return cached
+    }
 
     try {
         if (findRecords) {
@@ -930,12 +982,12 @@ function getDiaries(options = {}) {
                 ['title', 'tags', 'description', 'content'],
                 query
             )
-            if (built.filter) {
-                filter = `${filter} && (${built.filter})`
-                Object.assign(params, built.params)
+            if (built.filterClause) {
+                filter = `${filter} && (${built.filterClause})`
+                Object.assign(params, built.filterParams)
             }
         }
-        return (
+        const records =
             $app.findRecordsByFilter(
                 POCKET_DIARIES,
                 filter,
@@ -944,7 +996,10 @@ function getDiaries(options = {}) {
                 offset,
                 params
             ) || []
-        )
+        if (!options.bypassCache) {
+            diariesCache.set(cacheKey, records)
+        }
+        return records
     } catch (err) {
         try {
             $app.logger().warn('Error querying diaries', 'error', err)
@@ -990,6 +1045,8 @@ function getDiaryById(id, options = {}) {
     }
 }
 
+const adjacentDiariesCache = createTtlCache(60 * 1000, 10)
+
 /**
  * Resolve adjacent (newer/older) diary posts relative to `id`.
  * @param {string} id
@@ -999,7 +1056,39 @@ function getDiaryById(id, options = {}) {
 function getAdjacentDiaries(id, options = {}) {
     const cleanId = String(id || '').trim()
     if (!cleanId) return { prevPost: null, nextPost: null }
-    const list = getDiaries(options)
+
+    let list
+    if (options.findRecords || typeof $app === 'undefined') {
+        list = getDiaries(options)
+    } else {
+        list = !options.bypassCache ? adjacentDiariesCache.get('all') : null
+        if (!list) {
+            try {
+                const raw = arrayOf(
+                    new DynamicModel({
+                        id: '',
+                        title: '',
+                    })
+                )
+                $app.db()
+                    .select('id', 'title')
+                    .from(POCKET_DIARIES)
+                    .where($dbx.exp('isDisplayed = 1'))
+                    .orderBy('manualPublishDate DESC, created DESC')
+                    .all(raw)
+                list = (raw || []).map((r) => ({
+                    id: r.id,
+                    title: r.title || '',
+                }))
+                if (!options.bypassCache) {
+                    adjacentDiariesCache.set('all', list)
+                }
+            } catch (_) {
+                list = getDiaries(options)
+            }
+        }
+    }
+
     const idx = list.findIndex((r) => readRecordStr(r, 'id') === cleanId)
     if (idx === -1) return { prevPost: null, nextPost: null }
     const formatAdj = (rec) => {

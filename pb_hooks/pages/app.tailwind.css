@@ -520,3 +520,33 @@ iframe {
 .lens-fade-leave-to {
     opacity: 0;
 }
+
+/* Diary search list transition */
+.diary-fade-move,
+.diary-fade-enter-active,
+.diary-fade-leave-active {
+    transition:
+        opacity 0.22s cubic-bezier(0.2, 0, 0, 1),
+        transform 0.22s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.diary-fade-enter-from,
+.diary-fade-leave-to {
+    opacity: 0;
+    transform: translateY(6px);
+}
+
+.diary-fade-leave-active {
+    position: absolute;
+    left: 0;
+    right: 0;
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .diary-fade-move,
+    .diary-fade-enter-active,
+    .diary-fade-leave-active {
+        transition: none !important;
+    }
+}
