@@ -1,4 +1,4 @@
-require('pocketpages')
+require('pocketpages') // PocketPages bootstrap
 
 // General 404 handler for routes that do not resolve to any valid page
 routerUse((e) => {
@@ -55,5 +55,5 @@ routerUse((e) => {
         header: e.request?.header,
     }
 
-    require('pocketpages').MiddlewareHandler(customEvent)
+    require('pocketpages') // PocketPages bootstrap.MiddlewareHandler(customEvent)
 })

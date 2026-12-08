@@ -1,6 +1,7 @@
 const POCKET_ALBUMS = 'albums'
 const POCKET_DIARIES = 'diaries'
 const POCKET_NAVBAR_LINKS = 'navbar_links'
+const POCKET_FOOTER_LINKS = 'footer_links'
 const POCKET_PAGES = 'pages'
 const POCKET_SITE_SETTINGS = 'site_settings'
 
@@ -152,6 +153,7 @@ module.exports = {
     POCKET_ALBUMS,
     POCKET_DIARIES,
     POCKET_NAVBAR_LINKS,
+    POCKET_FOOTER_LINKS,
     POCKET_PAGES,
     POCKET_SITE_SETTINGS,
     POCKET_COLLECTION_ADMIN_SETTINGS,

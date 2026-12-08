@@ -206,6 +206,7 @@ function buildLayoutContext(data = {}) {
             currentYear: new Date().getFullYear(),
             navigation: data.navigation || [],
             socials: data.socials || [],
+            footerLinks: data.footerLinks || [],
             sections: {
                 albums: pickSectionMeta(POST_TYPE_CONFIG.albums),
             },

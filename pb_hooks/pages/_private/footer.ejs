@@ -9,15 +9,21 @@
             <ul
                 class="text-base-content text-sm flex gap-6 flex-row flex-wrap justify-center items-center"
             >
-                <% (data.socials || []).forEach(social => { %>
+                <% const resolvedFooterLinks = (data.footerLinks && data.footerLinks.length) ? data.footerLinks : (data.socials || []); %>
+                <% resolvedFooterLinks.forEach(social => { %>
                 <% const isBlankTarget = social.target ? social.target === '_blank' : !(social.url && social.url.startsWith('/')); %>
+                <% const isRss = social.url === '/rss.xml'; %>
                 <li>
                     <a
                         href="<%= social.url %>"
                         target="<%= isBlankTarget ? '_blank' : '_self' %>"
-                        rel="<%= isBlankTarget ? 'noopener noreferrer' : '' %>"
-                        class="font-medium text-base-content/80 hover:text-accent transition-colors duration-200 no-underline"
+                        rel="<%= isRss ? 'noopener alternate' : (isBlankTarget ? 'noopener noreferrer' : '') %>"
+                        class="font-medium text-base-content/80 hover:text-accent transition-colors duration-200 no-underline inline-flex items-center gap-1.5"
                     >
+                        <% if (isRss) { %>
+                        <!-- prettier-ignore -->
+                        <%- include('icon.ejs', { name: 'rss', iconClass: 'w-4 h-4 inline-block text-accent' }) %>
+                        <% } %>
                         <%= social.name %>
                         <% if (isBlankTarget) { %>
                         <span class="sr-only">(opens in a new tab)</span>
@@ -25,21 +31,6 @@
                     </a>
                 </li>
                 <% }) %>
-                <li>
-                    <a
-                        href="/rss.xml"
-                        target="_blank"
-                        rel="noopener alternate"
-                        type="application/rss+xml"
-                        class="font-medium text-base-content/80 hover:text-accent transition-colors duration-200 no-underline inline-flex items-center gap-1.5"
-                        title="Subscribe via RSS"
-                    >
-                        <!-- prettier-ignore -->
-                        <%- include('icon.ejs', { name: 'rss', iconClass: 'w-4 h-4 inline-block text-accent' }) %>
-                        RSS
-                        <span class="sr-only">(RSS Feed)</span>
-                    </a>
-                </li>
             </ul>
         </nav>
         <img

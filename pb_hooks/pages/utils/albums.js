@@ -9,6 +9,7 @@ const routeHandlers = require('./routeHandlers.js')
 const {
     getAdjacentPosts,
     getNavbarLinks,
+    getFooterLinks,
     getSiteSettings,
     getStaticPagesMap,
     getPageBySlug,
@@ -27,6 +28,7 @@ module.exports = Object.assign(
     {
         getAdjacentPosts,
         getNavbarLinks,
+        getFooterLinks,
         getSiteSettings,
         getStaticPagesMap,
         getPageBySlug,

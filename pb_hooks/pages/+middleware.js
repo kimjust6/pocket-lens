@@ -12,6 +12,7 @@ const {
 const {
     getBaseUrl,
     getNavbarLinks,
+    getFooterLinks,
     getSiteSettings,
 } = require('./utils/albums.js')
 
@@ -137,5 +138,6 @@ module.exports = function (api) {
         theme: cookieValue,
         navigation: SITE_NAVIGATION,
         socials: typeof $app !== 'undefined' ? getNavbarLinks() : SITE_SOCIALS,
+        footerLinks: typeof $app !== 'undefined' ? getFooterLinks() : [],
     }
 }

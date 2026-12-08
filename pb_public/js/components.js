@@ -275,8 +275,16 @@
         components: { AppIcon },
         props: {
             socials: { type: Array, default: () => [] },
+            footerLinks: { type: Array, default: () => [] },
             currentYear: { type: Number, required: true },
             footerText: { type: String, default: '' },
+        },
+        computed: {
+            resolvedLinks() {
+                return this.footerLinks && this.footerLinks.length
+                    ? this.footerLinks
+                    : this.socials
+            },
         },
         methods: { isSocialBlankTarget },
         template: `
@@ -284,22 +292,15 @@
                 <div class="pt-7 pb-8 lg:py-10 border-base-300 text-center text-sm text-base-content flex flex-col items-center justify-center px-6 sm:px-14 gap-3.5 lg:gap-4">
                     <nav aria-label="Social media links">
                         <ul class="text-base-content text-sm flex gap-6 flex-row flex-wrap justify-center items-center">
-                            <li v-for="social in socials" :key="social.name">
+                            <li v-for="social in resolvedLinks" :key="social.name + ':' + social.url">
                                 <a :href="social.url"
                                     :target="isSocialBlankTarget(social) ? '_blank' : '_self'"
-                                    :rel="isSocialBlankTarget(social) ? 'noopener noreferrer' : null"
-                                    class="font-medium text-base-content/80 hover:text-accent transition-colors duration-200 no-underline">
+                                    :rel="social.url === '/rss.xml' ? 'noopener alternate' : (isSocialBlankTarget(social) ? 'noopener noreferrer' : null)"
+                                    :type="social.url === '/rss.xml' ? 'application/rss+xml' : null"
+                                    class="font-medium text-base-content/80 hover:text-accent transition-colors duration-200 no-underline inline-flex items-center gap-1.5">
+                                    <app-icon v-if="social.url === '/rss.xml'" name="rss" icon-class="w-4 h-4 inline-block text-accent" />
                                     {{ social.name }}
                                     <span v-if="isSocialBlankTarget(social)" class="sr-only">(opens in a new tab)</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a href="/rss.xml" target="_blank" rel="noopener alternate" type="application/rss+xml"
-                                    class="font-medium text-base-content/80 hover:text-accent transition-colors duration-200 no-underline inline-flex items-center gap-1.5"
-                                    title="Subscribe via RSS">
-                                    <app-icon name="rss" icon-class="w-4 h-4 inline-block text-accent" />
-                                    RSS
-                                    <span class="sr-only">(RSS Feed)</span>
                                 </a>
                             </li>
                         </ul>

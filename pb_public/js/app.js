@@ -50,6 +50,7 @@
             currentYear: new Date().getFullYear(),
             navigation: [],
             socials: [],
+            footerLinks: [],
             staticPages: [],
         })
 
@@ -2067,6 +2068,7 @@
                 return {
                     navigation: appConfig.navigation || [],
                     socials: appConfig.socials || [],
+                    footerLinks: appConfig.footerLinks || [],
                     navbarTitle:
                         appConfig.navbarTitle || "Through Frank's Frame",
                     navbarSubtitle:
@@ -2092,7 +2094,7 @@
                     </div>
                     <site-sidebar :navigation="navigation" :socials="socials" :navbar-title="navbarTitle" @close="drawerOpen = false" />
                 </div>
-                <site-footer v-if="!isFooterHiddenRoute($route.name)" :socials="socials" :current-year="currentYear" :footer-text="footerText" />
+                <site-footer v-if="!isFooterHiddenRoute($route.name)" :socials="socials" :footer-links="footerLinks" :current-year="currentYear" :footer-text="footerText" />
             `,
         })
 

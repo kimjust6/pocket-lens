@@ -2,6 +2,7 @@ const {
     POCKET_ALBUMS,
     POCKET_DIARIES,
     POCKET_NAVBAR_LINKS,
+    POCKET_FOOTER_LINKS,
     POCKET_PAGES,
     POCKET_SITE_SETTINGS,
     POCKET_COLLECTION_ADMIN_SETTINGS,
@@ -674,9 +675,10 @@ function getLensAlbumPosts(limit = 50, options = {}) {
 }
 
 const navbarLinksCache = createTtlCache(60 * 1000)
+const footerLinksCache = createTtlCache(60 * 1000)
 
 /**
- * Validate that a navbar link URL is a safe relative path or http(s) URL.
+ * Validate that a navbar/footer link URL is a safe relative path or http(s) URL.
  * @param {string} url
  * @returns {boolean}
  */
@@ -687,16 +689,18 @@ function isSafeNavUrl(url) {
 }
 
 /**
- * Fetch displayed navbar links from `navbar_links` sorted by `sortOrder,created` (with 60s TTL cache).
+ * Shared loader for displayed link collections (`navbar_links`, `footer_links`).
+ * @param {string} collectionName
+ * @param {Object} cache
  * @param {Object} [options]
  * @returns {Array<{ name: string, url: string, target: '_blank' | '_self' }>}
  */
-function getNavbarLinks(options = {}) {
+function fetchCollectionLinks(collectionName, cache, options = {}) {
     const findRecords = options.findRecords
     if (!findRecords && typeof $app === 'undefined') return []
 
     if (!options.bypassCache && !findRecords) {
-        const cached = navbarLinksCache.get('links')
+        const cached = cache.get('links')
         if (cached !== undefined) return cached
     }
 
@@ -705,7 +709,7 @@ function getNavbarLinks(options = {}) {
             (findRecords
                 ? findRecords()
                 : $app.findRecordsByFilter(
-                      POCKET_NAVBAR_LINKS,
+                      collectionName,
                       'isDisplayed = true',
                       'sortOrder,created',
                       50,
@@ -738,15 +742,33 @@ function getNavbarLinks(options = {}) {
             })
             .filter((item) => item.name && isSafeNavUrl(item.url))
         if (!findRecords) {
-            navbarLinksCache.set('links', items)
+            cache.set('links', items)
         }
         return items
     } catch (err) {
         try {
-            $app.logger().warn('Error querying navbar_links', 'error', err)
+            $app.logger().warn(`Error querying ${collectionName}`, 'error', err)
         } catch (_) {}
         return []
     }
+}
+
+/**
+ * Fetch displayed navbar links from `navbar_links` sorted by `sortOrder,created` (with 60s TTL cache).
+ * @param {Object} [options]
+ * @returns {Array<{ name: string, url: string, target: '_blank' | '_self' }>}
+ */
+function getNavbarLinks(options = {}) {
+    return fetchCollectionLinks(POCKET_NAVBAR_LINKS, navbarLinksCache, options)
+}
+
+/**
+ * Fetch displayed footer links from `footer_links` sorted by `sortOrder,created` (with 60s TTL cache).
+ * @param {Object} [options]
+ * @returns {Array<{ name: string, url: string, target: '_blank' | '_self' }>}
+ */
+function getFooterLinks(options = {}) {
+    return fetchCollectionLinks(POCKET_FOOTER_LINKS, footerLinksCache, options)
 }
 
 const siteSettingsCache = createTtlCache(60 * 1000)
@@ -1129,6 +1151,7 @@ module.exports = {
     getLensAlbumPosts,
     resolveAlbumSort,
     getNavbarLinks,
+    getFooterLinks,
     getSiteSettings,
     getStaticPagesMap,
     getPageBySlug,
