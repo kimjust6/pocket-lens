@@ -12,7 +12,7 @@ export const Collections = {
 	Otps: "_otps",
 	Superusers: "_superusers",
 	AdminSettings: "admin_settings",
-	BlogPosts: "album",
+	BlogPosts: "albums",
 	Huggies: "huggies",
 	Users: "users",
 } as const

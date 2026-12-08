@@ -24,7 +24,7 @@ const {
 const { applySinglePostMetadata } = require("../pb_hooks/pages/utils/seo.js");
 const { resolveAlbumSort, getAdjacentPosts, getAdjacentLabels } = require("../pb_hooks/pages/utils/pocket.js");
 
-function makeRecord(id, fields, collectionName = "album") {
+function makeRecord(id, fields, collectionName = "albums") {
     return {
         id,
         collectionName,
@@ -143,7 +143,7 @@ describe("blog format & view-model helpers", () => {
 
     it("normalizes blog and climbing records uniformly and supports postType keys", () => {
         assert.equal(getPostTypeConfig("climbing").collection, "climbing_posts");
-        assert.equal(getPostTypeConfig("blog").collection, "album");
+        assert.equal(getPostTypeConfig("blog").collection, "albums");
 
         const blogRec = makeRecord("b2", { title: "Typed Post", description: "<p>One</p>", content: "<p>Two</p>", manualPublishDate: "2026-12-01" });
         const normBlog = normalizePostRecord(blogRec, "blog");
@@ -225,6 +225,15 @@ describe("blog format & view-model helpers", () => {
         assert.equal(settings.navbar_subtitle, "Custom Subtitle");
         assert.equal(settings.navbar_title, "Through Frank's Frame");
         assert.equal(settings.twitter_handle, "@MatchaLatteTea");
+        assert.equal(settings.footer_text, `© ${new Date().getFullYear()} Frank H. All rights reserved.`);
+
+        const customFooter = getSiteSettings({
+            bypassCache: true,
+            findRecords: () => [
+                { name: "footer_text", value: "Custom Footer Text" },
+            ],
+        });
+        assert.equal(customFooter.footer_text, "Custom Footer Text");
     });
 
     it("extracts album cover from Google Photos or og:image when coverImage is empty", () => {
@@ -242,7 +251,7 @@ describe("blog format & view-model helpers", () => {
             description: "<p>Cover description</p>",
             content: "<p>Photos</p>",
             googlePhotosUrl: "https://photos.app.goo.gl/example",
-        }, "album");
+        }, "albums");
         const albums = getLensAlbumsPayload({
             getAlbumPosts: () => [rec],
             httpSend: () => ({ statusCode: 200, raw: gpHtml }),

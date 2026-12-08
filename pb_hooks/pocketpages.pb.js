@@ -17,7 +17,9 @@ routerUse((e) => {
             !cleanPath.startsWith("_/") &&
             !cleanPath.startsWith("api/") &&
             cleanPath !== "blog/rss.xml" &&
-            cleanPath !== "climbing/rss.xml"
+            cleanPath !== "climbing/rss.xml" &&
+            cleanPath !== "sitemap" &&
+            cleanPath !== "sitemap_index.xml"
         ) {
             render404 = true;
             // Static files in pb_public pass through if they exist

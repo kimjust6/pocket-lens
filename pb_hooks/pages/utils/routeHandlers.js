@@ -156,6 +156,7 @@ function buildLayoutContext(data = {}) {
             siteName: data.siteName,
             navbarTitle: data.navbarTitle || "Through Frank's Frame",
             navbarSubtitle: data.navbarSubtitle || "Visual Stories",
+            footerText: data.footerText || "",
             currentYear: new Date().getFullYear(),
             navigation: data.navigation || [],
             socials: data.socials || [],
@@ -164,7 +165,7 @@ function buildLayoutContext(data = {}) {
                 climbing: pickSectionMeta(POST_TYPE_CONFIG.climbing),
             },
             staticPages: Object.values(STATIC_PAGES),
-            lensItems: getLensAlbumsPayload(),
+            lensItems: data?.initialRouteData?.type === "lens-gallery" ? [] : getLensAlbumsPayload(),
         },
     };
 }

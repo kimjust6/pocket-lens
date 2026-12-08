@@ -138,7 +138,9 @@
                 }
                 return null;
             } finally {
-                loading.value = false;
+                if (!controller.signal.aborted) {
+                    loading.value = false;
+                }
                 release(controller);
             }
         }

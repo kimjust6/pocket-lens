@@ -75,6 +75,7 @@ module.exports = function (api) {
         siteName: resolvedSiteName,
         navbarTitle: site.navbar_title || "Through Frank's Frame",
         navbarSubtitle: site.navbar_subtitle || "Visual Stories",
+        footerText: site.footer_text || "",
         siteDescription: resolvedSiteDesc,
         authorName: resolvedAuthorName,
         authorUrl: resolvedAuthorUrl,

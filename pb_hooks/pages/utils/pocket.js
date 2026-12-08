@@ -329,37 +329,41 @@ function getCombinedHomepagePosts(page = 1, perPage = 6, query = '') {
     const limit = safePage === 1 ? 7 : safePerPage
 
     if (!String(query || '').trim()) {
-        const unionSql = `
-            SELECT id, 'album' AS col, COALESCE(NULLIF(manualPublishDate, ''), created) AS sortDate
-            FROM album WHERE isDisplayed = 1
-            UNION ALL
-            SELECT id, 'climbing_posts' AS col, COALESCE(NULLIF(date, ''), created) AS sortDate
-            FROM climbing_posts WHERE isDeleted = 0
-        `
-        const countRows = arrayOf(new DynamicModel({ total: 0 }))
-        $app.db().newQuery(`SELECT COUNT(*) AS total FROM (${unionSql})`).all(countRows)
-        const totalItems = countRows[0]?.total || 0
+        try {
+            const unionSql = `
+                SELECT id, 'albums' AS col, COALESCE(NULLIF(manualPublishDate, ''), created) AS sortDate
+                FROM albums WHERE isDisplayed = 1
+                UNION ALL
+                SELECT id, 'climbing_posts' AS col, COALESCE(NULLIF(date, ''), created) AS sortDate
+                FROM climbing_posts WHERE isDeleted = 0
+            `
+            const countRows = arrayOf(new DynamicModel({ total: 0 }))
+            $app.db().newQuery(`SELECT COUNT(*) AS total FROM (${unionSql})`).all(countRows)
+            const totalItems = countRows[0]?.total || 0
 
-        const pageRows = arrayOf(new DynamicModel({ id: '', col: '', sortDate: '' }))
-        $app.db()
-            .newQuery(`${unionSql} ORDER BY sortDate DESC LIMIT {:limit} OFFSET {:offset}`)
-            .bind({ limit, offset })
-            .all(pageRows)
+            const pageRows = arrayOf(new DynamicModel({ id: '', col: '', sortDate: '' }))
+            $app.db()
+                .newQuery(`${unionSql} ORDER BY sortDate DESC LIMIT {:limit} OFFSET {:offset}`)
+                .bind({ limit, offset })
+                .all(pageRows)
 
-        const blogIds = pageRows.filter((r) => r.col === 'album').map((r) => r.id)
-        const climbIds = pageRows.filter((r) => r.col === 'climbing_posts').map((r) => r.id)
+            const blogIds = pageRows.filter((r) => r.col === 'albums').map((r) => r.id)
+            const climbIds = pageRows.filter((r) => r.col === 'climbing_posts').map((r) => r.id)
 
-        const recordMap = new Map()
-        if (blogIds.length > 0) {
-            ($app.findRecordsByIds(POCKET_BLOGPOSTS, blogIds) || []).forEach((r) => recordMap.set(`album:${r.id}`, r))
+            const recordMap = new Map()
+            if (blogIds.length > 0) {
+                ($app.findRecordsByIds(POCKET_BLOGPOSTS, blogIds) || []).forEach((r) => recordMap.set(`albums:${r.id}`, r))
+            }
+            if (climbIds.length > 0) {
+                ($app.findRecordsByIds(POCKET_CLIMBING_POSTS, climbIds) || []).forEach((r) => recordMap.set(`climbing_posts:${r.id}`, r))
+            }
+
+            const items = pageRows.map((r) => recordMap.get(`${r.col}:${r.id}`)).filter(Boolean)
+            const totalPages = calcHomepageTotalPages(totalItems, safePerPage)
+            return { items, totalItems, totalPages, page: safePage }
+        } catch (_) {
+            return getBlogPosts(safePage, safePerPage, query)
         }
-        if (climbIds.length > 0) {
-            ($app.findRecordsByIds(POCKET_CLIMBING_POSTS, climbIds) || []).forEach((r) => recordMap.set(`climbing_posts:${r.id}`, r))
-        }
-
-        const items = pageRows.map((r) => recordMap.get(`${r.col}:${r.id}`)).filter(Boolean)
-        const totalPages = calcHomepageTotalPages(totalItems, safePerPage)
-        return { items, totalItems, totalPages, page: safePage }
     }
 
     const neededOffset = safePage === 1 ? 7 : 7 + (safePage - 1) * safePerPage
@@ -587,6 +591,7 @@ const DEFAULT_SITE_SETTINGS = {
     og_locale: "en_CA",
     ga_measurement_id: GA_MEASUREMENT_ID,
     album_sort: "newest",
+    footer_text: "",
 };
 
 /**
@@ -596,8 +601,16 @@ const DEFAULT_SITE_SETTINGS = {
  */
 function getSiteSettings(options = {}) {
     const findRecords = options.findRecords;
+    const applyDynamicDefaults = (settings) => {
+        if (!settings.footer_text) {
+            const shortName = settings.author_short_name || AUTHOR_SHORT_NAME;
+            settings.footer_text = `© ${new Date().getFullYear()} ${shortName}. All rights reserved.`;
+        }
+        return settings;
+    };
+
     if (!findRecords && typeof $app === 'undefined') {
-        return Object.assign({}, DEFAULT_SITE_SETTINGS);
+        return applyDynamicDefaults(Object.assign({}, DEFAULT_SITE_SETTINGS));
     }
 
     const now = Date.now();
@@ -631,7 +644,7 @@ function getSiteSettings(options = {}) {
             $app.logger().warn('Error querying site_settings', 'error', err);
         } catch (_) {}
     }
-    return merged;
+    return applyDynamicDefaults(merged);
 }
 
 module.exports = {

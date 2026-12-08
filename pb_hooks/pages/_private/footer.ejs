@@ -26,6 +26,6 @@
                 </li>
             </ul>
         </nav>
-        <p class="opacity-60">&copy; <%= new Date().getFullYear() %> Frank H. All rights reserved.</p>
+        <p class="opacity-60"><%= data.footerText || `© ${new Date().getFullYear()} Frank H. All rights reserved.` %></p>
     </div>
 </footer>

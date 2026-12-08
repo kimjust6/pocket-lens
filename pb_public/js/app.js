@@ -343,6 +343,10 @@
                 watch(
                     () => post.value?.id,
                     () => {
+                        lightboxIndex.value = null;
+                        activeMorphIndex.value = null;
+                        downloadError.value = '';
+                        setBodyScrollLock(false);
                         visibleAlbumCount.value = ALBUM_INITIAL_BATCH;
                         nextTick(setupLoadMoreObserver);
                     }
@@ -603,11 +607,12 @@
                 component: LensGalleryView,
                 props: { onEnter: () => consumeInitialPayload('lens-gallery') },
             },
-            { path: '/albums', redirect: '/' },
+            { path: '/albums', redirect: (to) => ({ path: '/', query: to.query }) },
             { path: '/albums/:title/:id', name: 'album-detail', component: BlogDetailView, props: { isClimbing: false } },
             { path: '/albums/:title', name: 'album-legacy', component: BlogDetailView, props: { isClimbing: false } },
-            { path: '/blog', redirect: '/' },
-            { path: '/blog/posts', redirect: '/' },
+            { path: '/blog', redirect: (to) => ({ path: '/', query: to.query }) },
+            { path: '/blog/posts', redirect: (to) => ({ path: '/', query: to.query }) },
+            { path: '/climbing', redirect: (to) => ({ path: '/', query: to.query }) },
             { path: '/blog/posts/:title/:id', name: 'blog-detail', component: BlogDetailView, props: { isClimbing: false } },
             { path: '/blog/posts/:title', name: 'blog-legacy', component: BlogDetailView, props: { isClimbing: false } },
             ...staticRoutes,
@@ -815,6 +820,7 @@
                     socials: appConfig.socials || [],
                     navbarTitle: appConfig.navbarTitle || "Through Frank's Frame",
                     navbarSubtitle: appConfig.navbarSubtitle || 'Visual Stories',
+                    footerText: appConfig.footerText || '',
                     currentYear: appConfig.currentYear || new Date().getFullYear(),
                     drawerOpen,
                     currentTheme,
@@ -833,7 +839,7 @@
                     </div>
                     <site-sidebar :navigation="navigation" :socials="socials" @close="drawerOpen = false" />
                 </div>
-                <site-footer v-if="$route.name !== 'home' && $route.name !== 'album-detail' && $route.name !== 'album-legacy' && $route.name !== 'blog-detail' && $route.name !== 'blog-legacy'" :socials="socials" :current-year="currentYear" />
+                <site-footer v-if="$route.name !== 'home' && $route.name !== 'album-detail' && $route.name !== 'album-legacy' && $route.name !== 'blog-detail' && $route.name !== 'blog-legacy'" :socials="socials" :current-year="currentYear" :footer-text="footerText" />
             `,
         });
 

@@ -70,7 +70,7 @@
 
             function badgeLocation(badge) {
                 return {
-                    path: props.itemIsClimbing ? '/climbing' : '/blog/posts',
+                    path: '/',
                     query: { query: badge.query || badge.text || badge },
                 };
             }
@@ -117,9 +117,8 @@
         },
         setup() {
             const router = useRouter();
-            function navigateToQuery(itemIsClimbing, query) {
-                const path = itemIsClimbing ? '/climbing' : '/blog/posts';
-                router.push({ path, query: { query } });
+            function navigateToQuery(_itemIsClimbing, query) {
+                router.push({ path: '/', query: { query } });
             }
             return { trackPostClick, navigateToQuery, gridSizes: IMAGE_SIZES.grid };
         },
@@ -454,9 +453,11 @@
 
     const SiteFooter = {
         name: 'SiteFooter',
+        components: { AppIcon },
         props: {
             socials: { type: Array, default: () => [] },
             currentYear: { type: Number, required: true },
+            footerText: { type: String, default: '' },
         },
         template: `
             <footer class="glass-surface border-t border-base-content/10 pb-16 lg:pb-0">
@@ -481,7 +482,7 @@
                             </li>
                         </ul>
                     </nav>
-                    <p class="opacity-60">&copy; {{ currentYear }} Frank H. All rights reserved.</p>
+                    <p class="opacity-60">{{ footerText || ('© ' + currentYear + ' Frank H. All rights reserved.') }}</p>
                 </div>
             </footer>
         `,
@@ -815,6 +816,9 @@
             const router = useRouter();
             const appConfig = inject('appConfig', {});
             const initialPayload = typeof props.onEnter === 'function' ? props.onEnter() : null;
+            if (initialPayload && Array.isArray(initialPayload.items) && initialPayload.items.length > 0 && (!Array.isArray(appConfig.lensItems) || appConfig.lensItems.length === 0)) {
+                appConfig.lensItems = initialPayload.items;
+            }
             const allItems = computed(() => {
                 if (Array.isArray(appConfig.lensItems) && appConfig.lensItems.length > 0) {
                     return appConfig.lensItems;
@@ -1006,6 +1010,7 @@
                     e.preventDefault();
                     prevSlide();
                 } else if (e.key === ' ') {
+                    if (tag === 'button' || tag === 'a' || tag === 'summary' || e.target?.getAttribute?.('role') === 'button') return;
                     e.preventDefault();
                     nextSlide();
                 } else if (e.key === 'ArrowUp') {

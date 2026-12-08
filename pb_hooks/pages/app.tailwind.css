@@ -252,10 +252,12 @@ html.vt-local-active .lens-hero-container {
     transition: filter 0.2s ease, box-shadow 0.2s ease;
 }
 
-.blog-image-transition {
-    view-transition-name: var(--blog-image-id);
-    contain: layout;
-    transition: filter 0.25s ease, opacity 0.25s ease;
+@layer components {
+    .blog-image-transition {
+        view-transition-name: var(--blog-image-id);
+        contain: layout;
+        transition: filter 0.25s ease, opacity 0.25s ease;
+    }
 }
 
 .card .blog-image-transition {

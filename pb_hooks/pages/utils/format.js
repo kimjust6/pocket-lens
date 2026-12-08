@@ -345,7 +345,7 @@ function resolvePostImage(record, itemIsClimbing, thumbSpec) {
     if (rawImg) {
         return `${rawImg}?thumb=${thumbSpec}`;
     }
-    return itemIsClimbing ? "/background.webp" : record.getString("coverImageAlt") || null;
+    return itemIsClimbing ? "/background.webp" : null;
 }
 
 /**
