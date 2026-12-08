@@ -379,5 +379,39 @@
                 }
             ]
         ]
+    },
+    "chevron-left": {
+        "viewBox": "0 0 24 24",
+        "fill": "none",
+        "stroke": "currentColor",
+        "defaultClass": "w-4 h-4",
+        "nodes": [
+            [
+                "path",
+                {
+                    "stroke-linecap": "round",
+                    "stroke-linejoin": "round",
+                    "stroke-width": "2",
+                    "d": "M15 19l-7-7 7-7"
+                }
+            ]
+        ]
+    },
+    "chevron-right": {
+        "viewBox": "0 0 24 24",
+        "fill": "none",
+        "stroke": "currentColor",
+        "defaultClass": "w-4 h-4",
+        "nodes": [
+            [
+                "path",
+                {
+                    "stroke-linecap": "round",
+                    "stroke-linejoin": "round",
+                    "stroke-width": "2",
+                    "d": "M9 5l7 7-7 7"
+                }
+            ]
+        ]
     }
 }

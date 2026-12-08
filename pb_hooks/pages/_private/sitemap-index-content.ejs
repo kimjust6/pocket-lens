@@ -1,20 +1,7 @@
 <script server>
   const { getSitemapIndexData } = require(`${__hooks}/pages/utils/albums.js`)
-  const { escapeXml, safeToIsoString } = require(`${__hooks}/pages/utils/format.js`)
-  const { latestUpdateRaw, baseUrl: siteBaseUrl } = getSitemapIndexData()
-
+  const { buildSitemapIndexXml } = require(`${__hooks}/pages/utils/feeds.js`)
   response.header('Content-Type', 'application/xml; charset=utf-8')
   response.header('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400')
-
-  const latestUpdate = (safeToIsoString(latestUpdateRaw) || new Date().toISOString()).replace(/\.\d{3}Z$/, 'Z')
-
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <sitemap>
-    <loc>${escapeXml(siteBaseUrl)}/sitemap.xml</loc>
-    <lastmod>${escapeXml(latestUpdate)}</lastmod>
-  </sitemap>
-</sitemapindex>`
-
-  response.write(xml)
+  response.write(buildSitemapIndexXml(getSitemapIndexData()))
 </script>

@@ -2,7 +2,7 @@ const {
     GA_MEASUREMENT_ID,
     POCKET_ADMIN_GA_API_SECRET,
 } = require("./constants.js");
-const { getConfigValue } = require("./pocket.js");
+const { getConfigValue, getSiteSettings } = require("./pocket.js");
 
 /**
  * Sanitize search terms to prevent tracking sensitive data, credentials, URLs, or malicious payloads.
@@ -35,7 +35,7 @@ function getGaApiSecret() {
 function trackGAEvent(eventName, eventParams = {}, req = null, deps = {}) {
     const logger = deps.logger || (typeof $app !== "undefined" && $app?.logger ? $app.logger() : null);
     try {
-        const measurementId = GA_MEASUREMENT_ID || "G-6P8M4DJNQL";
+        const measurementId = deps.measurementId || getSiteSettings().ga_measurement_id || GA_MEASUREMENT_ID;
         const apiSecret = typeof deps.getSecret === "function" ? deps.getSecret() : getGaApiSecret();
         if (!apiSecret) {
             return;

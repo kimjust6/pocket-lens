@@ -1,5 +1,3 @@
-const { getConfigValue } = require("./pocket.js");
-
 /**
  * Compare two strings in constant time to avoid timing leaks on shared secrets.
  * @param {string} a
@@ -14,65 +12,6 @@ function constantTimeEqual(a, b) {
         diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
     }
     return diff === 0;
-}
-
-/**
- * Verify a shared secret from env or `admin_settings` via request headers (and
- * optionally explicit query parameter names when a caller cannot send headers).
- * Fails closed when no secret is configured, and ignores query strings by default.
- * @param {Object} e PocketBase request event
- * @param {string} envVarName
- * @param {string} adminSettingKey
- * @param {string[]} headerNames
- * @param {string[]} [queryParamNames=[]]
- * @returns {{ configured: boolean, authorized: boolean }}
- */
-function verifyConfiguredSecret(
-    e,
-    envVarName,
-    adminSettingKey,
-    headerNames = ["X-Webhook-Secret"],
-    queryParamNames = []
-) {
-    const expected = getConfigValue(envVarName, adminSettingKey);
-    if (!expected) {
-        return { configured: false, authorized: false };
-    }
-
-    let reqInfo = null;
-    try {
-        reqInfo = typeof e?.requestInfo === "function" ? e.requestInfo() : null;
-    } catch (_) {}
-
-    const headers = reqInfo?.headers || {};
-    const candidates = [];
-
-    headerNames.forEach((name) => {
-        const lower = name.toLowerCase();
-        if (headers[lower]) candidates.push(String(headers[lower]));
-        if (headers[name]) candidates.push(String(headers[name]));
-        try {
-            const direct = e?.request?.header?.get?.(name);
-            if (direct) candidates.push(String(direct));
-        } catch (_) {}
-    });
-
-    const authHeader = headers.authorization || headers.Authorization || "";
-    if (typeof authHeader === "string" && authHeader.toLowerCase().startsWith("bearer ")) {
-        candidates.push(authHeader.slice(7).trim());
-    }
-
-    if (Array.isArray(queryParamNames) && queryParamNames.length > 0) {
-        const query = reqInfo?.query || {};
-        queryParamNames.forEach((param) => {
-            if (query[param] != null && query[param] !== "") {
-                candidates.push(String(query[param]));
-            }
-        });
-    }
-
-    const authorized = candidates.some((val) => constantTimeEqual(val.trim(), expected));
-    return { configured: true, authorized };
 }
 
 /**
@@ -137,6 +76,5 @@ module.exports = {
     decodeHttpBody,
     getHttpJson,
     constantTimeEqual,
-    verifyConfiguredSecret,
 };
 

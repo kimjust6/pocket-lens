@@ -20,6 +20,7 @@ const seo = require("./seo.js");
 const {
     formatDateTime,
     safeToIsoString,
+    getRecordString,
     getBaseUrl,
     slugifyTitle,
     getPostUrl,
@@ -32,11 +33,8 @@ const {
     resolvePostImage,
     resolvePostImageSrcset,
     normalizePostRecord,
-    extractAlbumCoverFromHtml,
-    extractAlbumImagesFromHtml,
-    buildAlbumImageUrls,
 } = format;
-const { decodeHttpBody } = require("./http.js");
+const { fetchAlbumImages } = require("./albumScraper.js");
 
 const { sanitizeSearchTerm, trackGAEvent } = analytics;
 const { setOrUpdateMeta, setMetaFields, applySectionMeta, applySinglePostMetadata } = seo;
@@ -384,42 +382,6 @@ function buildSinglePostPayload(isClimbing, params = {}, req = null, data = {}) 
     return serializeSinglePostPayload(view, isClimbing);
 }
 
-const ALBUM_COVER_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
-const albumImagesCache = new Map();
-
-/**
- * Fetch and cache all photo URLs from a post's Google Photos or Immich album link.
- * @param {string} googlePhotosUrl
- * @param {string} immichUrl
- * @param {Function} [httpSend]
- * @returns {Array<{ thumbUrl: string, fullUrl: string }>}
- */
-function fetchAlbumImages(googlePhotosUrl, immichUrl, httpSend) {
-    const send = httpSend || (typeof $http !== "undefined" && typeof $http.send === "function" ? $http.send.bind($http) : null);
-    if (!send) return [];
-
-    const candidates = [googlePhotosUrl, immichUrl].filter(Boolean);
-    const now = Date.now();
-    for (const url of candidates) {
-        const cached = albumImagesCache.get(url);
-        if (cached && now - cached.ts < ALBUM_COVER_CACHE_TTL_MS) {
-            if (cached.images && cached.images.length > 0) return cached.images;
-            continue;
-        }
-        let images = [];
-        try {
-            const res = send({ url, method: "GET", timeout: 5 });
-            if (res && res.statusCode >= 200 && res.statusCode < 400) {
-                const html = typeof res.raw === "string" && res.raw ? res.raw : decodeHttpBody(res.body);
-                images = extractAlbumImagesFromHtml(html);
-            }
-        } catch (_) {}
-        albumImagesCache.set(url, { images, ts: now });
-        if (images.length > 0) return images;
-    }
-    return [];
-}
-
 /**
  * Build serialized Lens album items from blog posts containing Immich or Google Photos album links.
  * Falls back to extracting a cover image from the album URL when `coverImage` is empty.
@@ -436,8 +398,8 @@ function getLensAlbumsPayload(options = {}) {
     }
     return records.map((post) => {
         const normalized = normalizePostRecord(post, false);
-        const immichUrl = typeof post.getString === "function" ? (post.getString("immichUrl") || "") : (post.immichUrl || "");
-        const googlePhotosUrl = typeof post.getString === "function" ? (post.getString("googlePhotosUrl") || "") : (post.googlePhotosUrl || "");
+        const immichUrl = getRecordString(post, "immichUrl");
+        const googlePhotosUrl = getRecordString(post, "googlePhotosUrl");
         let thumbUrl = resolvePostImage(post, false, "350x0");
         let fullUrl = resolvePostImage(post, false, "1000x0");
         let imageSrcset = resolvePostImageSrcset(post);

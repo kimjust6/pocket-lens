@@ -9,15 +9,18 @@
 
         const {
             IMAGE_SIZES,
+            prefersReducedMotion,
             readJsonScript,
             safeDecodePath,
             createBlogClient,
-            createZipBlob,
             runLocalViewTransition,
         } = window.BlogApi;
 
+        const { createZipBlob } = window.BlogZip;
+
         const {
             useRouteLoader,
+            useInfiniteScroll,
         } = window.BlogComposables;
 
         const {
@@ -45,11 +48,9 @@
         });
 
         const {
-            listCache,
             consumeInitialPayload,
             seedCacheFromInitial,
             consumeResolvedPayload,
-            fetchPostsPayload,
             fetchSinglePostPayload,
             prefetchTargetRoute,
         } = createBlogClient(initialPayload);
@@ -84,13 +85,20 @@
             }
         }
 
+        const HIDE_FOOTER_ROUTES = new Set(['home', 'album-detail', 'album-legacy', 'blog-detail', 'blog-legacy']);
+
+        function isFooterHiddenRoute(routeName) {
+            return HIDE_FOOTER_ROUTES.has(routeName);
+        }
+
+        function slugifyAlbumTitle(title) {
+            return (title || 'album').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'album';
+        }
+
         const BlogDetailView = {
             name: 'BlogDetailView',
             components: { NotFoundView, RouteErrorView, PostBadgeList, AppIcon, ProseContent, AdjacentPostsNav },
-            props: {
-                isClimbing: { type: Boolean, default: false },
-            },
-            setup(props) {
+            setup() {
                 const route = useRoute();
                 const router = useRouter();
                 const injectedConfig = inject('appConfig', {});
@@ -122,10 +130,7 @@
                 function loadPost() {
                     return runLoad({
                         tryHydrate: () => {
-                            const hydratedPost = consumeInitialPayload(
-                                'post-detail',
-                                (p) => !!p.post?.isClimbing === !!props.isClimbing
-                            );
+                            const hydratedPost = consumeInitialPayload('post-detail');
                             if (hydratedPost) {
                                 post.value = hydratedPost.post;
                                 notFound.value = false;
@@ -151,7 +156,7 @@
                         },
                         fetchRemote: (signal) => {
                             notFound.value = false;
-                            return fetchSinglePostPayload(props.isClimbing, route.params, signal);
+                            return fetchSinglePostPayload(false, route.params, signal);
                         },
                         onSuccess: (entry) => {
                             applyDetailEntry(entry);
@@ -173,7 +178,6 @@
                 const activeMorphIndex = ref(null);
                 const visibleAlbumCount = ref(ALBUM_INITIAL_BATCH);
                 const loadMoreSentinelRef = ref(null);
-                let loadMoreObserver = null;
                 const downloadingAll = ref(false);
                 const downloadProgress = ref('');
                 const downloadError = ref('');
@@ -195,53 +199,61 @@
                     runLocalViewTransition(async () => {
                         visibleAlbumCount.value = nextCount;
                         await nextTick();
+                    }, () => {
+                        if (isDetailActive) {
+                            setupLoadMoreObserver();
+                        }
                     });
                 }
 
-                function disconnectLoadMoreObserver() {
-                    if (loadMoreObserver) {
-                        loadMoreObserver.disconnect();
-                        loadMoreObserver = null;
-                    }
-                }
+                const { setup: setupLoadMoreObserver } = useInfiniteScroll(loadMoreSentinelRef, {
+                    isEnabled: () => hasMoreAlbumImages.value,
+                    isLoading: () => false,
+                    onLoadMore: loadMoreAlbumImages,
+                });
 
-                function setupLoadMoreObserver() {
-                    disconnectLoadMoreObserver();
-                    const el = loadMoreSentinelRef.value;
-                    if (!el || !hasMoreAlbumImages.value) return;
-                    if (typeof IntersectionObserver !== 'function') {
-                        visibleAlbumCount.value = post.value?.albumImages?.length || ALBUM_INITIAL_BATCH;
-                        return;
+                let isDetailActive = true;
+                let currentAlbumToken = 0;
+                let downloadAbortController = null;
+
+                function cancelDownload() {
+                    if (downloadAbortController) {
+                        downloadAbortController.abort();
+                        downloadAbortController = null;
                     }
-                    loadMoreObserver = new IntersectionObserver(
-                        (entries) => {
-                            if (entries.some((entry) => entry.isIntersecting)) {
-                                loadMoreAlbumImages();
-                            }
-                        },
-                        { rootMargin: '400px 0px' }
-                    );
-                    loadMoreObserver.observe(el);
+                    downloadingAll.value = false;
+                    downloadProgress.value = '';
                 }
 
                 async function downloadAllPhotos() {
+                    const albumId = post.value?.id;
+                    const albumTitle = post.value?.title;
                     const images = post.value?.albumImages || [];
-                    if (!images.length || downloadingAll.value) return;
+                    if (!albumId || !images.length || downloadingAll.value) return;
+
+                    cancelDownload();
+                    const controller = new AbortController();
+                    downloadAbortController = controller;
                     downloadingAll.value = true;
                     downloadError.value = '';
                     downloadProgress.value = `0 / ${images.length}`;
                     try {
                         const files = [];
                         for (let i = 0; i < images.length; i++) {
+                            if (controller.signal.aborted) return;
                             downloadProgress.value = `${i + 1} / ${images.length}`;
-                            const res = await fetch(`/api/album-photo?id=${encodeURIComponent(post.value.id)}&index=${i}`);
+                            const res = await fetch(
+                                `/api/album-photo?id=${encodeURIComponent(albumId)}&index=${i}`,
+                                { signal: controller.signal }
+                            );
                             if (!res.ok) throw new Error(`Failed to fetch photo ${i + 1}`);
                             const buf = await res.arrayBuffer();
                             const num = String(i + 1).padStart(2, '0');
                             files.push({ name: `photo-${num}.jpg`, data: new Uint8Array(buf) });
                         }
+                        if (controller.signal.aborted) return;
                         const zipBlob = createZipBlob(files);
-                        const slug = (post.value.title || 'album').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'album';
+                        const slug = slugifyAlbumTitle(albumTitle);
                         const url = URL.createObjectURL(zipBlob);
                         const a = document.createElement('a');
                         a.href = url;
@@ -251,11 +263,15 @@
                         a.remove();
                         setTimeout(() => URL.revokeObjectURL(url), 1000);
                     } catch (err) {
+                        if (err && err.name === 'AbortError') return;
                         console.error('Download all failed:', err);
                         downloadError.value = 'Could not download all photos. Please try again.';
                     } finally {
-                        downloadingAll.value = false;
-                        downloadProgress.value = '';
+                        if (downloadAbortController === controller) {
+                            downloadAbortController = null;
+                            downloadingAll.value = false;
+                            downloadProgress.value = '';
+                        }
                     }
                 }
 
@@ -266,17 +282,49 @@
                     document.body.style.overflow = val;
                 }
 
-                function openLightbox(idx) {
+                function syncLightboxQuery(idx, { replace = false } = {}) {
+                    if (!route || !router) return;
+                    const desired = idx === null || idx === undefined ? '' : String(idx + 1);
+                    const current = typeof route.query?.photo === 'string' ? route.query.photo : '';
+                    if (desired === current) return;
+                    const nextQuery = Object.assign({}, route.query || {});
+                    if (desired) {
+                        nextQuery.photo = desired;
+                    } else {
+                        delete nextQuery.photo;
+                    }
+                    const nav = { path: route.path, query: nextQuery };
+                    if (replace) {
+                        router.replace(nav);
+                    } else {
+                        router.push(nav);
+                    }
+                }
+
+                function openLightbox(idx, { syncRoute = true } = {}) {
+                    const albumToken = currentAlbumToken;
+                    const len = post.value?.albumImages?.length || 0;
+                    if (idx < 0 || idx >= len) return;
+                    if (syncRoute) {
+                        syncLightboxQuery(idx, { replace: false });
+                    }
                     activeMorphIndex.value = idx;
                     runLocalViewTransition(async () => {
+                        if (!isDetailActive || albumToken !== currentAlbumToken) return;
+                        if (idx >= visibleAlbumCount.value) {
+                            visibleAlbumCount.value = Math.min(len, idx + 1);
+                        }
                         lightboxIndex.value = idx;
                         setBodyScrollLock(true);
                         await nextTick();
                     });
                 }
 
-                function closeLightbox() {
+                function closeLightbox({ syncRoute = true } = {}) {
                     if (lightboxIndex.value === null) return;
+                    if (syncRoute) {
+                        syncLightboxQuery(null, { replace: true });
+                    }
                     activeMorphIndex.value = lightboxIndex.value;
                     runLocalViewTransition(
                         async () => {
@@ -292,8 +340,10 @@
 
                 function prevLightbox() {
                     if (lightboxIndex.value === null || lightboxIndex.value <= 0) return;
+                    const nextIdx = lightboxIndex.value - 1;
+                    syncLightboxQuery(nextIdx, { replace: true });
                     runLocalViewTransition(async () => {
-                        lightboxIndex.value -= 1;
+                        lightboxIndex.value = nextIdx;
                         await nextTick();
                     });
                 }
@@ -301,18 +351,19 @@
                 function nextLightbox() {
                     const len = post.value?.albumImages?.length || 0;
                     if (!len || lightboxIndex.value === null || lightboxIndex.value >= len - 1) return;
+                    const nextIdx = lightboxIndex.value + 1;
+                    syncLightboxQuery(nextIdx, { replace: true });
                     runLocalViewTransition(async () => {
-                        lightboxIndex.value += 1;
-                        if (lightboxIndex.value >= visibleAlbumCount.value) {
-                            visibleAlbumCount.value = Math.min(len, lightboxIndex.value + 1);
+                        lightboxIndex.value = nextIdx;
+                        if (nextIdx >= visibleAlbumCount.value) {
+                            visibleAlbumCount.value = Math.min(len, nextIdx + 1);
                         }
                         await nextTick();
                     });
                 }
 
                 function photoFilename(idx) {
-                    const slug = (post.value?.title || 'album').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'album';
-                    return `${slug}-${String(idx + 1).padStart(2, '0')}.jpg`;
+                    return `${slugifyAlbumTitle(post.value?.title)}-${String(idx + 1).padStart(2, '0')}.jpg`;
                 }
 
                 function onLightboxKeyDown(e) {
@@ -335,14 +386,17 @@
                 });
 
                 onBeforeUnmount(() => {
+                    isDetailActive = false;
+                    cancelDownload();
                     window.removeEventListener('keydown', onLightboxKeyDown);
-                    disconnectLoadMoreObserver();
                     setBodyScrollLock(false);
                 });
 
                 watch(
                     () => post.value?.id,
                     () => {
+                        currentAlbumToken += 1;
+                        cancelDownload();
                         lightboxIndex.value = null;
                         activeMorphIndex.value = null;
                         downloadError.value = '';
@@ -365,7 +419,27 @@
                 }
 
                 watch(
-                    () => [props.isClimbing, route.fullPath],
+                    [() => route.query?.photo, () => post.value?.albumImages],
+                    ([rawPhoto, images]) => {
+                        if (!Array.isArray(images) || !images.length) return;
+                        if (rawPhoto == null || rawPhoto === '') {
+                            if (lightboxIndex.value !== null) {
+                                closeLightbox({ syncRoute: false });
+                            }
+                            return;
+                        }
+                        const parsed = parseInt(String(rawPhoto), 10);
+                        if (!Number.isFinite(parsed) || parsed < 1 || parsed > images.length) return;
+                        const targetIdx = parsed - 1;
+                        if (lightboxIndex.value !== targetIdx) {
+                            openLightbox(targetIdx, { syncRoute: false });
+                        }
+                    },
+                    { immediate: true }
+                );
+
+                watch(
+                    () => route.path,
                     () => loadPost(),
                     { immediate: true }
                 );
@@ -551,9 +625,10 @@
                                     type="button"
                                     @click="closeLightbox"
                                     aria-label="Close photo"
+                                    title="Close (Esc)"
                                     class="btn btn-circle btn-sm border-white/20 bg-black/60 text-white hover:bg-black"
                                 >
-                                    ✕
+                                    <app-icon name="close" icon-class="h-4 w-4" />
                                 </button>
                             </div>
                             <button
@@ -563,9 +638,7 @@
                                 aria-label="Previous photo"
                                 class="btn btn-circle btn-md glass-nav-btn absolute left-4 top-1/2 z-10 -translate-y-1/2"
                             >
-                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-                                </svg>
+                                <app-icon name="chevron-left" icon-class="h-5 w-5" />
                             </button>
                             <img
                                 :src="post.albumImages[lightboxIndex].fullUrl"
@@ -581,9 +654,7 @@
                                 aria-label="Next photo"
                                 class="btn btn-circle btn-md glass-nav-btn absolute right-4 top-1/2 z-10 -translate-y-1/2"
                             >
-                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                                </svg>
+                                <app-icon name="chevron-right" icon-class="h-5 w-5" />
                             </button>
                         </div>
                     </div>
@@ -608,13 +679,12 @@
                 props: { onEnter: () => consumeInitialPayload('lens-gallery') },
             },
             { path: '/albums', redirect: (to) => ({ path: '/', query: to.query }) },
-            { path: '/albums/:title/:id', name: 'album-detail', component: BlogDetailView, props: { isClimbing: false } },
-            { path: '/albums/:title', name: 'album-legacy', component: BlogDetailView, props: { isClimbing: false } },
+            { path: '/albums/:title/:id', name: 'album-detail', component: BlogDetailView },
+            { path: '/albums/:title', name: 'album-legacy', component: BlogDetailView },
             { path: '/blog', redirect: (to) => ({ path: '/', query: to.query }) },
             { path: '/blog/posts', redirect: (to) => ({ path: '/', query: to.query }) },
-            { path: '/climbing', redirect: (to) => ({ path: '/', query: to.query }) },
-            { path: '/blog/posts/:title/:id', name: 'blog-detail', component: BlogDetailView, props: { isClimbing: false } },
-            { path: '/blog/posts/:title', name: 'blog-legacy', component: BlogDetailView, props: { isClimbing: false } },
+            { path: '/blog/posts/:title/:id', name: 'blog-detail', component: BlogDetailView },
+            { path: '/blog/posts/:title', name: 'blog-legacy', component: BlogDetailView },
             ...staticRoutes,
             {
                 path: '/pagenotfound',
@@ -653,7 +723,7 @@
             history: createWebHistory(),
             routes,
             scrollBehavior(to, from, savedPosition) {
-                if (to.name === 'home' && from.name === 'home') {
+                if ((to.name === 'home' && from.name === 'home') || (to.path === from.path && to.name === from.name && !to.hash)) {
                     queueMicrotask(() => {
                         queueMicrotask(resolvePendingViewUpdate);
                     });
@@ -675,6 +745,10 @@
         router.beforeResolve(async (to, from) => {
             if (from === VueRouter.START_LOCATION) {
                 seedCacheFromInitial(to);
+                return true;
+            }
+
+            if (to.path === from.path && to.name === from.name && to.name !== 'home') {
                 return true;
             }
 
@@ -711,14 +785,10 @@
 
             const sameHomeSearch = to.name === 'home' && from.name === 'home';
 
-            const reducedMotion =
-                typeof window.matchMedia === 'function' &&
-                window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
             if (
                 samePageHashOnly ||
                 sameHomeSearch ||
-                reducedMotion ||
+                prefersReducedMotion() ||
                 typeof document.startViewTransition !== 'function'
             ) {
                 return true;
@@ -825,6 +895,7 @@
                     drawerOpen,
                     currentTheme,
                     onToggleTheme,
+                    isFooterHiddenRoute,
                 };
             },
             template: `
@@ -833,13 +904,13 @@
                     <input id="my-drawer-3" v-model="drawerOpen" type="checkbox" class="drawer-toggle" aria-label="Toggle navigation drawer" />
                     <div class="drawer-content flex min-h-full flex-col">
                         <site-navbar :navigation="navigation" :socials="socials" :navbar-title="navbarTitle" :navbar-subtitle="navbarSubtitle" :current-theme="currentTheme" :drawer-open="drawerOpen" @toggle-theme="onToggleTheme" />
-                        <main id="main-content" tabindex="-1" class="prose max-w-none flex-1 lg:pt-16" :class="{ 'pb-16 lg:pb-0': $route.name === 'home' || $route.name === 'album-detail' || $route.name === 'album-legacy' || $route.name === 'blog-detail' || $route.name === 'blog-legacy' }">
+                        <main id="main-content" tabindex="-1" class="prose max-w-none flex-1 lg:pt-16" :class="{ 'pb-16 lg:pb-0': isFooterHiddenRoute($route.name) }">
                             <router-view :key="$route.name || $route.path"></router-view>
                         </main>
                     </div>
                     <site-sidebar :navigation="navigation" :socials="socials" @close="drawerOpen = false" />
                 </div>
-                <site-footer v-if="$route.name !== 'home' && $route.name !== 'album-detail' && $route.name !== 'album-legacy' && $route.name !== 'blog-detail' && $route.name !== 'blog-legacy'" :socials="socials" :current-year="currentYear" :footer-text="footerText" />
+                <site-footer v-if="!isFooterHiddenRoute($route.name)" :socials="socials" :current-year="currentYear" :footer-text="footerText" />
             `,
         });
 

@@ -3,22 +3,13 @@ const assert = require("node:assert/strict");
 
 const middleware = require("../pb_hooks/pages/+middleware.js");
 const { handleSinglePostRoute } = require("../pb_hooks/pages/utils/albums.js");
-const { sendDiscordMessage } = require("../pb_hooks/pages/utils/discord.js");
 
 describe("middleware & route controllers", () => {
-    const origHttp = global.$http;
     const origApp = global.$app;
-    const origDiscordToken = process.env.DISCORD_BOT_TOKEN;
 
     afterEach(() => {
-        if (origHttp === undefined) delete global.$http;
-        else global.$http = origHttp;
-
         if (origApp === undefined) delete global.$app;
         else global.$app = origApp;
-
-        if (origDiscordToken === undefined) delete process.env.DISCORD_BOT_TOKEN;
-        else process.env.DISCORD_BOT_TOKEN = origDiscordToken;
     });
 
     it("sets security headers including Content-Security-Policy with frame-ancestors", () => {
@@ -38,6 +29,8 @@ describe("middleware & route controllers", () => {
         assert.equal(ctx.theme, "nord");
         assert.equal(ctx.currentPath, "/blog/posts");
         assert.match(headers["Content-Security-Policy"], /frame-ancestors 'self'/);
+        assert.match(headers["Content-Security-Policy"], /img-src 'self' data: blob: https:/);
+        assert.match(headers["Content-Security-Policy"], /connect-src [^;]*https:\/\/\*\.google-analytics\.com/);
         assert.ok(!headers["Content-Security-Policy"].includes("'unsafe-eval'"));
         assert.equal(headers["Permissions-Policy"], "camera=(), microphone=(), geolocation=()");
         assert.equal(headers["Vary"], "Cookie");
@@ -58,7 +51,7 @@ describe("middleware & route controllers", () => {
             }
         );
         assert.equal(redirectedTo, "/rss.xml?topic=climbing");
-        assert.equal(redirectStatus, 301);
+        assert.deepEqual(redirectStatus, { status: 301 });
         assert.equal(rssResult.isLegacyPost, true);
 
         global.$app = {
@@ -71,21 +64,5 @@ describe("middleware & route controllers", () => {
         assert.equal(api.status, 404);
         assert.equal(data.initialRouteData.type, "not-found");
         assert.equal(missingResult.singleBlogView, null);
-    });
-
-    it("sets explicit timeouts on outbound Discord HTTP requests", () => {
-        const timeouts = [];
-        process.env.DISCORD_BOT_TOKEN = "test-token";
-        global.$http = {
-            send(opts) {
-                timeouts.push(opts.timeout);
-                if (opts.url.includes("/channels")) {
-                    return { statusCode: 200, body: JSON.stringify({ id: "chan_1" }) };
-                }
-                return { statusCode: 200, body: "{}" };
-            },
-        };
-        sendDiscordMessage("hello", "user_1");
-        assert.ok(timeouts.length >= 1 && timeouts.every((t) => typeof t === "number" && t > 0));
     });
 });

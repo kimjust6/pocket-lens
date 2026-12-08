@@ -3,7 +3,7 @@
 
     const section = String(params?.section || 'blog').toLowerCase()
     const isHomepage = section === 'home'
-    const isClimbing = section === 'climbing'
+    const isClimbing = false
     const reqObj = typeof request !== 'undefined' ? request : null
 
     const payload = buildBlogPostsPayload(isHomepage, isClimbing, params, reqObj, data)

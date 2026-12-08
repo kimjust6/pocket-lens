@@ -144,6 +144,10 @@ describe("seo helpers", () => {
         const faqNode = faqGraph["@graph"].find((n) => n["@type"] === "FAQPage");
         assert.ok(faqNode);
         assert.ok(Array.isArray(faqNode.mainEntity) && faqNode.mainEntity.length > 0);
+        const breadcrumbNode = faqGraph["@graph"].find((n) => n["@type"] === "BreadcrumbList");
+        assert.ok(breadcrumbNode);
+        assert.equal(typeof breadcrumbNode.itemListElement[1].name, "string");
+        assert.ok(breadcrumbNode.itemListElement[1].name.length > 0);
 
         const homeGraph = buildJsonLdGraph({
             baseUrl: "https://lens.pockethost.io",

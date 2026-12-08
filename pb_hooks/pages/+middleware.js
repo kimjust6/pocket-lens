@@ -7,6 +7,7 @@ const {
     GA_MEASUREMENT_ID,
     SITE_NAVIGATION,
     SITE_SOCIALS,
+    DEFAULT_SITE_SETTINGS,
 } = require('./utils/constants.js');
 const { getBaseUrl, getNavbarLinks, getSiteSettings } = require('./utils/albums.js');
 
@@ -45,8 +46,8 @@ module.exports = function (api) {
                     "script-src 'self' 'unsafe-inline' https://*.youtube.com https://youtube.com https://*.ytimg.com https://www.googletagmanager.com https://www.google.com https://cdnjs.cloudflare.com",
                     "frame-src 'self' https://*.youtube.com https://youtube.com https://*.youtube-nocookie.com",
                     "frame-ancestors 'self'",
-                    "img-src 'self' data: blob: https://*.googleusercontent.com https://*.ytimg.com https://*.youtube.com https://*.ggpht.com https://www.google.com https://www.googletagmanager.com",
-                    "connect-src 'self' https://*.youtube.com https://youtubei.googleapis.com https://yt3.ggpht.com https://www.google-analytics.com https://www.googletagmanager.com",
+                    "img-src 'self' data: blob: https:",
+                    "connect-src 'self' https://*.youtube.com https://youtubei.googleapis.com https://yt3.ggpht.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com",
                     "media-src 'self' blob: https://*.youtube.com https://*.googlevideo.com",
                     "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com",
                     "font-src 'self' data:",
@@ -64,7 +65,7 @@ module.exports = function (api) {
     const resolvedTwitter = site.twitter_handle || TWITTER_HANDLE;
     const resolvedGaId = site.ga_measurement_id || GA_MEASUREMENT_ID;
     const resolvedLocale = site.og_locale || 'en_CA';
-    const baseUrl = getBaseUrl() || site.base_url;
+    const baseUrl = getBaseUrl(site.base_url);
     const pageUrl = pathname === '/' ? `${baseUrl}/` : `${baseUrl}${pathname}`;
     const ogImgSetting = site.og_image || '/og-image.png';
     const defaultOgImage = /^https?:\/\//i.test(ogImgSetting) ? ogImgSetting : `${baseUrl}${ogImgSetting.startsWith('/') ? '' : '/'}${ogImgSetting}`;
@@ -73,8 +74,8 @@ module.exports = function (api) {
         currentPath: pathname,
         baseUrl,
         siteName: resolvedSiteName,
-        navbarTitle: site.navbar_title || "Through Frank's Frame",
-        navbarSubtitle: site.navbar_subtitle || "Visual Stories",
+        navbarTitle: site.navbar_title || DEFAULT_SITE_SETTINGS.navbar_title,
+        navbarSubtitle: site.navbar_subtitle || DEFAULT_SITE_SETTINGS.navbar_subtitle,
         footerText: site.footer_text || "",
         siteDescription: resolvedSiteDesc,
         authorName: resolvedAuthorName,

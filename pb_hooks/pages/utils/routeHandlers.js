@@ -2,6 +2,7 @@ const {
     IMAGE_SIZES,
     POST_TYPE_CONFIG,
     STATIC_PAGES,
+    DEFAULT_SITE_SETTINGS,
 } = require("./constants.js");
 const {
     getLatestBlogUpdateDate,
@@ -21,12 +22,13 @@ const {
 function handleSinglePostRoute(isClimbing, params = {}, data = {}, req = null, api = {}, redirectFn = null) {
     if (!params.id && (params.title === "rss.xml" || params.title === "rss")) {
         if (typeof redirectFn === "function") {
-            redirectFn(`/rss.xml?topic=${isClimbing ? "climbing" : "blog"}`, 301);
+            redirectFn(`/rss.xml?topic=${isClimbing ? "climbing" : "blog"}`, { status: 301 });
             return {
                 isClimbing: !!isClimbing,
                 isListView: false,
                 isLegacyPost: true,
                 isCanonicalPost: false,
+                redirected: true,
                 singleBlogView: null,
             };
         }
@@ -38,12 +40,14 @@ function handleSinglePostRoute(isClimbing, params = {}, data = {}, req = null, a
 
     let viewForRedirect = null;
     let singleBlogView = null;
+    let redirected = false;
 
     if (isLegacyPost) {
         viewForRedirect = prepareBlogSingleViewData(null, !!isClimbing, params, data, req);
         if (viewForRedirect && viewForRedirect.rawBlog && typeof redirectFn === "function") {
             const rawBlog = viewForRedirect.rawBlog;
-            redirectFn(getPostUrl(rawBlog.id, rawBlog.getString("title"), isClimbing), 301);
+            redirectFn(getPostUrl(rawBlog.id, rawBlog.getString("title"), isClimbing), { status: 301 });
+            redirected = true;
         }
     } else if (isCanonicalPost) {
         singleBlogView = prepareBlogSingleViewData(null, !!isClimbing, params, data, req);
@@ -62,6 +66,7 @@ function handleSinglePostRoute(isClimbing, params = {}, data = {}, req = null, a
         isListView,
         isLegacyPost,
         isCanonicalPost,
+        redirected,
         singleBlogView,
     };
 }
@@ -154,8 +159,8 @@ function buildLayoutContext(data = {}) {
         lcpPreload: getLcpPreload(data?.initialRouteData),
         appConfig: {
             siteName: data.siteName,
-            navbarTitle: data.navbarTitle || "Through Frank's Frame",
-            navbarSubtitle: data.navbarSubtitle || "Visual Stories",
+            navbarTitle: data.navbarTitle || DEFAULT_SITE_SETTINGS.navbar_title,
+            navbarSubtitle: data.navbarSubtitle || DEFAULT_SITE_SETTINGS.navbar_subtitle,
             footerText: data.footerText || "",
             currentYear: new Date().getFullYear(),
             navigation: data.navigation || [],

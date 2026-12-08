@@ -34,7 +34,8 @@ routerAdd("GET", "/api/album-photo", (e) => {
     }
 
     const { getPostById } = require(`${__hooks}/pages/utils/pocket.js`);
-    const { fetchAlbumImages } = require(`${__hooks}/pages/utils/viewModels.js`);
+    const { getRecordString } = require(`${__hooks}/pages/utils/format.js`);
+    const { fetchAlbumImages } = require(`${__hooks}/pages/utils/albumScraper.js`);
     let post = null;
     try {
         post = getPostById(false, postId);
@@ -45,15 +46,20 @@ routerAdd("GET", "/api/album-photo", (e) => {
         return e.json(404, { error: "Album not found" });
     }
 
-    const immichUrl = typeof post.getString === "function" ? (post.getString("immichUrl") || "") : "";
-    const googlePhotosUrl = typeof post.getString === "function" ? (post.getString("googlePhotosUrl") || "") : "";
+    const immichUrl = getRecordString(post, "immichUrl");
+    const googlePhotosUrl = getRecordString(post, "googlePhotosUrl");
     const images = (googlePhotosUrl || immichUrl) ? fetchAlbumImages(googlePhotosUrl, immichUrl) : [];
     const targetUrl = images[idx]?.downloadUrl || images[idx]?.fullUrl;
     if (!targetUrl) {
         return e.json(404, { error: "Photo not found" });
     }
 
-    const res = $http.send({ url: targetUrl, method: "GET", timeout: 15 });
+    let res = null;
+    try {
+        res = $http.send({ url: targetUrl, method: "GET", timeout: 15 });
+    } catch (_) {
+        res = null;
+    }
     if (!res || res.statusCode < 200 || res.statusCode >= 400 || !res.body) {
         return e.json(502, { error: "Failed to fetch photo" });
     }

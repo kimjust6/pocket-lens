@@ -15,12 +15,11 @@ const {
     prepareBlogPostsViewData,
     prepareBlogSingleViewData,
     buildLayoutContext,
-    extractAlbumCoverFromHtml,
-    buildAlbumImageUrls,
     getLensAlbumsPayload,
     getNavbarLinks,
     getSiteSettings,
 } = require("../pb_hooks/pages/utils/albums.js");
+const { extractAlbumImagesFromHtml, buildAlbumImageUrls } = require("../pb_hooks/pages/utils/albumScraper.js");
 const { applySinglePostMetadata } = require("../pb_hooks/pages/utils/seo.js");
 const { resolveAlbumSort, getAdjacentPosts, getAdjacentLabels } = require("../pb_hooks/pages/utils/pocket.js");
 
@@ -238,13 +237,13 @@ describe("blog format & view-model helpers", () => {
 
     it("extracts album cover from Google Photos or og:image when coverImage is empty", () => {
         const gpHtml = '<meta property="og:image" content="https://lh3.googleusercontent.com/pw/AP1GczTest123=w600-h315-p-k">';
-        const extracted = extractAlbumCoverFromHtml(gpHtml);
-        assert.equal(extracted, "https://lh3.googleusercontent.com/pw/AP1GczTest123");
-        assert.deepEqual(buildAlbumImageUrls(extracted), {
+        const extractedImages = extractAlbumImagesFromHtml(gpHtml);
+        assert.deepEqual(extractedImages[0], {
             thumbUrl: "https://lh3.googleusercontent.com/pw/AP1GczTest123=w400-no",
             fullUrl: "https://lh3.googleusercontent.com/pw/AP1GczTest123=w1080-no",
             downloadUrl: "https://lh3.googleusercontent.com/pw/AP1GczTest123=s0",
         });
+        assert.deepEqual(buildAlbumImageUrls("https://lh3.googleusercontent.com/pw/AP1GczTest123"), extractedImages[0]);
 
         const rec = makeRecord("a1", {
             title: "Album Post",

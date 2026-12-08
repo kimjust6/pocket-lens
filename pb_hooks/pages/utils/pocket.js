@@ -4,19 +4,32 @@ const {
     POCKET_NAVBAR_LINKS,
     POCKET_SITE_SETTINGS,
     POCKET_COLLECTION_ADMIN_SETTINGS,
-    SITE_NAME,
-    SITE_DESCRIPTION,
-    DEFAULT_BASE_URL,
-    AUTHOR_NAME,
     AUTHOR_SHORT_NAME,
-    AUTHOR_URL,
-    TWITTER_HANDLE,
-    GA_MEASUREMENT_ID,
+    DEFAULT_SITE_SETTINGS,
     getPostTypeConfig,
 } = require('./constants')
 
-const ADMIN_SETTING_TTL_MS = 60 * 1000
-const adminSettingCache = new Map()
+/**
+ * Create a lightweight in-memory TTL cache keyed by string.
+ * @param {number} [ttlMs=60000]
+ */
+function createTtlCache(ttlMs = 60 * 1000) {
+    const store = new Map();
+    return {
+        get(key) {
+            const entry = store.get(key);
+            if (entry && Date.now() - entry.ts < ttlMs) {
+                return entry.value;
+            }
+            return undefined;
+        },
+        set(key, value) {
+            store.set(key, { value, ts: Date.now() });
+        },
+    };
+}
+
+const adminSettingCache = createTtlCache(60 * 1000);
 
 /**
  * Read a setting value from PocketBase `admin_settings` by key (with 60s in-memory TTL cache).
@@ -27,10 +40,9 @@ function getAdminSetting(key) {
     if (!key || typeof $app === 'undefined') {
         return null
     }
-    const now = Date.now()
     const cached = adminSettingCache.get(key)
-    if (cached && now - cached.ts < ADMIN_SETTING_TTL_MS) {
-        return cached.value
+    if (cached !== undefined) {
+        return cached
     }
 
     const record = new Record()
@@ -44,7 +56,7 @@ function getAdminSetting(key) {
         return null
     }
     const val = record.get('value') ?? null
-    adminSettingCache.set(key, { value: val, ts: now })
+    adminSettingCache.set(key, val)
     return val
 }
 
@@ -318,80 +330,8 @@ function isClimbingRecord(record) {
  * @param {string} query
  * @returns {object} Object with items array and pagination metadata
  */
-function calcHomepageTotalPages(totalItems, perPage) {
-    return totalItems <= 7 ? 1 : 1 + Math.ceil((totalItems - 7) / perPage)
-}
-
 function getCombinedHomepagePosts(page = 1, perPage = 6, query = '') {
-    const safePage = Math.max(1, parseInt(page, 10) || 1)
-    const safePerPage = Math.max(1, parseInt(perPage, 10) || 6)
-    const offset = safePage === 1 ? 0 : 7 + (safePage - 2) * safePerPage
-    const limit = safePage === 1 ? 7 : safePerPage
-
-    if (!String(query || '').trim()) {
-        try {
-            const unionSql = `
-                SELECT id, 'albums' AS col, COALESCE(NULLIF(manualPublishDate, ''), created) AS sortDate
-                FROM albums WHERE isDisplayed = 1
-                UNION ALL
-                SELECT id, 'climbing_posts' AS col, COALESCE(NULLIF(date, ''), created) AS sortDate
-                FROM climbing_posts WHERE isDeleted = 0
-            `
-            const countRows = arrayOf(new DynamicModel({ total: 0 }))
-            $app.db().newQuery(`SELECT COUNT(*) AS total FROM (${unionSql})`).all(countRows)
-            const totalItems = countRows[0]?.total || 0
-
-            const pageRows = arrayOf(new DynamicModel({ id: '', col: '', sortDate: '' }))
-            $app.db()
-                .newQuery(`${unionSql} ORDER BY sortDate DESC LIMIT {:limit} OFFSET {:offset}`)
-                .bind({ limit, offset })
-                .all(pageRows)
-
-            const blogIds = pageRows.filter((r) => r.col === 'albums').map((r) => r.id)
-            const climbIds = pageRows.filter((r) => r.col === 'climbing_posts').map((r) => r.id)
-
-            const recordMap = new Map()
-            if (blogIds.length > 0) {
-                ($app.findRecordsByIds(POCKET_BLOGPOSTS, blogIds) || []).forEach((r) => recordMap.set(`albums:${r.id}`, r))
-            }
-            if (climbIds.length > 0) {
-                ($app.findRecordsByIds(POCKET_CLIMBING_POSTS, climbIds) || []).forEach((r) => recordMap.set(`climbing_posts:${r.id}`, r))
-            }
-
-            const items = pageRows.map((r) => recordMap.get(`${r.col}:${r.id}`)).filter(Boolean)
-            const totalPages = calcHomepageTotalPages(totalItems, safePerPage)
-            return { items, totalItems, totalPages, page: safePage }
-        } catch (_) {
-            return getBlogPosts(safePage, safePerPage, query)
-        }
-    }
-
-    const neededOffset = safePage === 1 ? 7 : 7 + (safePage - 1) * safePerPage
-    const fetchLimit = Math.max(60, neededOffset + safePerPage * 2)
-
-    const devPostsResult = getBlogPosts(1, fetchLimit, query)
-    const climbingPostsResult = getClimbingLogs(1, fetchLimit, query)
-
-    const allItems = [...(devPostsResult?.items || []), ...(climbingPostsResult?.items || [])]
-
-    allItems.sort((a, b) => {
-        const aIsClimb = isClimbingRecord(a)
-        const bIsClimb = isClimbingRecord(b)
-        const aDate = new Date(aIsClimb ? (a.getString('date') || a.getString('created')) : (a.getString('manualPublishDate') || a.getString('created')))
-        const bDate = new Date(bIsClimb ? (b.getString('date') || b.getString('created')) : (b.getString('manualPublishDate') || b.getString('created')))
-        return bDate - aDate
-    })
-
-    const totalItems = (devPostsResult?.totalItems || 0) + (climbingPostsResult?.totalItems || 0)
-    const items = allItems.slice(offset, offset + limit)
-    const totalPages = calcHomepageTotalPages(totalItems, safePerPage)
-
-    return {
-        items,
-        totalItems,
-        totalPages,
-        page: safePage,
-    }
+    return getBlogPosts(page, perPage, query)
 }
 
 /**
@@ -518,8 +458,7 @@ function getLensAlbumPosts(limit = 50, options = {}) {
     }
 }
 
-const NAVBAR_LINKS_TTL_MS = 60 * 1000;
-let navbarLinksCache = { items: null, ts: 0 };
+const navbarLinksCache = createTtlCache(60 * 1000);
 
 /**
  * Validate that a navbar link URL is a safe relative path or http(s) URL.
@@ -541,9 +480,9 @@ function getNavbarLinks(options = {}) {
     const findRecords = options.findRecords;
     if (!findRecords && typeof $app === 'undefined') return [];
 
-    const now = Date.now();
-    if (!options.bypassCache && !findRecords && navbarLinksCache.items && now - navbarLinksCache.ts < NAVBAR_LINKS_TTL_MS) {
-        return navbarLinksCache.items;
+    if (!options.bypassCache && !findRecords) {
+        const cached = navbarLinksCache.get('links');
+        if (cached !== undefined) return cached;
     }
 
     try {
@@ -563,7 +502,7 @@ function getNavbarLinks(options = {}) {
             }))
             .filter((item) => item.name && isSafeNavUrl(item.url));
         if (!findRecords) {
-            navbarLinksCache = { items, ts: now };
+            navbarLinksCache.set('links', items);
         }
         return items;
     } catch (err) {
@@ -574,25 +513,7 @@ function getNavbarLinks(options = {}) {
     }
 }
 
-const SITE_SETTINGS_TTL_MS = 60 * 1000;
-let siteSettingsCache = { data: null, ts: 0 };
-
-const DEFAULT_SITE_SETTINGS = {
-    site_title: SITE_NAME,
-    navbar_title: "Through Frank's Frame",
-    navbar_subtitle: "Visual Stories",
-    site_description: SITE_DESCRIPTION,
-    author_name: AUTHOR_NAME,
-    author_short_name: AUTHOR_SHORT_NAME,
-    author_url: AUTHOR_URL,
-    twitter_handle: TWITTER_HANDLE,
-    base_url: DEFAULT_BASE_URL,
-    og_image: "/og-image.png",
-    og_locale: "en_CA",
-    ga_measurement_id: GA_MEASUREMENT_ID,
-    album_sort: "newest",
-    footer_text: "",
-};
+const siteSettingsCache = createTtlCache(60 * 1000);
 
 /**
  * Fetch site, title, subtitle, and SEO metadata settings from `site_settings` (with 60s TTL cache).
@@ -613,9 +534,9 @@ function getSiteSettings(options = {}) {
         return applyDynamicDefaults(Object.assign({}, DEFAULT_SITE_SETTINGS));
     }
 
-    const now = Date.now();
-    if (!options.bypassCache && !findRecords && siteSettingsCache.data && now - siteSettingsCache.ts < SITE_SETTINGS_TTL_MS) {
-        return siteSettingsCache.data;
+    if (!options.bypassCache && !findRecords) {
+        const cached = siteSettingsCache.get('settings');
+        if (cached !== undefined) return cached;
     }
 
     const merged = Object.assign({}, DEFAULT_SITE_SETTINGS);
@@ -637,7 +558,7 @@ function getSiteSettings(options = {}) {
             }
         });
         if (!findRecords) {
-            siteSettingsCache = { data: merged, ts: now };
+            siteSettingsCache.set('settings', applyDynamicDefaults(merged));
         }
     } catch (err) {
         try {
@@ -648,6 +569,7 @@ function getSiteSettings(options = {}) {
 }
 
 module.exports = {
+    createTtlCache,
     getPostById,
     getPostsByTitlePrefix,
     getAllPosts,

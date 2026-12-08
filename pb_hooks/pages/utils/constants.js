@@ -28,6 +28,23 @@ const SITE_SOCIALS = [
     { name: "Bluesky", url: "https://bsky.app/profile/milklattetea.bsky.social" },
 ];
 
+const DEFAULT_SITE_SETTINGS = {
+    site_title: SITE_NAME,
+    navbar_title: "Through Frank's Frame",
+    navbar_subtitle: "Visual Stories",
+    site_description: SITE_DESCRIPTION,
+    author_name: AUTHOR_NAME,
+    author_short_name: AUTHOR_SHORT_NAME,
+    author_url: AUTHOR_URL,
+    twitter_handle: TWITTER_HANDLE,
+    base_url: DEFAULT_BASE_URL,
+    og_image: "/og-image.png",
+    og_locale: "en_CA",
+    ga_measurement_id: GA_MEASUREMENT_ID,
+    album_sort: "newest",
+    footer_text: "",
+};
+
 
 const DISCORD_MESSAGE_MAX_LENGTH = 1900;
 
@@ -173,6 +190,7 @@ module.exports = {
     TWITTER_HANDLE,
     SITE_NAVIGATION,
     SITE_SOCIALS,
+    DEFAULT_SITE_SETTINGS,
     POST_TYPE_CONFIG,
     IMAGE_SIZES,
     STATIC_PAGES,

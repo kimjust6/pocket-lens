@@ -5,20 +5,9 @@
 
     const { ref, computed, watch, nextTick, onMounted, onBeforeUnmount, inject, h, render } = Vue;
     const { useRoute, useRouter } = VueRouter;
-    const DEFAULT_SITE_NAME = "frame | frank's portfolio";
-    const IMAGE_SIZES = (typeof window !== 'undefined' && window.BlogApi && window.BlogApi.IMAGE_SIZES) || {
-        hero: '(max-width: 1024px) 100vw, 50vw',
-        grid: '(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 350px',
-        detail: '(max-width: 1024px) 100vw, 896px',
-    };
+    const DEFAULT_SITE_NAME = globalThis.__SITE_NAME__ || "frame | frank's portfolio";
+    const IMAGE_SIZES = globalThis.__IMAGE_SIZES__ || (typeof window !== 'undefined' && window.BlogApi && window.BlogApi.IMAGE_SIZES) || {};
 
-    function trackPostClick(post) {
-        if (!post || typeof window.gtag !== 'function') return;
-        window.gtag('event', 'click', {
-            event_category: post.itemIsClimbing ? 'climbing_log' : 'blog_post',
-            event_label: post.title || '',
-        });
-    }
 
     const ICON_DEFS = globalThis.__ICON_DEFS__ || (typeof window !== 'undefined' && window.BlogApi && window.BlogApi.readJsonScript('app-config-data', {}).icons) || {};
 
@@ -60,7 +49,6 @@
         components: { AppIcon },
         props: {
             badges: { type: Array, default: () => [] },
-            itemIsClimbing: { type: Boolean, default: false },
             sizeClass: { type: String, default: '' },
             wrapClass: { type: String, default: 'flex flex-wrap gap-2' },
             stopPropagation: { type: Boolean, default: false },
@@ -105,242 +93,6 @@
                     </router-link>
                 </template>
             </div>
-        `,
-    };
-
-    const PostGridCard = {
-        name: 'PostGridCard',
-        components: { AppIcon, PostBadgeList },
-        props: {
-            blog: { type: Object, required: true },
-            isLcp: { type: Boolean, default: false },
-        },
-        setup() {
-            const router = useRouter();
-            function navigateToQuery(_itemIsClimbing, query) {
-                router.push({ path: '/', query: { query } });
-            }
-            return { trackPostClick, navigateToQuery, gridSizes: IMAGE_SIZES.grid };
-        },
-        template: `
-            <router-link :to="blog.link" class="no-underline group" @click="trackPostClick(blog)">
-                <div class="card glass-card shadow-xl blog-card-transition overflow-hidden rounded-xl"
-                    :style="'--blog-card-id: blog-card-' + blog.id">
-                    <figure v-if="blog.gridImageUrl" class="h-auto md:h-48 overflow-hidden m-0 rounded-t-lg relative">
-                        <img :src="blog.gridImageUrl"
-                            :srcset="blog.imageSrcset || null"
-                            :sizes="blog.imageSrcset ? gridSizes : null"
-                            :alt="blog.title"
-                            class="w-full h-auto md:h-48 object-cover blog-image-transition rounded-t-lg"
-                            :style="'--blog-image-id: blog-image-' + blog.id"
-                            width="350" height="192" decoding="async"
-                            :fetchpriority="isLcp ? 'high' : null"
-                            :loading="isLcp ? null : 'lazy'" />
-                        <div v-if="blog.location"
-                            role="button"
-                            tabindex="0"
-                            @click.prevent.stop="navigateToQuery(blog.itemIsClimbing, blog.location)"
-                            @keydown.enter.prevent.stop="navigateToQuery(blog.itemIsClimbing, blog.location)"
-                            @keydown.space.prevent.stop="navigateToQuery(blog.itemIsClimbing, blog.location)"
-                            class="location-pill">
-                            <app-icon name="location" />
-                            {{ blog.location }}
-                        </div>
-                    </figure>
-                    <div class="card-body blog-body-transition p-6">
-                        <h2 class="card-title text-xl font-bold text-secondary my-0 blog-title-transition"
-                            :style="'--blog-title-id: blog-title-' + blog.id">
-                            {{ blog.title }}
-                        </h2>
-                        <post-badge-list
-                            :badges="blog.badges || []"
-                            :item-is-climbing="!!blog.itemIsClimbing"
-                            size-class="badge-sm h-auto"
-                            :stop-propagation="true"
-                        />
-                        <p class="text-sm text-base-content line-clamp-3">{{ blog.previewText }}</p>
-                        <div class="text-xs text-base-content/60 mt-2 flex items-center gap-1.5">
-                            <span>{{ blog.formattedDate }}</span>
-                        </div>
-                    </div>
-                </div>
-            </router-link>
-        `,
-    };
-
-    const DEFAULT_HERO_CARDS = [
-        {
-            href: '/blog/posts',
-            cardClass: 'mockup-code text-primary',
-            prefixText: '$',
-            iconName: null,
-            description: 'read about the lessons I have learned (from the mistakes I have made).',
-        },
-        {
-            href: '/climbing',
-            cardClass: 'card text-secondary',
-            prefixText: null,
-            iconName: 'mountain',
-            description: 'read about my climbing progression, projects, and (hopefully) sends',
-        },
-    ];
-
-    const HeroSection = {
-        name: 'HeroSection',
-        components: { AppIcon },
-        props: {
-            siteName: { type: String, default: DEFAULT_SITE_NAME },
-            socials: { type: Array, default: () => [] },
-        },
-        setup() {
-            const appConfig = inject('appConfig', {});
-            const heroCards = computed(() =>
-                Array.isArray(appConfig.heroCards) && appConfig.heroCards.length > 0
-                    ? appConfig.heroCards
-                    : DEFAULT_HERO_CARDS
-            );
-            return { heroCards };
-        },
-        template: `
-            <div class="hero bg-base-100 not-prose bg-cover bg-center -mt-16">
-                <div class="hero-content pt-24 lg:pt-36 text-center text-base-content">
-                    <div class="max-w-4xl bg-base-100/60 backdrop-blur-lg md:p-8 rounded-xl">
-                        <router-link to="/" class="no-underline" aria-label="Go to Homepage">
-                            <h1 class="text-5xl font-bold text-accent">
-                                {{ siteName }}
-                            </h1>
-                        </router-link>
-                        <nav class="py-6 lg:py-12" aria-label="Social links">
-                            <ul class="flex flex-row flex-wrap justify-center gap-4">
-                                <li v-for="social in socials" :key="social.name">
-                                    <div class="tooltip tooltip-bottom" :data-tip="social.name">
-                                        <a :href="social.url" target="_blank" rel="noopener noreferrer"
-                                            class="w-12 h-12 flex items-center justify-center rounded-full border border-base-content/30 hover:border-secondary hover:text-secondary transition-all duration-200 group"
-                                            :aria-label="social.name">
-                                            <app-icon :name="social.name.toLowerCase()" />
-                                            <span class="sr-only">
-                                                {{ social.name }} (opens in a new tab)
-                                            </span>
-                                        </a>
-                                    </div>
-                                </li>
-                            </ul>
-                        </nav>
-                        <div class="flex flex-col lg:flex-row items-stretch justify-center w-full gap-2 lg:gap-0">
-                            <template v-for="(card, idx) in heroCards" :key="card.href">
-                                <div v-if="idx > 0" class="divider lg:divider-horizontal my-0 lg:mx-4"></div>
-                                <router-link :to="card.href" class="no-underline flex-1 flex flex-col w-full max-w-xl mx-auto group">
-                                    <div :class="card.cardClass"
-                                        class="text-left glass-card px-4 sm:px-12 py-8 flex-1 flex flex-col justify-center blog-card-transition">
-                                        <div class="flex py-4 text-base transition-all text-base-content font-mono items-start">
-                                            <span v-if="card.prefixText" class="mr-4 select-none text-accent font-bold">{{ card.prefixText }}</span>
-                                            <span v-else-if="card.iconName" class="mr-4 select-none text-accent shrink-0 inline-flex items-center justify-center h-6">
-                                                <app-icon :name="card.iconName" icon-class="w-4 h-4 translate-y-1" />
-                                            </span>
-                                            <span class="text-wrap break-words">{{ card.description }}</span>
-                                        </div>
-                                    </div>
-                                </router-link>
-                            </template>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        `,
-    };
-
-    const SearchBar = {
-        name: 'SearchBar',
-        components: { AppIcon },
-        props: {
-            modelValue: { type: String, default: '' },
-            action: { type: String, required: true },
-            placeholder: { type: String, default: 'Search...' },
-            label: { type: String, default: 'Search' },
-            loading: { type: Boolean, default: false },
-        },
-        emits: ['update:modelValue', 'submit', 'clear'],
-        setup(props, { emit, expose }) {
-            const inputRef = ref(null);
-            function focusInput(opts) {
-                if (!inputRef.value) return;
-                try {
-                    inputRef.value.focus(opts);
-                } catch (_) {
-                    inputRef.value.focus();
-                }
-            }
-            expose({ focusInput });
-
-            return {
-                inputRef,
-                onInput(e) {
-                    emit('update:modelValue', e.target.value);
-                },
-                onSubmit() {
-                    emit('submit');
-                },
-                onClear() {
-                    emit('clear');
-                },
-            };
-        },
-        template: `
-            <form role="search" :action="action" method="get" @submit.prevent="onSubmit"
-                class="my-6 flex justify-center w-full">
-                <div class="relative w-full max-w-xl">
-                    <label for="site-search-input" class="sr-only">{{ label }}</label>
-                    <input type="text" inputmode="search" role="searchbox" name="query" id="site-search-input"
-                        autocomplete="off" :value="modelValue" @input="onInput" ref="inputRef"
-                        class="input input-bordered w-full rounded-full bg-base-100 border border-base-content/30 pl-5 pr-24 text-base focus:outline-none focus:ring-2 focus:ring-primary shadow-sm [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden [&::-webkit-search-results-button]:hidden [&::-webkit-search-results-decoration]:hidden"
-                        :placeholder="placeholder"
-                        :aria-label="label" />
-                    <div class="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1" style="right: 0.75rem;">
-                        <span v-if="loading && modelValue" class="loading loading-spinner loading-xs text-primary mr-1" aria-hidden="true"></span>
-                        <button v-show="modelValue" @click="onClear"
-                            class="btn btn-ghost btn-xs btn-circle opacity-70 hover:opacity-100 text-base-content"
-                            type="button" aria-label="Clear search">
-                            <app-icon name="close" />
-                        </button>
-                        <button type="submit"
-                            class="btn btn-primary btn-sm btn-circle shrink-0" aria-label="Submit search">
-                            <app-icon name="search" />
-                        </button>
-                    </div>
-                </div>
-            </form>
-        `,
-    };
-
-    const PaginationNav = {
-        name: 'PaginationNav',
-        props: {
-            currentPage: { type: Number, required: true },
-            totalPages: { type: Number, required: true },
-            pageLocation: { type: Function, required: true },
-        },
-        template: `
-            <nav aria-label="Pagination" class="flex justify-center my-12">
-                <div class="join">
-                    <button v-if="currentPage <= 1" class="join-item btn btn-sm btn-disabled"
-                        aria-label="Previous page" disabled aria-disabled="true">«</button>
-                    <router-link v-else :to="pageLocation(currentPage - 1)" class="join-item btn btn-sm"
-                        aria-label="Previous page">«</router-link>
-
-                    <router-link v-for="i in totalPages" :key="i" :to="pageLocation(i)"
-                        class="join-item btn btn-sm"
-                        :class="{ 'btn-active btn-accent text-accent-content font-bold shadow-md dark:shadow-accent/30': currentPage === i }"
-                        :aria-current="currentPage === i ? 'page' : null"
-                        :aria-label="'Page ' + i">
-                        {{ i }}
-                    </router-link>
-
-                    <button v-if="currentPage >= totalPages" class="join-item btn btn-sm btn-disabled"
-                        aria-label="Next page" disabled aria-disabled="true">»</button>
-                    <router-link v-else :to="pageLocation(currentPage + 1)" class="join-item btn btn-sm"
-                        aria-label="Next page">»</router-link>
-                </div>
-            </nav>
         `,
     };
 
@@ -655,61 +407,6 @@
         }
     }
 
-    if (typeof document !== 'undefined') {
-        document.addEventListener('DOMContentLoaded', () => enhanceCodeBlocks());
-    }
-
-    const HeroPostCard = {
-        name: 'HeroPostCard',
-        components: { AppIcon, PostBadgeList },
-        props: {
-            post: { type: Object, required: true },
-        },
-        setup() {
-            return { trackPostClick, heroSizes: IMAGE_SIZES.hero };
-        },
-        template: `
-            <div class="mb-24">
-                <router-link :to="post.link" class="no-underline group" @click="trackPostClick(post)">
-                    <div class="card w-full lg:card-side glass-card shadow-2xl lg:shadow-xl blog-card-transition overflow-hidden rounded-xl relative"
-                        :style="'--blog-card-id: blog-card-' + post.id">
-                        <span
-                            class="absolute py-1 px-2 sm:py-2 sm:px-4 bg-accent/90 backdrop-blur-md border border-accent-content/20 shadow-lg text-accent-content text-xs md:text-sm lg:text-base font-semibold uppercase tracking-wide z-10 rounded-full"
-                            style="position-anchor: --blog-image; bottom:calc(anchor(bottom) + 0.75rem); left:calc(anchor(left) + 0.75rem); view-transition-name: latest-post-badge">Latest Post</span>
-                        <figure v-if="post.heroImageUrl" class="lg:w-1/2 h-auto m-0 rounded-t-lg lg:rounded-t-none lg:rounded-l-lg">
-                            <img :src="post.heroImageUrl"
-                                :srcset="post.imageSrcset || null"
-                                :sizes="post.imageSrcset ? heroSizes : null"
-                                :alt="post.title"
-                                class="w-full h-full object-cover blog-image-transition rounded-t-lg lg:rounded-t-none lg:rounded-l-lg"
-                                :style="'--blog-image-id: blog-image-' + post.id + '; anchor-name: --blog-image'"
-                                width="610" height="407" fetchpriority="high" decoding="async" />
-                        </figure>
-                        <div class="card-body lg:w-1/2 justify-center blog-body-transition p-8 md:p-12">
-                            <h2 class="card-title text-3xl md:text-4xl font-bold text-secondary mt-0 blog-title-transition"
-                                :style="'--blog-title-id: blog-title-' + post.id">
-                                {{ post.title }}
-                            </h2>
-                            <post-badge-list
-                                :badges="post.badges || []"
-                                :item-is-climbing="!!post.itemIsClimbing"
-                                size-class="lg:badge-lg"
-                                wrap-class="flex flex-wrap pb-4 gap-2"
-                                :stop-propagation="true"
-                            />
-                            <p class="text-lg text-base-content mt-4 line-clamp-4">
-                                {{ post.previewText }}
-                            </p>
-                            <div class="text-sm text-base-content/60 flex items-center gap-2 mt-2">
-                                <span>{{ post.formattedDate }}</span>
-                            </div>
-                        </div>
-                    </div>
-                </router-link>
-            </div>
-        `,
-    };
-
     const AdjacentPostsNav = {
         name: 'AdjacentPostsNav',
         components: { AppIcon },
@@ -718,16 +415,12 @@
             nextPost: { type: Object, default: null },
             prevLabel: { type: String, default: '' },
             nextLabel: { type: String, default: '' },
-            isClimbing: { type: Boolean, default: false },
         },
         setup(props) {
-            const cards = computed(() => {
-                const noun = props.isClimbing ? 'Log' : 'Post';
-                return [
-                    { key: 'next', item: props.nextPost, label: props.nextLabel || `Newer ${noun}`, isRight: false },
-                    { key: 'prev', item: props.prevPost, label: props.prevLabel || `Older ${noun}`, isRight: true },
-                ];
-            });
+            const cards = computed(() => [
+                { key: 'next', item: props.nextPost, label: props.nextLabel || 'Newer Album', isRight: false },
+                { key: 'prev', item: props.prevPost, label: props.prevLabel || 'Older Album', isRight: true },
+            ]);
             return { cards };
         },
         template: `
@@ -832,7 +525,10 @@
             const initialQuery = typeof route?.query?.query === 'string' ? route.query.query : '';
             const searchQuery = ref(initialQuery);
             const debouncedQuery = ref(initialQuery);
-            let searchDebounceTimer = null;
+            const { schedule: scheduleSearch, cancel: cancelSearch } = window.BlogComposables.useDebouncedSearch(
+                (val) => applyDebouncedQuery(val),
+                1000
+            );
 
             const items = computed(() => {
                 const q = debouncedQuery.value.trim().toLowerCase();
@@ -878,15 +574,11 @@
                 router.replace({ path: route.path, query: nextQuery });
             }
 
-            function applyDebouncedQuery(val) {
-                if (searchDebounceTimer) {
-                    clearTimeout(searchDebounceTimer);
-                    searchDebounceTimer = null;
-                }
-                const prevSelectedId =
-                    activeItem.value?.id ||
-                    (typeof route?.query?.album === 'string' ? route.query.album : '') ||
-                    '';
+            function applyDebouncedQuery(val, { syncUrl = true } = {}) {
+                cancelSearch();
+                const prevSelectedId = syncUrl
+                    ? (activeItem.value?.id || (typeof route?.query?.album === 'string' ? route.query.album : '') || '')
+                    : (typeof route?.query?.album === 'string' ? route.query.album : '');
                 const updateState = () => {
                     debouncedQuery.value = val;
                     const list = items.value;
@@ -894,7 +586,9 @@
                     const nextIdx = matchIdx >= 0 ? matchIdx : 0;
                     currentIndex.value = nextIdx;
                     preloadAdjacent(nextIdx);
-                    syncUrlQuery(val, list[nextIdx]?.id || '');
+                    if (syncUrl) {
+                        syncUrlQuery(val, list[nextIdx]?.id || '');
+                    }
                 };
 
                 if (debouncedQuery.value !== val && typeof window !== 'undefined' && window.BlogApi?.runLocalViewTransition) {
@@ -911,11 +605,11 @@
                 () => route?.query?.query,
                 (nextQuery) => {
                     const normalized = typeof nextQuery === 'string' ? nextQuery : '';
+                    if (normalized !== debouncedQuery.value) {
+                        applyDebouncedQuery(normalized, { syncUrl: false });
+                    }
                     if (normalized !== searchQuery.value) {
                         searchQuery.value = normalized;
-                    }
-                    if (normalized !== debouncedQuery.value) {
-                        applyDebouncedQuery(normalized);
                     }
                 }
             );
@@ -923,7 +617,13 @@
             watch(
                 () => route?.query?.album,
                 (nextAlbum) => {
-                    if (typeof nextAlbum !== 'string' || !nextAlbum) return;
+                    if (typeof nextAlbum !== 'string' || !nextAlbum) {
+                        if (currentIndex.value !== 0) {
+                            currentIndex.value = 0;
+                            preloadAdjacent(0);
+                        }
+                        return;
+                    }
                     const idx = items.value.findIndex((item) => item.id === nextAlbum);
                     if (idx >= 0 && idx !== currentIndex.value) {
                         currentIndex.value = idx;
@@ -933,17 +633,13 @@
             );
 
             watch(searchQuery, (val) => {
-                if (searchDebounceTimer) {
-                    clearTimeout(searchDebounceTimer);
-                    searchDebounceTimer = null;
-                }
+                cancelSearch();
+                if (val === debouncedQuery.value) return;
                 if (!(val || '').trim()) {
                     applyDebouncedQuery('');
                     return;
                 }
-                searchDebounceTimer = setTimeout(() => {
-                    applyDebouncedQuery(val);
-                }, 1000);
+                scheduleSearch(val);
             });
 
             const activeItem = computed(() => items.value[currentIndex.value] || null);
@@ -1031,12 +727,10 @@
             });
 
             onBeforeUnmount(() => {
-                if (searchDebounceTimer) {
-                    clearTimeout(searchDebounceTimer);
-                    searchDebounceTimer = null;
-                }
                 window.removeEventListener('keydown', onKeyDown);
             });
+
+            const copyrightText = computed(() => `© ${currentYear.value} ${siteName.value}.`);
 
             return {
                 allItems,
@@ -1048,6 +742,7 @@
                 socials,
                 siteName,
                 currentYear,
+                copyrightText,
                 selectSlide,
                 nextSlide,
                 prevSlide,
@@ -1121,9 +816,7 @@
                         title="Toggle sidebar (Esc)"
                         class="btn btn-circle btn-sm absolute top-4 right-4 z-10 border-white/20 bg-black/50 text-white backdrop-blur-md hover:bg-black/75"
                     >
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 transition-transform duration-200" :class="{ 'rotate-180': !sidebarOpen }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                        </svg>
+                        <app-icon name="chevron-right" :icon-class="'h-4 w-4 transition-transform duration-200' + (!sidebarOpen ? ' rotate-180' : '')" />
                     </button>
 
                     <button
@@ -1134,9 +827,7 @@
                         title="Previous (Left Arrow)"
                         class="btn btn-circle btn-md glass-nav-btn absolute left-3 top-1/2 z-10 -translate-y-1/2"
                     >
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-                        </svg>
+                        <app-icon name="chevron-left" icon-class="h-5 w-5" />
                     </button>
 
                     <button
@@ -1147,9 +838,7 @@
                         title="Next (Right Arrow / Space)"
                         class="btn btn-circle btn-md glass-nav-btn absolute right-3 top-1/2 z-10 -translate-y-1/2"
                     >
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                        </svg>
+                        <app-icon name="chevron-right" icon-class="h-5 w-5" />
                     </button>
 
                     <div v-if="activeItem" class="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-4 pt-12 pb-4 sm:px-8 sm:pt-20 sm:pb-8 text-white">
@@ -1239,11 +928,11 @@
                     </div>
 
                     <footer class="px-6 py-4 text-right text-xs text-base-content/50 border-t border-base-content/10">
-                        <span>&copy; {{ currentYear }} {{ siteName }}.</span>
+                        <span>{{ copyrightText }}</span>
                     </footer>
                 </aside>
                 <footer v-if="!sidebarOpen" class="lg:hidden px-6 py-4 text-right text-xs text-base-content/50 border-t border-base-content/10 bg-base-200">
-                    <span>&copy; {{ currentYear }} {{ siteName }}.</span>
+                    <span>{{ copyrightText }}</span>
                 </footer>
             </section>
         `,
@@ -1251,17 +940,11 @@
 
     window.BlogComponents = {
         DEFAULT_SITE_NAME,
-        trackPostClick,
         enhanceCodeBlocks,
         AppIcon,
         PostBadgeList,
-        PostGridCard,
-        HeroPostCard,
         AdjacentPostsNav,
         ProseContent,
-        HeroSection,
-        SearchBar,
-        PaginationNav,
         SiteNavbar,
         SiteSidebar,
         SiteFooter,

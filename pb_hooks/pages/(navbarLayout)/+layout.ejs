@@ -182,7 +182,7 @@
                 <%- include('sidebar.ejs') %>
             </div>
 
-            <% const hideFooter = data.currentPath === '/' || data.currentPath.startsWith('/albums') || data.currentPath.startsWith('/blog'); %>
+            <% const hideFooter = data.currentPath === '/' || data.currentPath.startsWith('/albums'); %>
             <% if (!hideFooter) { %>
             <%- include('footer.ejs') %>
             <% } %>

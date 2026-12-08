@@ -5,7 +5,7 @@ import { compile } from '@vue/compiler-dom';
 import { transformSync } from 'esbuild';
 
 const require = createRequire(import.meta.url);
-const { IMAGE_SIZES } = require('../pb_hooks/pages/utils/constants.js');
+const { IMAGE_SIZES, SITE_NAME } = require('../pb_hooks/pages/utils/constants.js');
 
 const rootDir = process.cwd();
 const jsDir = path.join(rootDir, 'pb_public', 'js');
@@ -34,8 +34,9 @@ function precompileTemplates(source, filename) {
 }
 
 const iconsJson = fs.readFileSync(path.join(rootDir, 'pb_public', 'icons', 'icons.json'), 'utf8');
-const globalsBanner = `globalThis.__ICON_DEFS__ = ${iconsJson};\nglobalThis.__IMAGE_SIZES__ = ${JSON.stringify(IMAGE_SIZES)};`;
+const globalsBanner = `globalThis.__ICON_DEFS__ = ${iconsJson};\nglobalThis.__IMAGE_SIZES__ = ${JSON.stringify(IMAGE_SIZES)};\nglobalThis.__SITE_NAME__ = ${JSON.stringify(SITE_NAME)};`;
 const apiSrc = fs.readFileSync(path.join(jsDir, 'api.js'), 'utf8');
+const zipSrc = fs.readFileSync(path.join(jsDir, 'zip.js'), 'utf8');
 const composablesSrc = fs.readFileSync(path.join(jsDir, 'composables.js'), 'utf8');
 const componentsSrc = precompileTemplates(
     fs.readFileSync(path.join(jsDir, 'components.js'), 'utf8'),
@@ -46,7 +47,7 @@ const appSrc = precompileTemplates(
     'app.js'
 );
 
-const combined = [globalsBanner, apiSrc, composablesSrc, componentsSrc.output, appSrc.output].join('\n');
+const combined = [globalsBanner, apiSrc, zipSrc, composablesSrc, componentsSrc.output, appSrc.output].join('\n');
 const minified = transformSync(combined, {
     loader: 'js',
     minify: true,

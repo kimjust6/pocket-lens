@@ -1,11 +1,15 @@
 (function (global) {
     'use strict';
 
-    const IMAGE_SIZES = globalThis.__IMAGE_SIZES__ || {
-        hero: '(max-width: 1024px) 100vw, 50vw',
-        grid: '(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 350px',
-        detail: '(max-width: 1024px) 100vw, 896px',
-    };
+    const IMAGE_SIZES = globalThis.__IMAGE_SIZES__ || {};
+
+    function prefersReducedMotion() {
+        return (
+            typeof window !== 'undefined' &&
+            typeof window.matchMedia === 'function' &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        );
+    }
 
     function readJsonScript(id, fallback) {
         if (typeof document === 'undefined') return fallback;
@@ -17,10 +21,6 @@
             console.error(`Failed to parse #${id}:`, err);
             return fallback;
         }
-    }
-
-    function isDesktop() {
-        return typeof window !== 'undefined' && window.innerWidth >= 1024;
     }
 
     function safeDecodePath(val) {
@@ -183,42 +183,13 @@
         async function prefetchTargetRoute(to, from, signal) {
             resolvedRoutePayload = null;
 
-            if (to.name === 'blog-list' || to.name === 'climbing-list') {
-                const section = to.name === 'climbing-list' ? 'climbing' : 'blog';
-                const entry = await fetchPostsPayload(section, to.query, signal);
-                if (signal && signal.aborted) return null;
-
-                resolvedRoutePayload = {
-                    fullPath: to.fullPath,
-                    type: 'posts-list',
-                    entry,
-                };
-
-                const fromId = from && from.params && from.params.id ? String(from.params.id) : null;
-                const d = entry.data || {};
-                const candidates = [d.heroPost, ...(d.gridPosts || []), ...(entry.extraPosts || [])].filter(Boolean);
-                const matchingCard = fromId ? candidates.find((c) => c && String(c.id) === fromId) : null;
-                const targetCard = matchingCard || d.heroPost || d.gridPosts?.[0];
-                const isHeroCard = targetCard && targetCard === d.heroPost;
-                const imgUrl = targetCard ? (isHeroCard ? targetCard.heroImageUrl : targetCard.gridImageUrl) : null;
-                const imgSrcset = targetCard?.imageSrcset || null;
-                const imgSizes = imgSrcset ? (isHeroCard ? IMAGE_SIZES.hero : IMAGE_SIZES.grid) : null;
-                if (imgUrl) {
-                    await preloadImage(imgUrl, 160, imgSrcset, imgSizes);
-                }
-                return null;
-            }
-
             if (
                 to.name === 'album-detail' ||
                 to.name === 'album-legacy' ||
                 to.name === 'blog-detail' ||
-                to.name === 'blog-legacy' ||
-                to.name === 'climbing-detail' ||
-                to.name === 'climbing-legacy'
+                to.name === 'blog-legacy'
             ) {
-                const isClimbing = to.name.startsWith('climbing');
-                const entry = await fetchSinglePostPayload(isClimbing, to.params, signal);
+                const entry = await fetchSinglePostPayload(false, to.params, signal);
                 if (signal && signal.aborted) return null;
 
                 if (
@@ -263,76 +234,11 @@
         };
     }
 
-    function crc32(bytes) {
-        let crc = 0xffffffff;
-        for (let i = 0; i < bytes.length; i++) {
-            crc ^= bytes[i];
-            for (let j = 0; j < 8; j++) {
-                crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
-            }
-        }
-        return (crc ^ 0xffffffff) >>> 0;
-    }
-
-    function createZipBlob(files) {
-        const encoder = new TextEncoder();
-        const localParts = [];
-        const centralParts = [];
-        let offset = 0;
-
-        for (const file of files) {
-            const nameBytes = encoder.encode(file.name);
-            const data = file.data instanceof Uint8Array ? file.data : new Uint8Array(file.data);
-            const crc = crc32(data);
-
-            const localHeader = new Uint8Array(30 + nameBytes.length);
-            const lv = new DataView(localHeader.buffer);
-            lv.setUint32(0, 0x04034b50, true);
-            lv.setUint16(4, 20, true);
-            lv.setUint16(8, 0, true);
-            lv.setUint32(14, crc, true);
-            lv.setUint32(18, data.length, true);
-            lv.setUint32(22, data.length, true);
-            lv.setUint16(26, nameBytes.length, true);
-            localHeader.set(nameBytes, 30);
-
-            localParts.push(localHeader, data);
-
-            const centralHeader = new Uint8Array(46 + nameBytes.length);
-            const cv = new DataView(centralHeader.buffer);
-            cv.setUint32(0, 0x02014b50, true);
-            cv.setUint16(4, 20, true);
-            cv.setUint16(6, 20, true);
-            cv.setUint32(16, crc, true);
-            cv.setUint32(20, data.length, true);
-            cv.setUint32(24, data.length, true);
-            cv.setUint16(28, nameBytes.length, true);
-            cv.setUint32(42, offset, true);
-            centralHeader.set(nameBytes, 46);
-
-            centralParts.push(centralHeader);
-            offset += localHeader.length + data.length;
-        }
-
-        const centralSize = centralParts.reduce((sum, p) => sum + p.length, 0);
-        const eocd = new Uint8Array(22);
-        const ev = new DataView(eocd.buffer);
-        ev.setUint32(0, 0x06054b50, true);
-        ev.setUint16(8, files.length, true);
-        ev.setUint16(10, files.length, true);
-        ev.setUint32(12, centralSize, true);
-        ev.setUint32(16, offset, true);
-
-        return new Blob([...localParts, ...centralParts, eocd], { type: 'application/zip' });
-    }
+    let localViewTransitionToken = 0;
 
     function runLocalViewTransition(updateFn, onDone) {
-        const reducedMotion =
-            typeof window !== 'undefined' &&
-            typeof window.matchMedia === 'function' &&
-            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (
-            reducedMotion ||
+            prefersReducedMotion() ||
             typeof document === 'undefined' ||
             typeof document.startViewTransition !== 'function'
         ) {
@@ -341,21 +247,28 @@
             });
             return;
         }
+        const token = ++localViewTransitionToken;
         const rootEl = document.documentElement;
         rootEl.classList.add('vt-local-active');
         try {
             const vt = document.startViewTransition(() => Promise.resolve(updateFn()));
             if (vt && vt.finished) {
                 vt.finished.catch(() => {}).finally(() => {
-                    rootEl.classList.remove('vt-local-active');
+                    if (token === localViewTransitionToken) {
+                        rootEl.classList.remove('vt-local-active');
+                    }
                     if (typeof onDone === 'function') onDone();
                 });
             } else {
-                rootEl.classList.remove('vt-local-active');
+                if (token === localViewTransitionToken) {
+                    rootEl.classList.remove('vt-local-active');
+                }
                 if (typeof onDone === 'function') onDone();
             }
         } catch (_) {
-            rootEl.classList.remove('vt-local-active');
+            if (token === localViewTransitionToken) {
+                rootEl.classList.remove('vt-local-active');
+            }
             Promise.resolve(updateFn()).finally(() => {
                 if (typeof onDone === 'function') onDone();
             });
@@ -364,8 +277,8 @@
 
     global.BlogApi = {
         IMAGE_SIZES,
+        prefersReducedMotion,
         readJsonScript,
-        isDesktop,
         safeDecodePath,
         preloadImage,
         runLocalViewTransition,
@@ -373,6 +286,5 @@
         getListCacheKey,
         createListSnapshot,
         createBlogClient,
-        createZipBlob,
     };
 })(typeof window !== 'undefined' ? window : globalThis);

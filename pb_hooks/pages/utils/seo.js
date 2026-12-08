@@ -157,7 +157,7 @@ function applySinglePostMetadata(singleBlog, isClimbing, metadata, options = {})
 
     setOrUpdateMeta(metadata, "og:type", "article");
     setOrUpdateMeta(metadata, "og:site_name", isClimbing ? "The Climbing Blog" : siteName);
-    setOrUpdateMeta(metadata, "og:locale", "en_CA");
+    setOrUpdateMeta(metadata, "og:locale", options?.ogLocale || "en_CA");
 
     const rawImgUrl = getImageUrl(singleBlog);
     const ogImageUrl = rawImgUrl
@@ -178,10 +178,11 @@ function applySinglePostMetadata(singleBlog, isClimbing, metadata, options = {})
     setOrUpdateMeta(metadata, "og:image:width", "1200");
     setOrUpdateMeta(metadata, "og:image:height", "630");
 
+    const twitterHandle = options?.twitterHandle || TWITTER_HANDLE;
     setOrUpdateMeta(metadata, "robots", "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1");
     setOrUpdateMeta(metadata, "twitter:card", "summary_large_image");
-    setOrUpdateMeta(metadata, "twitter:site", TWITTER_HANDLE);
-    setOrUpdateMeta(metadata, "twitter:creator", TWITTER_HANDLE);
+    setOrUpdateMeta(metadata, "twitter:site", twitterHandle);
+    setOrUpdateMeta(metadata, "twitter:creator", twitterHandle);
 
     const { sectionLabel } = getPostTypeConfig(isClimbing);
     setOrUpdateMeta(metadata, "author", authorName);
@@ -244,12 +245,13 @@ function buildJsonLdGraph(data) {
         },
     ];
 
+    const inLanguage = (metaGet("og:locale") || "en_CA").replace("_", "-");
     let isCollection = false;
-    const staticRouteNames = {
-        "/faq": "FAQ",
-        "/privacy": "Privacy Policy",
-        "/terms": "Terms of Service",
-    };
+    const staticRouteNames = {};
+    Object.keys(STATIC_PAGES).forEach((key) => {
+        const page = STATIC_PAGES[key];
+        if (page?.path) staticRouteNames[page.path] = page.heading || page.title;
+    });
 
     const sectionRoutes = [
         { prefix: "/albums", name: "Albums", url: `${baseUrl}/` },
@@ -291,7 +293,7 @@ function buildJsonLdGraph(data) {
             url: `${baseUrl}/`,
             name: data?.siteName || SITE_NAME,
             description: data?.siteDescription || "",
-            inLanguage: "en-CA",
+            inLanguage,
             publisher: {
                 "@type": "Person",
                 "@id": `${baseUrl}/#author`,
@@ -334,7 +336,7 @@ function buildJsonLdGraph(data) {
                 width: 1200,
                 height: 630,
             },
-            inLanguage: "en-CA",
+            inLanguage,
             breadcrumb: {
                 "@id": `${pageCanonical}#breadcrumb`,
             },
@@ -366,7 +368,7 @@ function buildJsonLdGraph(data) {
             description: pageDesc,
             isPartOf: { "@id": `${baseUrl}/#website` },
             breadcrumb: { "@id": `${pageCanonical}#breadcrumb` },
-            inLanguage: "en-CA",
+            inLanguage,
             mainEntity: STATIC_PAGES.faq.sections.map((sec) => ({
                 "@type": "Question",
                 name: sec.title,
@@ -386,7 +388,7 @@ function buildJsonLdGraph(data) {
             description: pageDesc,
             isPartOf: { "@id": `${baseUrl}/#website` },
             breadcrumb: { "@id": `${pageCanonical}#breadcrumb` },
-            inLanguage: "en-CA",
+            inLanguage,
         };
         if (isLensHome && Array.isArray(data.initialRouteData.items) && data.initialRouteData.items.length > 0) {
             pageNode.mainEntity = {

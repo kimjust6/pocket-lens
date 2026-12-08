@@ -22,10 +22,26 @@ function formatDateTime(date) {
 }
 
 /**
- * Resolve the canonical site base URL from PocketBase settings or fallback constant.
+ * Safely read a string field from either a PocketBase Record or a plain JS object.
+ * @param {Object|null|undefined} record
+ * @param {string} field
  * @returns {string}
  */
-function getBaseUrl() {
+function getRecordString(record, field) {
+    if (!record) return "";
+    if (typeof record.getString === "function") {
+        return record.getString(field) || "";
+    }
+    const val = record[field];
+    return val == null ? "" : String(val);
+}
+
+/**
+ * Resolve the canonical site base URL from PocketBase settings, optional override, or fallback constant.
+ * @param {string} [overrideUrl]
+ * @returns {string}
+ */
+function getBaseUrl(overrideUrl = "") {
     try {
         if (typeof $app !== "undefined" && $app?.settings) {
             const meta = $app.settings()?.meta;
@@ -39,6 +55,9 @@ function getBaseUrl() {
             $app.logger().error("Error getting appURL from settings", "error", err);
         }
     }
+    if (overrideUrl && typeof overrideUrl === "string") {
+        return overrideUrl.replace(/\/+$/, "");
+    }
     return DEFAULT_BASE_URL;
 }
 
@@ -50,19 +69,12 @@ function getBaseUrl() {
 function getImageUrl(blog) {
     if (!blog) return null;
 
-    if (typeof blog.getString === "function") {
-        const coverImage = blog.getString("coverImage");
-        const collectionId = blog.collectionId || blog.getString("collectionId") || blog.collection?.()?.id;
-        const id = blog.id;
+    const coverImage = getRecordString(blog, "coverImage");
+    const collectionId = blog.collectionId || getRecordString(blog, "collectionId") || blog.collection?.()?.id;
+    const id = blog.id;
 
-        if (coverImage && collectionId && id) {
-            return `${getBaseUrl()}/api/files/${collectionId}/${id}/${coverImage}`;
-        }
-        return null;
-    }
-
-    if (blog.coverImage && blog.collectionId && blog.id) {
-        return `${getBaseUrl()}/api/files/${blog.collectionId}/${blog.id}/${blog.coverImage}`;
+    if (coverImage && collectionId && id) {
+        return `${getBaseUrl()}/api/files/${collectionId}/${id}/${coverImage}`;
     }
     return null;
 }
@@ -397,70 +409,11 @@ function normalizePostRecord(record, typeOrBool) {
     };
 }
 
-/**
- * Extract all unique album image base URLs from a Google Photos or Immich album HTML page.
- * @param {string} html
- * @returns {Array<{ thumbUrl: string, fullUrl: string }>}
- */
-function extractAlbumImagesFromHtml(html) {
-    if (typeof html !== "string" || !html) return [];
-    const matches = html.match(/https:\/\/lh3\.googleusercontent\.com\/pw\/[A-Za-z0-9_-]+/g) || [];
-    const seen = new Set();
-    const images = [];
-    for (const url of matches) {
-        if (!seen.has(url)) {
-            seen.add(url);
-            images.push(buildAlbumImageUrls(url));
-        }
-    }
-    if (images.length > 0) return images;
-
-    const ogMatch =
-        html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i) ||
-        html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i);
-    if (ogMatch && ogMatch[1]) {
-        return [buildAlbumImageUrls(ogMatch[1].replace(/&amp;/g, "&"))];
-    }
-    return [];
-}
-
-/**
- * Extract a single cover image URL from a Google Photos or Immich album HTML page.
- * @param {string} html
- * @returns {string}
- */
-function extractAlbumCoverFromHtml(html) {
-    const images = extractAlbumImagesFromHtml(html);
-    if (!images.length || !images[0].fullUrl) return "";
-    return images[0].fullUrl.split("=")[0];
-}
-
-/**
- * Build thumbnail, display, and original-resolution download URLs from an extracted album cover URL.
- * @param {string} coverUrl
- * @returns {{ thumbUrl: string|null, fullUrl: string|null, downloadUrl: string|null }}
- */
-function buildAlbumImageUrls(coverUrl) {
-    if (!coverUrl) return { thumbUrl: null, fullUrl: null, downloadUrl: null };
-    if (/^https:\/\/lh3\.googleusercontent\.com\/pw\/[A-Za-z0-9_-]+/.test(coverUrl)) {
-        const base = coverUrl.split("=")[0];
-        return {
-            thumbUrl: `${base}=w400-no`,
-            fullUrl: `${base}=w1080-no`,
-            downloadUrl: `${base}=s0`,
-        };
-    }
-    return {
-        thumbUrl: coverUrl,
-        fullUrl: coverUrl,
-        downloadUrl: coverUrl,
-    };
-}
-
 module.exports = {
     formatDateTime,
     safeToIsoString,
     sanitizeHtml,
+    getRecordString,
     getBaseUrl,
     getImageUrl,
     slugifyTitle,
@@ -476,7 +429,4 @@ module.exports = {
     resolvePostImage,
     resolvePostImageSrcset,
     normalizePostRecord,
-    extractAlbumCoverFromHtml,
-    extractAlbumImagesFromHtml,
-    buildAlbumImageUrls,
 };

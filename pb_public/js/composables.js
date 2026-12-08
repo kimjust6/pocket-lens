@@ -114,6 +114,7 @@
 
             const hydrated = typeof tryHydrate === 'function' ? tryHydrate() : null;
             if (hydrated) {
+                loading.value = false;
                 return hydrated;
             }
 
@@ -145,7 +146,15 @@
             }
         }
 
-        return { loading, fetchError, abort, runLoad };
+        return {
+            loading,
+            fetchError,
+            abort: () => {
+                abort();
+                loading.value = false;
+            },
+            runLoad,
+        };
     }
 
     global.BlogComposables = {
