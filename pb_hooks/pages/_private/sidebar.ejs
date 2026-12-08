@@ -1,15 +1,33 @@
 <div class="drawer-side z-50">
     <label for="my-drawer-3" aria-label="Close sidebar navigation" class="drawer-overlay"></label>
-    <nav aria-label="Mobile Navigation" class="min-h-full w-56 max-w-[70vw] bg-base-200/95 backdrop-blur-md p-3">
-        <ul class="menu">
-            <!-- Sidebar content here -->
+    <nav aria-label="Mobile Navigation" class="min-h-full w-56 max-w-[70vw] bg-base-200/95 backdrop-blur-md p-3 flex flex-col gap-2">
+        <% if (data.navigation && data.navigation.length) { %>
+        <ul class="menu p-0">
             <% data.navigation.forEach(function(item) { %>
                 <li>
                     <a href="<%= item.url %>" onclick="const d = document.getElementById('my-drawer-3'); if (d) d.checked = false;">
                         <%= item.title %>
                     </a>
                 </li>
-                <% }); %>
+            <% }); %>
         </ul>
+        <% } %>
+        <% if (data.navigation && data.navigation.length && data.socials && data.socials.length) { %>
+        <div class="divider my-1"></div>
+        <% } %>
+        <% if (data.socials && data.socials.length) { %>
+        <ul class="menu p-0">
+            <% data.socials.forEach(function(social) { %>
+                <% const isInternal = social.url && social.url.startsWith('/'); %>
+                <li>
+                    <a href="<%= social.url %>"
+                        <% if (!isInternal) { %>target="_blank" rel="noopener noreferrer"<% } %>
+                        onclick="const d = document.getElementById('my-drawer-3'); if (d) d.checked = false;">
+                        <%= social.name %>
+                    </a>
+                </li>
+            <% }); %>
+        </ul>
+        <% } %>
     </nav>
 </div>

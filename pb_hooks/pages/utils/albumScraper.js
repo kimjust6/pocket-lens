@@ -16,7 +16,7 @@ function buildAlbumImageUrls(coverUrl) {
         return {
             thumbUrl: `${base}=w400-no`,
             fullUrl: `${base}=w1080-no`,
-            downloadUrl: `${base}=s0`,
+            downloadUrl: `${base}=d`,
         };
     }
     return {

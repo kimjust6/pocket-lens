@@ -84,7 +84,7 @@
                             icon-class="h-3.5 w-3.5 mr-1 inline-block transition-transform duration-200" />
                         {{ badge.text || badge }}
                     </span>
-                    <router-link v-else :to="badgeLocation(badge)" class="no-underline">
+                    <router-link v-else :to="badgeLocation(badge)" rel="tag" class="no-underline">
                         <span class="badge tag-pill group" :class="sizeClass">
                             <app-icon v-if="badge.isLocation" name="location"
                                 icon-class="h-3.5 w-3.5 mr-1 inline-block transition-transform duration-200" />
@@ -213,7 +213,7 @@
         },
         template: `
             <footer class="glass-surface border-t border-base-content/10 pb-16 lg:pb-0">
-                <div class="py-10 border-base-300 text-center text-sm text-base-content flex flex-col items-center justify-center px-14 gap-4">
+                <div class="pt-5 pb-6 lg:py-10 border-base-300 text-center text-sm text-base-content flex flex-col items-center justify-center px-6 sm:px-14 gap-3 lg:gap-4">
                     <nav aria-label="Social media links">
                         <ul class="text-base-content text-sm flex gap-6 flex-row flex-wrap justify-center items-center">
                             <li v-for="social in socials" :key="social.name">
@@ -550,15 +550,27 @@
                 ? items.value.findIndex((item) => item.id === initialAlbumId)
                 : -1;
             const currentIndex = ref(initialMatchIdx >= 0 ? initialMatchIdx : 0);
+            const initialPhotoParam = parseInt(String(route?.query?.photo || ''), 10);
+            const photoIndex = ref(Number.isFinite(initialPhotoParam) && initialPhotoParam >= 1 ? initialPhotoParam - 1 : 0);
+            const albumPhotosMap = ref({});
+            let activeAlbumAbortController = null;
             const sidebarOpen = ref(true);
 
-            function syncUrlQuery(queryVal, albumId) {
+            function syncUrlQuery(queryVal, albumId, photoIdx = 0) {
                 if (!route || !router) return;
                 const trimmedQuery = (queryVal || '').trim();
                 const currentUrlQuery = typeof route.query?.query === 'string' ? route.query.query : '';
                 const currentUrlAlbum = typeof route.query?.album === 'string' ? route.query.album : '';
+                const currentUrlPhoto = typeof route.query?.photo === 'string' ? route.query.photo : '';
                 const nextAlbum = albumId || '';
-                if (trimmedQuery === currentUrlQuery.trim() && nextAlbum === currentUrlAlbum) return;
+                const nextPhoto = photoIdx > 0 ? String(photoIdx + 1) : '';
+                if (
+                    trimmedQuery === currentUrlQuery.trim() &&
+                    nextAlbum === currentUrlAlbum &&
+                    nextPhoto === currentUrlPhoto
+                ) {
+                    return;
+                }
 
                 const nextQuery = Object.assign({}, route.query || {});
                 if (trimmedQuery) {
@@ -570,6 +582,11 @@
                     nextQuery.album = nextAlbum;
                 } else {
                     delete nextQuery.album;
+                }
+                if (nextPhoto) {
+                    nextQuery.photo = nextPhoto;
+                } else {
+                    delete nextQuery.photo;
                 }
                 router.replace({ path: route.path, query: nextQuery });
             }
@@ -584,10 +601,15 @@
                     const list = items.value;
                     const matchIdx = prevSelectedId ? list.findIndex((item) => item.id === prevSelectedId) : -1;
                     const nextIdx = matchIdx >= 0 ? matchIdx : 0;
+                    const changedAlbum = currentIndex.value !== nextIdx;
                     currentIndex.value = nextIdx;
-                    preloadAdjacent(nextIdx);
+                    if (changedAlbum) {
+                        photoIndex.value = 0;
+                    }
+                    loadAlbumPhotos(list[nextIdx]);
+                    preloadAdjacentAlbums(nextIdx);
                     if (syncUrl) {
-                        syncUrlQuery(val, list[nextIdx]?.id || '');
+                        syncUrlQuery(val, list[nextIdx]?.id || '', photoIndex.value);
                     }
                 };
 
@@ -601,6 +623,8 @@
                 }
             }
 
+            let expectedQueryFromRoute = null;
+
             watch(
                 () => route?.query?.query,
                 (nextQuery) => {
@@ -609,10 +633,20 @@
                         applyDebouncedQuery(normalized, { syncUrl: false });
                     }
                     if (normalized !== searchQuery.value) {
+                        expectedQueryFromRoute = normalized;
                         searchQuery.value = normalized;
                     }
                 }
             );
+
+            function resolvePhotoIndexFromRoute(maxLen) {
+                const parsed = parseInt(String(route?.query?.photo || ''), 10);
+                if (!Number.isFinite(parsed) || parsed < 1) return 0;
+                if (typeof maxLen === 'number' && maxLen > 0) {
+                    return Math.min(parsed - 1, maxLen - 1);
+                }
+                return parsed - 1;
+            }
 
             watch(
                 () => route?.query?.album,
@@ -620,20 +654,49 @@
                     if (typeof nextAlbum !== 'string' || !nextAlbum) {
                         if (currentIndex.value !== 0) {
                             currentIndex.value = 0;
-                            preloadAdjacent(0);
+                            photoIndex.value = resolvePhotoIndexFromRoute(activePhotos.value.length);
+                            loadAlbumPhotos(items.value[0]);
+                            preloadAdjacentAlbums(0);
                         }
                         return;
                     }
                     const idx = items.value.findIndex((item) => item.id === nextAlbum);
                     if (idx >= 0 && idx !== currentIndex.value) {
                         currentIndex.value = idx;
-                        preloadAdjacent(idx);
+                        photoIndex.value = resolvePhotoIndexFromRoute(activePhotos.value.length);
+                        loadAlbumPhotos(items.value[idx]);
+                        preloadAdjacentAlbums(idx);
+                    }
+                }
+            );
+
+            watch(
+                () => route?.query?.photo,
+                (rawPhoto) => {
+                    if (rawPhoto == null || rawPhoto === '') {
+                        if (photoIndex.value !== 0) {
+                            photoIndex.value = 0;
+                        }
+                        return;
+                    }
+                    const parsed = parseInt(String(rawPhoto), 10);
+                    if (Number.isFinite(parsed) && parsed >= 1) {
+                        const target = Math.min(parsed - 1, Math.max(0, activePhotos.value.length - 1));
+                        if (target !== photoIndex.value) {
+                            photoIndex.value = target;
+                            preloadAdjacentPhotos(target);
+                        }
                     }
                 }
             );
 
             watch(searchQuery, (val) => {
                 cancelSearch();
+                if (expectedQueryFromRoute !== null && val === expectedQueryFromRoute) {
+                    expectedQueryFromRoute = null;
+                    return;
+                }
+                expectedQueryFromRoute = null;
                 if (val === debouncedQuery.value) return;
                 if (!(val || '').trim()) {
                     applyDebouncedQuery('');
@@ -643,11 +706,28 @@
             });
 
             const activeItem = computed(() => items.value[currentIndex.value] || null);
+            const activePhotos = computed(() => {
+                const item = activeItem.value;
+                if (!item) return [];
+                const loaded = albumPhotosMap.value[item.id];
+                if (Array.isArray(loaded) && loaded.length > 0) return loaded;
+                return item.fullUrl ? [{ fullUrl: item.fullUrl, thumbUrl: item.thumbUrl }] : [];
+            });
+            const activePhotoUrl = computed(() => activePhotos.value[photoIndex.value]?.fullUrl || activeItem.value?.fullUrl || '');
+            const activeAlbumLink = computed(() => {
+                const item = activeItem.value;
+                if (!item || !item.postUrl) return '';
+                const nextQuery = {};
+                const q = (debouncedQuery.value || '').trim();
+                if (q) nextQuery.query = q;
+                if (photoIndex.value > 0) nextQuery.photo = String(photoIndex.value + 1);
+                return Object.keys(nextQuery).length ? { path: item.postUrl, query: nextQuery } : item.postUrl;
+            });
             const socials = computed(() => appConfig.socials || []);
             const siteName = computed(() => appConfig.siteName || DEFAULT_SITE_NAME);
             const currentYear = computed(() => appConfig.currentYear || new Date().getFullYear());
 
-            function preloadAdjacent(idx) {
+            function preloadAdjacentAlbums(idx) {
                 const list = items.value;
                 if (!list.length || typeof window === 'undefined' || !window.BlogApi?.preloadImage) return;
                 const nextIdx = idx + 1;
@@ -656,21 +736,104 @@
                 if (prevIdx >= 0 && list[prevIdx]?.fullUrl) window.BlogApi.preloadImage(list[prevIdx].fullUrl, 1000);
             }
 
+            function preloadAdjacentPhotos(idx) {
+                const list = activePhotos.value;
+                if (!list.length || typeof window === 'undefined' || !window.BlogApi?.preloadImage) return;
+                const nextIdx = idx + 1;
+                const prevIdx = idx - 1;
+                if (nextIdx < list.length && list[nextIdx]?.fullUrl) window.BlogApi.preloadImage(list[nextIdx].fullUrl, 1000);
+                if (prevIdx >= 0 && list[prevIdx]?.fullUrl) window.BlogApi.preloadImage(list[prevIdx].fullUrl, 1000);
+            }
+
+            async function loadAlbumPhotos(item) {
+                if (!item || !item.id || typeof fetch !== 'function') return;
+                if (Array.isArray(albumPhotosMap.value[item.id])) {
+                    const maxIdx = Math.max(0, albumPhotosMap.value[item.id].length - 1);
+                    if (photoIndex.value > maxIdx) photoIndex.value = maxIdx;
+                    preloadAdjacentPhotos(photoIndex.value);
+                    return;
+                }
+                if (activeAlbumAbortController) {
+                    activeAlbumAbortController.abort();
+                }
+                const controller = typeof AbortController === 'function' ? new AbortController() : null;
+                activeAlbumAbortController = controller;
+                try {
+                    const res = await fetch(
+                        `/api/post?id=${encodeURIComponent(item.id)}`,
+                        controller ? { signal: controller.signal } : undefined
+                    );
+                    if (!res.ok) return;
+                    const json = await res.json();
+                    if (controller && controller.signal.aborted) return;
+                    const remoteImages = json?.post?.albumImages ?? json?.data?.post?.albumImages;
+                    const resolved =
+                        Array.isArray(remoteImages) && remoteImages.length > 0
+                            ? remoteImages
+                            : item.fullUrl
+                              ? [{ fullUrl: item.fullUrl, thumbUrl: item.thumbUrl }]
+                              : [];
+                    albumPhotosMap.value = Object.assign({}, albumPhotosMap.value, { [item.id]: resolved });
+                    if (activeItem.value?.id === item.id) {
+                        const targetIdx = resolvePhotoIndexFromRoute(resolved.length);
+                        photoIndex.value = targetIdx;
+                        preloadAdjacentPhotos(targetIdx);
+                    }
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                } finally {
+                    if (activeAlbumAbortController === controller) {
+                        activeAlbumAbortController = null;
+                    }
+                }
+            }
+
             function selectSlide(idx) {
                 const len = items.value.length;
                 if (!len) return;
                 const clamped = Math.max(0, Math.min(idx, len - 1));
-                currentIndex.value = clamped;
-                preloadAdjacent(clamped);
-                syncUrlQuery(debouncedQuery.value, items.value[clamped]?.id || '');
+                const apply = () => {
+                    currentIndex.value = clamped;
+                    photoIndex.value = 0;
+                    loadAlbumPhotos(items.value[clamped]);
+                    preloadAdjacentAlbums(clamped);
+                    syncUrlQuery(debouncedQuery.value, items.value[clamped]?.id || '', 0);
+                };
+                if (currentIndex.value !== clamped && typeof window !== 'undefined' && window.BlogApi?.runLocalViewTransition) {
+                    window.BlogApi.runLocalViewTransition(async () => {
+                        apply();
+                        await nextTick();
+                    });
+                } else {
+                    apply();
+                }
             }
 
-            function nextSlide() {
-                selectSlide(currentIndex.value + 1);
+            function selectPhoto(idx) {
+                const len = activePhotos.value.length;
+                if (!len) return;
+                const clamped = Math.max(0, Math.min(idx, len - 1));
+                const apply = () => {
+                    photoIndex.value = clamped;
+                    preloadAdjacentPhotos(clamped);
+                    syncUrlQuery(debouncedQuery.value, activeItem.value?.id || '', clamped);
+                };
+                if (photoIndex.value !== clamped && typeof window !== 'undefined' && window.BlogApi?.runLocalViewTransition) {
+                    window.BlogApi.runLocalViewTransition(async () => {
+                        apply();
+                        await nextTick();
+                    });
+                } else {
+                    apply();
+                }
             }
 
-            function prevSlide() {
-                selectSlide(currentIndex.value - 1);
+            function nextPhoto() {
+                selectPhoto(photoIndex.value + 1);
+            }
+
+            function prevPhoto() {
+                selectPhoto(photoIndex.value - 1);
             }
 
             function moveUp() {
@@ -701,14 +864,14 @@
                 if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable) return;
                 if (e.key === 'ArrowRight') {
                     e.preventDefault();
-                    nextSlide();
+                    nextPhoto();
                 } else if (e.key === 'ArrowLeft') {
                     e.preventDefault();
-                    prevSlide();
+                    prevPhoto();
                 } else if (e.key === ' ') {
                     if (tag === 'button' || tag === 'a' || tag === 'summary' || e.target?.getAttribute?.('role') === 'button') return;
                     e.preventDefault();
-                    nextSlide();
+                    nextPhoto();
                 } else if (e.key === 'ArrowUp') {
                     e.preventDefault();
                     moveUp();
@@ -722,11 +885,16 @@
 
             onMounted(() => {
                 document.title = siteName.value;
-                preloadAdjacent(currentIndex.value);
+                loadAlbumPhotos(activeItem.value);
+                preloadAdjacentAlbums(currentIndex.value);
                 window.addEventListener('keydown', onKeyDown);
             });
 
             onBeforeUnmount(() => {
+                if (activeAlbumAbortController) {
+                    activeAlbumAbortController.abort();
+                    activeAlbumAbortController = null;
+                }
                 window.removeEventListener('keydown', onKeyDown);
             });
 
@@ -737,6 +905,10 @@
                 items,
                 searchQuery,
                 currentIndex,
+                photoIndex,
+                activePhotos,
+                activePhotoUrl,
+                activeAlbumLink,
                 sidebarOpen,
                 activeItem,
                 socials,
@@ -744,49 +916,45 @@
                 currentYear,
                 copyrightText,
                 selectSlide,
-                nextSlide,
-                prevSlide,
+                nextPhoto,
+                prevPhoto,
                 toggleSidebar,
             };
         },
         template: `
-            <section class="not-prose flex min-h-[calc(100vh-4rem)] w-full flex-col bg-base-100 lg:h-[calc(100vh-4rem)] lg:flex-row lg:overflow-hidden" aria-label="Lens photo gallery">
+            <section class="not-prose flex h-[calc(100dvh-4rem)] min-h-0 w-full flex-col overflow-hidden bg-base-100 md:flex-row" aria-label="Lens photo gallery">
                 <div
-                    class="lens-hero-container relative w-full aspect-[4/3] sm:aspect-[16/10] max-h-[55vh] shrink-0 lg:aspect-auto lg:max-h-none lg:shrink lg:flex-1 lg:h-full lg:min-h-0 bg-neutral overflow-hidden select-none"
-                    :class="{ 'flex-1 aspect-auto max-h-none': !sidebarOpen }"
+                    class="lens-hero-container relative w-full aspect-[4/3] sm:aspect-[16/10] max-h-[45dvh] shrink-0 md:aspect-auto md:max-h-none md:shrink md:flex-1 md:h-full md:min-h-0 bg-neutral overflow-hidden select-none"
+                    :class="{ 'flex-1 aspect-auto max-h-none h-full': !sidebarOpen }"
                 >
                     <router-link
-                        v-if="activeItem && activeItem.postUrl"
-                        :to="activeItem.postUrl"
+                        v-if="activeItem && activeAlbumLink"
+                        :to="activeAlbumLink"
                         :aria-label="'View album: ' + activeItem.title"
                         :title="'View album: ' + activeItem.title"
                         class="group block absolute inset-0 cursor-pointer"
                     >
-                        <transition name="lens-fade">
-                            <img
-                                v-if="activeItem.fullUrl"
-                                :key="activeItem.id"
-                                :src="activeItem.fullUrl"
-                                :alt="activeItem.title"
-                                referrerpolicy="no-referrer"
-                                decoding="async"
-                                :style="{ objectPosition: activeItem.position || 'center', '--blog-image-id': 'blog-image-' + activeItem.id }"
-                                class="blog-image-transition absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]"
-                            />
-                        </transition>
+                        <img
+                            v-if="activePhotoUrl"
+                            :key="(activeItem.id || '') + '-' + photoIndex"
+                            :src="activePhotoUrl"
+                            :alt="activeItem.title + (activePhotos.length > 1 ? ' (' + (photoIndex + 1) + '/' + activePhotos.length + ')' : '')"
+                            referrerpolicy="no-referrer"
+                            decoding="async"
+                            :style="{ objectPosition: activeItem.position || 'center', '--blog-image-id': 'blog-image-' + activeItem.id }"
+                            class="blog-image-transition absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]"
+                        />
                         <div class="pointer-events-none absolute inset-0 bg-black/0 transition-colors duration-300 group-hover:bg-black/20"></div>
                     </router-link>
-                    <transition v-else name="lens-fade">
-                        <img
-                            v-if="activeItem && activeItem.fullUrl"
-                            :key="activeItem.id"
-                            :src="activeItem.fullUrl"
-                            :alt="activeItem.title"
-                            referrerpolicy="no-referrer"
-                            :style="{ objectPosition: activeItem.position || 'center' }"
-                            class="absolute inset-0 h-full w-full object-cover"
-                        />
-                    </transition>
+                    <img
+                        v-else-if="activeItem && activePhotoUrl"
+                        :key="(activeItem.id || '') + '-' + photoIndex"
+                        :src="activePhotoUrl"
+                        :alt="activeItem.title"
+                        referrerpolicy="no-referrer"
+                        :style="{ objectPosition: activeItem.position || 'center' }"
+                        class="absolute inset-0 h-full w-full object-cover"
+                    />
 
                     <div v-if="!allItems.length" class="flex h-full w-full flex-col items-center justify-center p-8 text-center text-neutral-content">
                         <h1 class="text-2xl font-bold">No Photo Albums Yet</h1>
@@ -820,22 +988,22 @@
                     </button>
 
                     <button
-                        v-if="currentIndex > 0"
+                        v-if="photoIndex > 0"
                         type="button"
-                        @click="prevSlide"
-                        aria-label="Previous album"
-                        title="Previous (Left Arrow)"
+                        @click="prevPhoto"
+                        aria-label="Previous photo"
+                        title="Previous photo (Left Arrow)"
                         class="btn btn-circle btn-md glass-nav-btn absolute left-3 top-1/2 z-10 -translate-y-1/2"
                     >
                         <app-icon name="chevron-left" icon-class="h-5 w-5" />
                     </button>
 
                     <button
-                        v-if="currentIndex < items.length - 1"
+                        v-if="photoIndex < activePhotos.length - 1"
                         type="button"
-                        @click="nextSlide"
-                        aria-label="Next album"
-                        title="Next (Right Arrow / Space)"
+                        @click="nextPhoto"
+                        aria-label="Next photo"
+                        title="Next photo (Right Arrow / Space)"
                         class="btn btn-circle btn-md glass-nav-btn absolute right-3 top-1/2 z-10 -translate-y-1/2"
                     >
                         <app-icon name="chevron-right" icon-class="h-5 w-5" />
@@ -843,7 +1011,11 @@
 
                     <div v-if="activeItem" class="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-4 pt-12 pb-4 sm:px-8 sm:pt-20 sm:pb-8 text-white">
                         <div class="max-w-2xl select-none">
-                            <p v-if="activeItem.formattedDate" class="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-white/70 mb-0.5 sm:mb-1 drop-shadow-sm">{{ activeItem.formattedDate }}</p>
+                            <p v-if="activeItem.formattedDate || activePhotos.length > 1" class="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-white/70 mb-0.5 sm:mb-1 drop-shadow-sm">
+                                <span v-if="activeItem.formattedDate">{{ activeItem.formattedDate }}</span>
+                                <span v-if="activeItem.formattedDate && activePhotos.length > 1" class="mx-1.5 opacity-60">·</span>
+                                <span v-if="activePhotos.length > 1">Photo {{ photoIndex + 1 }} / {{ activePhotos.length }}</span>
+                            </p>
                             <h1 class="blog-title-transition text-lg sm:text-2xl font-bold tracking-tight text-white drop-shadow-sm"
                                 :style="'--blog-title-id: blog-title-' + activeItem.id">{{ activeItem.title }}</h1>
                             <p v-if="activeItem.description" class="mt-0.5 sm:mt-1 text-xs sm:text-base text-white/85 drop-shadow-sm line-clamp-2">{{ activeItem.description }}</p>
@@ -853,7 +1025,7 @@
 
                 <aside
                     v-show="sidebarOpen"
-                    class="flex flex-1 w-full flex-col border-t border-base-content/10 bg-base-200 lg:flex-none lg:shrink-0 lg:h-full lg:w-[22.5rem] lg:border-t-0 lg:border-l xl:w-[25rem] overflow-y-auto"
+                    class="flex flex-1 min-h-0 w-full flex-col border-t border-base-content/10 bg-base-200 md:flex-none md:shrink-0 md:h-full md:w-[19rem] lg:w-[22.5rem] xl:w-[25rem] md:border-t-0 md:border-l overflow-y-auto overscroll-contain"
                     aria-label="Album thumbnails"
                 >
                     <div v-if="allItems.length" class="sticky top-0 z-20 border-b border-base-content/10 bg-base-200/95 px-3 py-2.5 backdrop-blur-md">
@@ -931,7 +1103,7 @@
                         <span>{{ copyrightText }}</span>
                     </footer>
                 </aside>
-                <footer v-if="!sidebarOpen" class="lg:hidden px-6 py-4 text-right text-xs text-base-content/50 border-t border-base-content/10 bg-base-200">
+                <footer v-if="!sidebarOpen" class="md:hidden px-6 py-4 text-right text-xs text-base-content/50 border-t border-base-content/10 bg-base-200">
                     <span>{{ copyrightText }}</span>
                 </footer>
             </section>

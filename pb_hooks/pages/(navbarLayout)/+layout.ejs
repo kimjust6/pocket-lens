@@ -116,17 +116,21 @@
                     window.dispatchEvent(new CustomEvent('theme-change', { detail: newTheme }));
                 };
 
-                const reducedMotion =
-                    typeof window.matchMedia === 'function' &&
-                    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                if (!reducedMotion && typeof document.startViewTransition === 'function') {
-                    try {
-                        document.startViewTransition(applyTheme);
-                    } catch (_) {
+                if (window.BlogApi && typeof window.BlogApi.runLocalViewTransition === 'function') {
+                    window.BlogApi.runLocalViewTransition(applyTheme);
+                } else {
+                    const reducedMotion =
+                        typeof window.matchMedia === 'function' &&
+                        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                    if (!reducedMotion && typeof document.startViewTransition === 'function') {
+                        try {
+                            document.startViewTransition(applyTheme);
+                        } catch (_) {
+                            applyTheme();
+                        }
+                    } else {
                         applyTheme();
                     }
-                } else {
-                    applyTheme();
                 }
                 return newTheme;
             }
@@ -167,22 +171,23 @@
         </script>
     </head>
 
-    <body class="flex min-h-screen flex-col">
-        <div id="app" class="flex min-h-screen flex-col">
+    <body class="flex min-h-[100dvh] flex-col">
+        <div id="app" class="flex min-h-[100dvh] flex-col">
             <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:top-4 focus:left-4 focus:p-4 focus:bg-primary focus:text-primary-content focus:rounded-md focus:shadow-lg">Skip to main content</a>
             <div class="drawer flex-1">
                 <input id="my-drawer-3" type="checkbox" class="drawer-toggle" aria-label="Toggle navigation drawer" />
                 <div class="drawer-content flex min-h-full flex-col">
                     <!-- Navbar -->
                     <%- include('navbar.ejs') %>
-                    <main id="main-content" tabindex="-1" class="prose max-w-none flex-1 pb-16 lg:pb-0 lg:pt-16">
+                    <% const isHome = data.currentPath === '/'; %>
+                    <main id="main-content" tabindex="-1" class="prose max-w-none flex-1 flex flex-col lg:pt-16<%= isHome ? ' pb-16 lg:pb-0 min-h-0 overflow-hidden' : '' %>">
                         <%- slot %>
                     </main>
                 </div>
                 <%- include('sidebar.ejs') %>
             </div>
 
-            <% const hideFooter = data.currentPath === '/' || data.currentPath.startsWith('/albums'); %>
+            <% const hideFooter = data.currentPath === '/'; %>
             <% if (!hideFooter) { %>
             <%- include('footer.ejs') %>
             <% } %>

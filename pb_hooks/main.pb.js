@@ -56,9 +56,16 @@ routerAdd("GET", "/api/album-photo", (e) => {
 
     let res = null;
     try {
-        res = $http.send({ url: targetUrl, method: "GET", timeout: 15 });
+        res = $http.send({ url: targetUrl, method: "GET", timeout: 30 });
     } catch (_) {
         res = null;
+    }
+    if ((!res || res.statusCode < 200 || res.statusCode >= 400 || !res.body) && images[idx]?.fullUrl && targetUrl !== images[idx].fullUrl) {
+        try {
+            res = $http.send({ url: images[idx].fullUrl, method: "GET", timeout: 30 });
+        } catch (_) {
+            res = null;
+        }
     }
     if (!res || res.statusCode < 200 || res.statusCode >= 400 || !res.body) {
         return e.json(502, { error: "Failed to fetch photo" });

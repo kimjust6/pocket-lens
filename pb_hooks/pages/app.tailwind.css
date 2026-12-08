@@ -2,6 +2,10 @@
 @tailwind components;
 @tailwind utilities;
 
+html {
+    scrollbar-gutter: stable;
+}
+
 @layer components {
     .glass-surface {
         @apply dark:bg-base-300/70 bg-base-300/60 backdrop-blur-xl;
@@ -210,6 +214,10 @@ html.vt-search-active::view-transition-new(root) {
 
 html.vt-local-active .lens-hero-container {
     view-transition-name: lens-hero;
+}
+
+::view-transition-group(lightbox-overlay) {
+    z-index: 100;
 }
 
 /* Image Morphing Optimizations — names are dynamic (blog-image-{id}) so this

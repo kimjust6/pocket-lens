@@ -2,8 +2,12 @@
     aria-label="Main Navigation">
     <% if ((data.navigation && data.navigation.length) || (data.socials && data.socials.length)) { %>
     <div class="flex-none lg:hidden">
-        <label for="my-drawer-3" aria-label="Open sidebar menu" class="btn btn-square btn-sm sm:btn-md btn-ghost">
-            <%- include('icon.ejs', { name: 'menu' }) %>
+        <label for="my-drawer-3" aria-label="Open sidebar menu" class="btn btn-square btn-sm sm:btn-md btn-ghost group">
+            <span class="relative flex h-5 w-5 flex-col items-center justify-center gap-1" aria-hidden="true">
+                <span class="block h-0.5 w-4 rounded-full bg-current transition-all duration-200"></span>
+                <span class="block h-0.5 w-4 rounded-full bg-current transition-all duration-200"></span>
+                <span class="block h-0.5 w-4 rounded-full bg-current transition-all duration-200"></span>
+            </span>
         </label>
     </div>
     <% } %>
@@ -11,15 +15,17 @@
     <div class="flex-1 flex items-center min-w-0">
         <a href="/"
             class="flex flex-col min-w-0 max-w-full leading-tight font-semibold tracking-tight hover:text-accent transition-colors duration-200 no-underline text-base-content"
-            aria-current="<%= data.currentPath === '/' ? 'page' : 'false' %>">
+            <% if (data.currentPath === '/') { %>aria-current="page"<% } %>>
             <span class="text-sm sm:text-lg truncate"><%= data.navbarTitle || "Through Frank's Frame" %></span>
             <span class="text-[11px] font-normal text-base-content/55 truncate"><%= data.navbarSubtitle || 'Visual Stories' %></span>
         </a>
     </div>
     <div class="hidden flex-none lg:flex items-center gap-6 px-2 text-sm">
         <% (data.navigation || []).forEach(function(item) { %>
+            <% const isActive = data.currentPath && data.currentPath.startsWith(item.url); %>
             <a href="<%= item.url %>"
-                class="font-medium hover:text-secondary transition-colors duration-200 no-underline <%= data.currentPath === item.url ? 'text-accent' : 'text-base-content' %>">
+                class="font-medium text-base-content hover:text-secondary transition-colors duration-200 no-underline<%= isActive ? ' text-accent' : '' %>"
+                <% if (isActive) { %>aria-current="page"<% } %>>
                 <%= item.title %>
             </a>
         <% }); %>

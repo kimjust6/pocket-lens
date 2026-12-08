@@ -9,7 +9,9 @@
     }
 </script>
 <div class="mx-auto max-w-4xl px-4 py-12">
+    <% if (pageDef.heading) { %>
     <h1 class="text-3xl font-bold mb-6 text-accent"><%= pageDef.heading %></h1>
+    <% } %>
     <div class="space-y-6 text-base-content">
         <% (pageDef.sections || []).forEach((sec) => { %>
             <section>

@@ -18,9 +18,35 @@
 <% if (blogView == null) { %>
     <%- include('pagenotfound.ejs') %>
 <% } else { %>
-    <article class="hero bg-base-200 py-12 min-h-[calc(100vh-12.54rem)] flex flex-col items-center justify-start blog-card-transition"
+    <article class="hero bg-base-200 py-8 flex-1 flex flex-col items-center justify-start blog-card-transition"
         style="--blog-card-id: blog-card-<%= blogView.id %>">
         <div class="hero-content max-w-4xl 2xl:max-w-6xl flex flex-col w-full gap-0">
+            <% if (blogView.prevPost || blogView.nextPost) { %>
+                <% const adjacentCards = [
+                    { item: blogView.nextPost, label: blogView.nextLabel || 'Newer Album', isRight: false },
+                    { item: blogView.prevPost, label: blogView.prevLabel || 'Older Album', isRight: true },
+                ]; %>
+                <nav aria-label="Adjacent Posts" class="w-full mb-4 flex items-center justify-between gap-2 flex-wrap">
+                    <% adjacentCards.forEach((nav) => { %>
+                        <% if (nav.item) { %>
+                            <a href="<%= nav.item.link %>"
+                                class="inline-flex items-center gap-2 rounded-full bg-transparent hover:bg-base-content/10 border border-base-content/15 px-3.5 py-1.5 text-xs sm:text-sm no-underline transition-all duration-200 active:scale-[0.98] group max-w-full sm:max-w-[48%] <%= nav.isRight ? 'ml-auto' : '' %>"
+                                title="<%= nav.label %>: <%= nav.item.title %>">
+                                <% if (!nav.isRight) { %>
+                                    <%- include('icon.ejs', { name: 'back', iconClass: 'shrink-0 text-accent' }) %>
+                                    <span class="text-[11px] font-semibold uppercase tracking-wider text-accent shrink-0"><%= nav.label %></span>
+                                    <span class="font-medium text-base-content group-hover:text-primary transition-colors duration-200 truncate"><%= nav.item.title %></span>
+                                <% } else { %>
+                                    <span class="font-medium text-base-content group-hover:text-primary transition-colors duration-200 truncate"><%= nav.item.title %></span>
+                                    <span class="text-[11px] font-semibold uppercase tracking-wider text-accent shrink-0"><%= nav.label %></span>
+                                    <%- include('icon.ejs', { name: 'next', iconClass: 'shrink-0 text-accent' }) %>
+                                <% } %>
+                            </a>
+                        <% } %>
+                    <% }) %>
+                </nav>
+            <% } %>
+
             <!-- Blog Image -->
             <% if (blogView.imageUrl) { %>
                 <img src="<%= blogView.imageUrl %>"
@@ -29,17 +55,16 @@
                     style="--blog-image-id: blog-image-<%= blogView.id %>; aspect-ratio: 16/9;"
                     alt="<%= blogView.coverImageAlt || blogView.title %>" width="896" height="504" fetchpriority="high" decoding="async" />
             <% } %>
+
             <!-- Blog Title, Tags & Meta Header -->
-            <div class="w-full pt-6 pb-8 border-b border-base-content/10 flex flex-col gap-4">
-                <h1 class="text-4xl md:text-5xl font-bold text-accent leading-tight blog-title-transition text-center mb-2"
+            <div class="w-full pt-4 pb-6 border-b border-base-content/10 flex flex-col gap-4">
+                <h1 class="text-4xl md:text-5xl font-bold text-accent leading-tight blog-title-transition text-center mb-1"
                     style="--blog-title-id: blog-title-<%= blogView.id %>">
                     <%= blogView.title %>
                 </h1>
 
-                <!-- Tags -->
                 <%- include('badges.ejs', {
-                    badges: blogView.badges,
-                    isClimbing: blogView.isClimbing,
+                    badges: blogView.badges || [],
                     sizeClass: 'badge-lg',
                     wrapClass: 'flex flex-wrap gap-2',
                     stopPropagation: false
@@ -48,16 +73,18 @@
                 <!-- Back to Posts & Dates Meta Bar -->
                 <div class="flex justify-between items-center w-full text-sm text-base-content flex-wrap gap-4">
                     <div class="flex items-center gap-2 flex-wrap">
-                        <button type="button"
-                            onclick="if (window.history.length > 1) { window.history.back(); } else { window.location.href = '<%= blogView.backLink %>'; }"
-                            class="btn btn-ghost border border-base-content/15 btn-sm gap-2 rounded-full transition-all duration-200">
+                        <a href="/?album=<%= encodeURIComponent(blogView.id) %>"
+                            onclick="event.preventDefault(); const p = new URLSearchParams(window.location.search); p.set('album', '<%= blogView.id %>'); window.location.href = '/?' + p.toString();"
+                            class="btn btn-ghost bg-transparent hover:bg-base-content/10 border border-base-content/15 text-base-content hover:text-primary btn-sm gap-2 rounded-full transition-all duration-200 active:scale-[0.98]">
                             <%- include('icon.ejs', { name: 'back' }) %>
                             Back
-                        </button>
-                        <a href="/"
-                            class="btn btn-ghost border border-base-content/15 btn-sm gap-2 rounded-full transition-all duration-200">
-                            Gallery
                         </a>
+                        <% if (blogView.albumImages && blogView.albumImages.length) { %>
+                            <button type="button" disabled
+                                class="btn btn-accent btn-sm gap-2 rounded-full transition-all duration-200 shadow-sm">
+                                Download All (<%= blogView.albumImages.length %>)
+                            </button>
+                        <% } %>
                     </div>
                     <div class="text-right flex flex-col items-end gap-1">
                         <% const renderDateValue = (iso, formatted) => iso ? `<time datetime="${iso}"><strong>${formatted}</strong></time>` : `<strong>${formatted}</strong>`; %>
@@ -83,43 +110,38 @@
             </div>
 
             <% if (blogView.albumImages && blogView.albumImages.length) { %>
+            <%
+                const initialImgs = blogView.albumImages.slice(0, 24);
+                const buildMasonryCols = (colCount) => {
+                    const cols = Array.from({ length: colCount }, () => []);
+                    initialImgs.forEach((img, idx) => cols[idx % colCount].push({ img, idx }));
+                    return cols;
+                };
+            %>
             <section class="not-prose w-full px-4 sm:px-6 pb-8" aria-label="Album photos">
-                <div class="columns-2 sm:columns-3 gap-3 space-y-3">
-                    <% blogView.albumImages.forEach(function(img, idx) { %>
-                    <div class="relative break-inside-avoid overflow-hidden rounded-xl bg-base-300 shadow-sm">
-                        <img src="<%= img.thumbUrl %>" alt="<%= blogView.title %> photo <%= idx + 1 %>" referrerpolicy="no-referrer" loading="lazy" decoding="async" class="w-full h-auto object-cover" />
+                <div class="flex sm:hidden items-start gap-3">
+                    <% buildMasonryCols(2).forEach(function(colItems) { %>
+                    <div class="flex flex-1 min-w-0 flex-col gap-3">
+                        <% colItems.forEach(function({ img, idx }) { %>
+                        <div class="group relative overflow-hidden rounded-xl bg-base-300 shadow-sm">
+                            <img src="<%= img.thumbUrl %>" alt="<%= blogView.title %> photo <%= idx + 1 %>" referrerpolicy="no-referrer" loading="lazy" decoding="async" class="block w-full h-auto transition-transform duration-300 group-hover:scale-[1.03]" />
+                        </div>
+                        <% }); %>
+                    </div>
+                    <% }); %>
+                </div>
+                <div class="hidden sm:flex items-start gap-3">
+                    <% buildMasonryCols(3).forEach(function(colItems) { %>
+                    <div class="flex flex-1 min-w-0 flex-col gap-3">
+                        <% colItems.forEach(function({ img, idx }) { %>
+                        <div class="group relative overflow-hidden rounded-xl bg-base-300 shadow-sm">
+                            <img src="<%= img.thumbUrl %>" alt="<%= blogView.title %> photo <%= idx + 1 %>" referrerpolicy="no-referrer" loading="lazy" decoding="async" class="block w-full h-auto transition-transform duration-300 group-hover:scale-[1.03]" />
+                        </div>
+                        <% }); %>
                     </div>
                     <% }); %>
                 </div>
             </section>
-            <% } %>
-
-            <!-- Previous & Next Post Navigation -->
-            <% if (blogView.prevPost || blogView.nextPost) { %>
-                <% const postNoun = blogView.isClimbing ? 'Log' : 'Post'; %>
-                <% const adjacentCards = [
-                    { item: blogView.nextPost, label: blogView.nextLabel || `Newer ${postNoun}`, isRight: false },
-                    { item: blogView.prevPost, label: blogView.prevLabel || `Older ${postNoun}`, isRight: true },
-                ]; %>
-                <nav aria-label="Adjacent Posts" class="w-full mt-10 pt-8 border-t border-base-content/10 flex flex-col sm:flex-row justify-between items-stretch gap-4">
-                    <% adjacentCards.forEach((nav) => { %>
-                        <% if (nav.item) { %>
-                            <a href="<%= nav.item.link %>" class="w-full sm:w-80 card bg-base-100 hover:bg-base-200 border border-base-content/10 p-5 rounded-xl no-underline transition-all duration-200 group flex flex-col justify-between <%= nav.isRight ? 'sm:text-right' : '' %>">
-                                <span class="text-xs font-semibold uppercase tracking-wider text-accent flex items-center gap-1.5 <%= nav.isRight ? 'sm:justify-end' : '' %> mb-2">
-                                    <% if (!nav.isRight) { %><%- include('icon.ejs', { name: 'back' }) %><% } %>
-                                    <%= nav.label %>
-                                    <% if (nav.isRight) { %><%- include('icon.ejs', { name: 'next' }) %><% } %>
-                                </span>
-                                <span class="text-base font-bold text-base-content group-hover:text-primary transition-colors duration-200 line-clamp-2">
-                                    <%= nav.item.title %>
-                                </span>
-                                <span class="text-xs text-base-content/60 mt-3"><%= nav.item.formattedDate %></span>
-                            </a>
-                        <% } else if (!nav.isRight) { %>
-                            <div class="hidden sm:block"></div>
-                        <% } %>
-                    <% }) %>
-                </nav>
             <% } %>
         </div>
     </article>

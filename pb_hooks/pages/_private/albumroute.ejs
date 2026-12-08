@@ -3,7 +3,7 @@
     const reqObj = typeof request !== 'undefined' ? request : null
     const { isListView, isCanonicalPost, singleBlogView } = handleSinglePostRoute(!!isClimbing, params, data, reqObj, api, redirect)
     if (isListView) {
-        redirect('/', 302)
+        redirect('/', { status: 302 })
     }
 </script>
 

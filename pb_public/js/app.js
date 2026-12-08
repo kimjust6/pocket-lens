@@ -85,7 +85,7 @@
             }
         }
 
-        const HIDE_FOOTER_ROUTES = new Set(['home', 'album-detail', 'album-legacy', 'blog-detail', 'blog-legacy']);
+        const HIDE_FOOTER_ROUTES = new Set(['home']);
 
         function isFooterHiddenRoute(routeName) {
             return HIDE_FOOTER_ROUTES.has(routeName);
@@ -185,6 +185,25 @@
                 const visibleAlbumImages = computed(() => {
                     const all = post.value?.albumImages || [];
                     return all.slice(0, visibleAlbumCount.value);
+                });
+
+                const albumColumnCount = ref(typeof window !== 'undefined' && window.innerWidth >= 640 ? 3 : 2);
+
+                function updateAlbumColumnCount() {
+                    if (typeof window === 'undefined') return;
+                    const next = window.innerWidth >= 640 ? 3 : 2;
+                    if (albumColumnCount.value !== next) {
+                        albumColumnCount.value = next;
+                    }
+                }
+
+                const albumMasonryColumns = computed(() => {
+                    const count = albumColumnCount.value;
+                    const cols = Array.from({ length: count }, () => []);
+                    visibleAlbumImages.value.forEach((img, idx) => {
+                        cols[idx % count].push({ img, idx });
+                    });
+                    return cols;
                 });
 
                 const hasMoreAlbumImages = computed(() => {
@@ -301,65 +320,98 @@
                     }
                 }
 
-                function openLightbox(idx, { syncRoute = true } = {}) {
+                let lightboxOpeningToken = 0;
+                let pendingLightboxIdx = null;
+
+                async function openLightbox(idx, { syncRoute = true } = {}) {
                     const albumToken = currentAlbumToken;
-                    const len = post.value?.albumImages?.length || 0;
-                    if (idx < 0 || idx >= len) return;
-                    if (syncRoute) {
-                        syncLightboxQuery(idx, { replace: false });
+                    const images = post.value?.albumImages || [];
+                    const len = images.length;
+                    if (idx < 0 || idx >= len || !isDetailActive || albumToken !== currentAlbumToken) return;
+                    if (pendingLightboxIdx === idx || lightboxIndex.value === idx) return;
+                    const openToken = ++lightboxOpeningToken;
+                    pendingLightboxIdx = idx;
+
+                    const targetUrl = images[idx]?.fullUrl;
+                    if (targetUrl && window.BlogApi?.preloadImage) {
+                        await window.BlogApi.preloadImage(targetUrl, 150);
                     }
-                    activeMorphIndex.value = idx;
+                    if (
+                        !isDetailActive ||
+                        albumToken !== currentAlbumToken ||
+                        openToken !== lightboxOpeningToken ||
+                        pendingLightboxIdx !== idx
+                    ) {
+                        return;
+                    }
+                    if (!syncRoute) {
+                        const rawPhoto = route.query?.photo;
+                        const parsed = parseInt(String(rawPhoto || ''), 10);
+                        if (!Number.isFinite(parsed) || parsed - 1 !== idx) {
+                            pendingLightboxIdx = null;
+                            return;
+                        }
+                    }
+
                     runLocalViewTransition(async () => {
-                        if (!isDetailActive || albumToken !== currentAlbumToken) return;
+                        if (!isDetailActive || albumToken !== currentAlbumToken || openToken !== lightboxOpeningToken) return;
                         if (idx >= visibleAlbumCount.value) {
                             visibleAlbumCount.value = Math.min(len, idx + 1);
                         }
+                        pendingLightboxIdx = null;
                         lightboxIndex.value = idx;
                         setBodyScrollLock(true);
+                        if (syncRoute) {
+                            syncLightboxQuery(idx, { replace: false });
+                        }
                         await nextTick();
                     });
+                    preloadLightboxAdjacent(idx);
                 }
 
                 function closeLightbox({ syncRoute = true } = {}) {
+                    lightboxOpeningToken += 1;
+                    pendingLightboxIdx = null;
                     if (lightboxIndex.value === null) return;
                     if (syncRoute) {
                         syncLightboxQuery(null, { replace: true });
                     }
-                    activeMorphIndex.value = lightboxIndex.value;
-                    runLocalViewTransition(
-                        async () => {
-                            lightboxIndex.value = null;
-                            setBodyScrollLock(false);
-                            await nextTick();
-                        },
-                        () => {
-                            activeMorphIndex.value = null;
-                        }
-                    );
+                    runLocalViewTransition(async () => {
+                        lightboxIndex.value = null;
+                        setBodyScrollLock(false);
+                        await nextTick();
+                    });
+                }
+
+                function preloadLightboxAdjacent(idx) {
+                    const images = post.value?.albumImages || [];
+                    if (!images.length || !window.BlogApi?.preloadImage) return;
+                    if (idx + 1 < images.length && images[idx + 1]?.fullUrl) {
+                        window.BlogApi.preloadImage(images[idx + 1].fullUrl, 1000);
+                    }
+                    if (idx - 1 >= 0 && images[idx - 1]?.fullUrl) {
+                        window.BlogApi.preloadImage(images[idx - 1].fullUrl, 1000);
+                    }
                 }
 
                 function prevLightbox() {
                     if (lightboxIndex.value === null || lightboxIndex.value <= 0) return;
                     const nextIdx = lightboxIndex.value - 1;
+                    lightboxIndex.value = nextIdx;
                     syncLightboxQuery(nextIdx, { replace: true });
-                    runLocalViewTransition(async () => {
-                        lightboxIndex.value = nextIdx;
-                        await nextTick();
-                    });
+                    preloadLightboxAdjacent(nextIdx);
                 }
 
                 function nextLightbox() {
                     const len = post.value?.albumImages?.length || 0;
                     if (!len || lightboxIndex.value === null || lightboxIndex.value >= len - 1) return;
                     const nextIdx = lightboxIndex.value + 1;
+                    lightboxIndex.value = nextIdx;
+                    if (nextIdx >= visibleAlbumCount.value) {
+                        visibleAlbumCount.value = Math.min(len, nextIdx + 1);
+                    }
                     syncLightboxQuery(nextIdx, { replace: true });
-                    runLocalViewTransition(async () => {
-                        lightboxIndex.value = nextIdx;
-                        if (nextIdx >= visibleAlbumCount.value) {
-                            visibleAlbumCount.value = Math.min(len, nextIdx + 1);
-                        }
-                        await nextTick();
-                    });
+                    preloadLightboxAdjacent(nextIdx);
                 }
 
                 function photoFilename(idx) {
@@ -381,6 +433,8 @@
                 }
 
                 onMounted(() => {
+                    updateAlbumColumnCount();
+                    window.addEventListener('resize', updateAlbumColumnCount);
                     window.addEventListener('keydown', onLightboxKeyDown);
                     setupLoadMoreObserver();
                 });
@@ -388,6 +442,7 @@
                 onBeforeUnmount(() => {
                     isDetailActive = false;
                     cancelDownload();
+                    window.removeEventListener('resize', updateAlbumColumnCount);
                     window.removeEventListener('keydown', onLightboxKeyDown);
                     setBodyScrollLock(false);
                 });
@@ -411,11 +466,11 @@
                 });
 
                 function goBack() {
-                    if (window.history.state && window.history.state.back) {
-                        router.back();
-                    } else {
-                        router.push('/');
+                    const nextQuery = Object.assign({}, route.query || {});
+                    if (post.value?.id) {
+                        nextQuery.album = post.value.id;
                     }
+                    router.push({ path: '/', query: nextQuery });
                 }
 
                 watch(
@@ -461,6 +516,7 @@
                     nextLightbox,
                     photoFilename,
                     visibleAlbumImages,
+                    albumMasonryColumns,
                     hasMoreAlbumImages,
                     loadMoreSentinelRef,
                     loadMoreAlbumImages,
@@ -473,10 +529,10 @@
             template: `
                 <not-found-view v-if="notFound" :site-name="siteName" />
                 <route-error-view v-else-if="fetchError" @retry="loadPost" />
-                <div v-else-if="loading && !post" class="bg-base-200 py-24 min-h-[calc(100vh-4rem)] flex justify-center items-start">
+                <div v-else-if="loading && !post" class="bg-base-200 py-24 flex-1 flex justify-center items-start">
                     <span class="loading loading-spinner loading-lg text-accent" role="status" aria-label="Loading post"></span>
                 </div>
-                <article v-else-if="post" class="hero bg-base-200 py-8 min-h-[calc(100vh-4rem)] flex flex-col items-center justify-start blog-card-transition"
+                <article v-else-if="post" class="hero bg-base-200 py-8 flex-1 flex flex-col items-center justify-start blog-card-transition"
                     :style="'--blog-card-id: blog-card-' + post.id">
                     <div class="hero-content max-w-4xl 2xl:max-w-6xl flex flex-col w-full gap-0">
                         <adjacent-posts-nav
@@ -549,38 +605,43 @@
                         <prose-content :content="post.cleanContent" />
 
                         <section v-if="post.albumImages && post.albumImages.length" class="not-prose w-full px-4 sm:px-6 pb-8" aria-label="Album photos">
-                            <div class="columns-2 sm:columns-3 gap-3 space-y-3">
+                            <div class="flex items-start gap-3">
                                 <div
-                                    v-for="(img, idx) in visibleAlbumImages"
-                                    :key="img.thumbUrl || idx"
-                                    class="group relative break-inside-avoid overflow-hidden rounded-xl bg-base-300 shadow-sm"
+                                    v-for="(colItems, colIdx) in albumMasonryColumns"
+                                    :key="colIdx"
+                                    class="flex flex-1 min-w-0 flex-col gap-3"
                                 >
-                                    <button
-                                        type="button"
-                                        @click="openLightbox(idx)"
-                                        :aria-label="'View photo ' + (idx + 1)"
-                                        class="block w-full cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                                    <div
+                                        v-for="{ img, idx } in colItems"
+                                        :key="img.thumbUrl || idx"
+                                        class="group relative overflow-hidden rounded-xl bg-base-300 shadow-sm"
                                     >
-                                        <img
-                                            :src="img.thumbUrl"
-                                            :alt="post.title + ' photo ' + (idx + 1)"
-                                            referrerpolicy="no-referrer"
-                                            loading="lazy"
-                                            decoding="async"
-                                            :style="activeMorphIndex === idx && lightboxIndex === null ? { viewTransitionName: 'lightbox-photo' } : null"
-                                            class="w-full h-auto object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                                        />
-                                    </button>
-                                    <a
-                                        :href="'/api/album-photo?id=' + encodeURIComponent(post.id) + '&index=' + idx"
-                                        :download="photoFilename(idx)"
-                                        @click.stop
-                                        title="Download photo"
-                                        aria-label="Download photo"
-                                        class="btn btn-circle btn-xs absolute bottom-2 right-2 border-white/20 bg-black/60 text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100 hover:bg-black"
-                                    >
-                                        ↓
-                                    </a>
+                                        <button
+                                            type="button"
+                                            @click="openLightbox(idx)"
+                                            :aria-label="'View photo ' + (idx + 1)"
+                                            class="block w-full cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                                        >
+                                            <img
+                                                :src="img.thumbUrl"
+                                                :alt="post.title + ' photo ' + (idx + 1)"
+                                                referrerpolicy="no-referrer"
+                                                loading="lazy"
+                                                decoding="async"
+                                                class="block w-full h-auto transition-transform duration-300 group-hover:scale-[1.03]"
+                                            />
+                                        </button>
+                                        <a
+                                            :href="'/api/album-photo?id=' + encodeURIComponent(post.id) + '&index=' + idx"
+                                            :download="photoFilename(idx)"
+                                            @click.stop
+                                            title="Download photo"
+                                            aria-label="Download photo"
+                                            class="btn btn-circle btn-xs absolute bottom-2 right-2 border-white/20 bg-black/60 text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100 hover:bg-black"
+                                        >
+                                            ↓
+                                        </a>
+                                    </div>
                                 </div>
                             </div>
                             <div
@@ -593,70 +654,72 @@
                             </div>
                         </section>
 
-                        <div
-                            v-if="lightboxIndex !== null && post.albumImages && post.albumImages[lightboxIndex]"
-                            role="dialog"
-                            aria-modal="true"
-                            :aria-label="post.title + ' photo viewer'"
-                            class="not-prose fixed inset-0 z-50 flex items-center justify-center bg-black/95 p-1 sm:p-2 backdrop-blur-sm"
-                            @click.self="closeLightbox"
-                        >
-                            <button
-                                type="button"
-                                @click="closeLightbox"
-                                aria-label="Back to album"
-                                class="btn btn-sm gap-1.5 rounded-full absolute top-4 left-4 z-10 border-white/20 bg-black/60 text-white hover:bg-black"
+                        <teleport to="body">
+                            <div
+                                v-if="lightboxIndex !== null && post.albumImages && post.albumImages[lightboxIndex]"
+                                role="dialog"
+                                aria-modal="true"
+                                :aria-label="post.title + ' photo viewer'"
+                                style="view-transition-name: lightbox-overlay;"
+                                class="not-prose fixed inset-0 z-[100] flex h-screen w-screen items-center justify-center bg-black"
+                                @click.self="closeLightbox"
                             >
-                                <app-icon name="back" />
-                                Back
-                            </button>
-                            <div class="absolute top-4 left-1/2 z-10 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-xs font-medium tracking-wider text-white/90">
-                                {{ lightboxIndex + 1 }} / {{ post.albumImages.length }}
-                            </div>
-                            <div class="absolute top-4 right-4 z-10 flex items-center gap-2">
-                                <a
-                                    :href="'/api/album-photo?id=' + encodeURIComponent(post.id) + '&index=' + lightboxIndex"
-                                    :download="photoFilename(lightboxIndex)"
-                                    class="btn btn-sm rounded-full border-white/20 bg-black/60 text-white hover:bg-black"
-                                >
-                                    Download
-                                </a>
                                 <button
                                     type="button"
                                     @click="closeLightbox"
-                                    aria-label="Close photo"
-                                    title="Close (Esc)"
-                                    class="btn btn-circle btn-sm border-white/20 bg-black/60 text-white hover:bg-black"
+                                    aria-label="Back to album"
+                                    class="btn btn-sm gap-1.5 rounded-full absolute top-4 left-4 z-20 border-white/20 bg-black/70 text-white backdrop-blur-md hover:bg-black"
                                 >
-                                    <app-icon name="close" icon-class="h-4 w-4" />
+                                    <app-icon name="back" />
+                                    Back
+                                </button>
+                                <div class="pointer-events-none absolute top-4 left-1/2 z-20 -translate-x-1/2 rounded-full bg-black/70 px-3 py-1 text-xs font-medium tracking-wider text-white/90 backdrop-blur-md">
+                                    {{ lightboxIndex + 1 }} / {{ post.albumImages.length }}
+                                </div>
+                                <div class="absolute top-4 right-4 z-20 flex items-center gap-2">
+                                    <a
+                                        :href="'/api/album-photo?id=' + encodeURIComponent(post.id) + '&index=' + lightboxIndex"
+                                        :download="photoFilename(lightboxIndex)"
+                                        class="btn btn-sm rounded-full border-white/20 bg-black/70 text-white backdrop-blur-md hover:bg-black"
+                                    >
+                                        Download
+                                    </a>
+                                    <button
+                                        type="button"
+                                        @click="closeLightbox"
+                                        aria-label="Close photo"
+                                        title="Close (Esc)"
+                                        class="btn btn-circle btn-sm border-white/20 bg-black/70 text-white backdrop-blur-md hover:bg-black"
+                                    >
+                                        <app-icon name="close" icon-class="h-4 w-4" />
+                                    </button>
+                                </div>
+                                <button
+                                    v-if="lightboxIndex > 0"
+                                    type="button"
+                                    @click="prevLightbox"
+                                    aria-label="Previous photo"
+                                    class="btn btn-circle btn-md glass-nav-btn absolute left-4 top-1/2 z-20 -translate-y-1/2"
+                                >
+                                    <app-icon name="chevron-left" icon-class="h-5 w-5" />
+                                </button>
+                                <img
+                                    :src="post.albumImages[lightboxIndex].fullUrl"
+                                    :alt="post.title + ' photo ' + (lightboxIndex + 1)"
+                                    referrerpolicy="no-referrer"
+                                    class="max-h-full max-w-full w-auto h-auto object-contain select-none"
+                                />
+                                <button
+                                    v-if="lightboxIndex < post.albumImages.length - 1"
+                                    type="button"
+                                    @click="nextLightbox"
+                                    aria-label="Next photo"
+                                    class="btn btn-circle btn-md glass-nav-btn absolute right-4 top-1/2 z-20 -translate-y-1/2"
+                                >
+                                    <app-icon name="chevron-right" icon-class="h-5 w-5" />
                                 </button>
                             </div>
-                            <button
-                                v-if="lightboxIndex > 0"
-                                type="button"
-                                @click="prevLightbox"
-                                aria-label="Previous photo"
-                                class="btn btn-circle btn-md glass-nav-btn absolute left-4 top-1/2 z-10 -translate-y-1/2"
-                            >
-                                <app-icon name="chevron-left" icon-class="h-5 w-5" />
-                            </button>
-                            <img
-                                :src="post.albumImages[lightboxIndex].fullUrl"
-                                :alt="post.title + ' photo ' + (lightboxIndex + 1)"
-                                referrerpolicy="no-referrer"
-                                :style="lightboxIndex !== null ? { viewTransitionName: 'lightbox-photo' } : null"
-                                class="h-[96vh] w-[96vw] max-h-[96vh] max-w-[96vw] object-contain drop-shadow-2xl"
-                            />
-                            <button
-                                v-if="lightboxIndex < post.albumImages.length - 1"
-                                type="button"
-                                @click="nextLightbox"
-                                aria-label="Next photo"
-                                class="btn btn-circle btn-md glass-nav-btn absolute right-4 top-1/2 z-10 -translate-y-1/2"
-                            >
-                                <app-icon name="chevron-right" icon-class="h-5 w-5" />
-                            </button>
-                        </div>
+                        </teleport>
                     </div>
                 </article>
             `,
@@ -904,7 +967,7 @@
                     <input id="my-drawer-3" v-model="drawerOpen" type="checkbox" class="drawer-toggle" aria-label="Toggle navigation drawer" />
                     <div class="drawer-content flex min-h-full flex-col">
                         <site-navbar :navigation="navigation" :socials="socials" :navbar-title="navbarTitle" :navbar-subtitle="navbarSubtitle" :current-theme="currentTheme" :drawer-open="drawerOpen" @toggle-theme="onToggleTheme" />
-                        <main id="main-content" tabindex="-1" class="prose max-w-none flex-1 lg:pt-16" :class="{ 'pb-16 lg:pb-0': isFooterHiddenRoute($route.name) }">
+                        <main id="main-content" tabindex="-1" class="prose max-w-none flex-1 flex flex-col lg:pt-16" :class="{ 'pb-16 lg:pb-0 min-h-0 overflow-hidden': isFooterHiddenRoute($route.name) }">
                             <router-view :key="$route.name || $route.path"></router-view>
                         </main>
                     </div>

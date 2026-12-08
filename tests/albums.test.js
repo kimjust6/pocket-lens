@@ -241,7 +241,7 @@ describe("blog format & view-model helpers", () => {
         assert.deepEqual(extractedImages[0], {
             thumbUrl: "https://lh3.googleusercontent.com/pw/AP1GczTest123=w400-no",
             fullUrl: "https://lh3.googleusercontent.com/pw/AP1GczTest123=w1080-no",
-            downloadUrl: "https://lh3.googleusercontent.com/pw/AP1GczTest123=s0",
+            downloadUrl: "https://lh3.googleusercontent.com/pw/AP1GczTest123=d",
         });
         assert.deepEqual(buildAlbumImageUrls("https://lh3.googleusercontent.com/pw/AP1GczTest123"), extractedImages[0]);
 
