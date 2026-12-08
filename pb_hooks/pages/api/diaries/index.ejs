@@ -1,0 +1,44 @@
+<script server>
+    const { getDiariesPayload, prepareDiarySingleViewData } = require(
+        `${__hooks}/pages/utils/albums.js`
+    )
+    const { SITE_NAME } = require(`${__hooks}/pages/utils/constants.js`)
+
+    const id = params?.id ? String(params.id).trim() : ''
+    const siteName = data?.siteName || SITE_NAME
+
+    if (id) {
+        const entry = prepareDiarySingleViewData(null, { id })
+        if (entry) {
+            response.header(
+                'Cache-Control',
+                'public, max-age=120, stale-while-revalidate=600'
+            )
+            response.json(200, {
+                type: 'diary-detail',
+                found: true,
+                pageTitle: `${entry.title} | ${siteName}`,
+                entry,
+            })
+        } else {
+            response.json(404, {
+                type: 'not-found',
+                found: false,
+                pageTitle: `404 - Page Not Found | ${siteName}`,
+            })
+        }
+    } else {
+        const query = params?.query ? String(params.query).trim() : ''
+        const payload = getDiariesPayload({ query })
+        response.header(
+            'Cache-Control',
+            'public, max-age=120, stale-while-revalidate=600'
+        )
+        response.json(200, {
+            type: 'diary-list',
+            pageTitle: `Diary | ${siteName}`,
+            items: payload.items,
+            query: payload.query,
+        })
+    }
+</script>

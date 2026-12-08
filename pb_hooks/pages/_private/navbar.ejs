@@ -31,15 +31,27 @@
     <div class="flex-1 flex items-center min-w-0">
         <a
             href="/"
-            class="flex flex-col min-w-0 max-w-full leading-tight font-semibold tracking-tight hover:text-accent transition-colors duration-200 no-underline text-base-content"
+            class="group flex items-center gap-2.5 sm:gap-3 min-w-0 max-w-full leading-tight font-semibold tracking-tight hover:text-accent transition-colors duration-200 no-underline text-base-content"
             aria-current="<%= data.currentPath === '/' ? 'page' : 'false' %>"
         >
-            <span class="text-sm sm:text-lg truncate"
-                ><%= data.navbarTitle || "Through Frank's Frame" %></span
-            >
-            <span class="text-[11px] font-normal text-base-content/55 truncate"
-                ><%= data.navbarSubtitle || 'Visual Stories' %></span
-            >
+            <img
+                src="/images/signature.png"
+                alt=""
+                aria-hidden="true"
+                width="43"
+                height="36"
+                decoding="async"
+                class="h-8 sm:h-9 w-auto shrink-0 object-contain dark:invert opacity-90 group-hover:opacity-100 transition-opacity duration-200"
+            />
+            <span class="flex flex-col min-w-0">
+                <span class="text-sm sm:text-lg truncate"
+                    ><%= data.navbarTitle || "Through Frank's Frame" %></span
+                >
+                <span
+                    class="text-[11px] font-normal text-base-content/55 truncate"
+                    ><%= data.navbarSubtitle || 'Visual Stories' %></span
+                >
+            </span>
         </a>
     </div>
     <div class="hidden flex-none lg:flex items-center gap-6 px-2 text-sm">
@@ -59,13 +71,12 @@
         class="hidden lg:flex flex-none items-center gap-4 lg:gap-5 mr-2 sm:mr-3"
     >
         <% data.socials.forEach(function(social) { %>
-        <% const isInternal =
-        social.url && social.url.startsWith('/'); %>
+        <% const isBlankTarget = social.target ? social.target === '_blank' : !(social.url && social.url.startsWith('/')); %>
         <li>
             <a
                 href="<%= social.url %>"
-                target="<%= isInternal ? '_self' : '_blank' %>"
-                rel="<%= isInternal ? '' : 'noopener noreferrer' %>"
+                target="<%= isBlankTarget ? '_blank' : '_self' %>"
+                rel="<%= isBlankTarget ? 'noopener noreferrer' : '' %>"
                 aria-label="<%= social.name %>"
                 title="<%= social.name %>"
                 class="flex items-center text-base-content/75 hover:text-accent transition-colors duration-200 no-underline text-xs sm:text-sm font-medium"

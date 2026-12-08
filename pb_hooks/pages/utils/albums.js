@@ -10,6 +10,11 @@ const {
     getAdjacentPosts,
     getNavbarLinks,
     getSiteSettings,
+    getStaticPagesMap,
+    getPageBySlug,
+    getDiaries,
+    getDiaryById,
+    getAdjacentDiaries,
 } = require('./pocket.js')
 
 module.exports = Object.assign(
@@ -19,5 +24,14 @@ module.exports = Object.assign(
     seo,
     viewModels,
     routeHandlers,
-    { getAdjacentPosts, getNavbarLinks, getSiteSettings }
+    {
+        getAdjacentPosts,
+        getNavbarLinks,
+        getSiteSettings,
+        getStaticPagesMap,
+        getPageBySlug,
+        getDiaries,
+        getDiaryById,
+        getAdjacentDiaries,
+    }
 )

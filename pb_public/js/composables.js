@@ -84,7 +84,7 @@
     /**
      * Manage a debounced search timer with clean cancellation on submit/clear/unmount.
      */
-    function useDebouncedSearch(onTrigger, delayMs = 500) {
+    function useDebouncedSearch(onTrigger, delayMs = 600) {
         let timer = null
 
         function cancel() {

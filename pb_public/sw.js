@@ -1,11 +1,12 @@
 // Frame Portfolio Service Worker - Static Asset & Image Caching Only (HTML/Theme is never cached)
-const CACHE_VERSION = 'v14'
+const CACHE_VERSION = 'v18'
 const STATIC_CACHE = `frame-static-${CACHE_VERSION}`
 const IMAGES_CACHE = `frame-images-${CACHE_VERSION}`
 
 const PRECACHE_ASSETS = [
     '/app.css',
     '/site.webmanifest',
+    '/images/signature.png',
     '/icons/favicon.svg',
     '/icons/favicon-32x32.png',
     '/icons/favicon-16x16.png',

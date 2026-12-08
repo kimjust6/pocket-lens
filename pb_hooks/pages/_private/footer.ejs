@@ -10,15 +10,18 @@
                 class="text-base-content text-sm flex gap-6 flex-row flex-wrap justify-center items-center"
             >
                 <% (data.socials || []).forEach(social => { %>
+                <% const isBlankTarget = social.target ? social.target === '_blank' : !(social.url && social.url.startsWith('/')); %>
                 <li>
                     <a
                         href="<%= social.url %>"
-                        target="_blank"
-                        rel="noopener noreferrer"
+                        target="<%= isBlankTarget ? '_blank' : '_self' %>"
+                        rel="<%= isBlankTarget ? 'noopener noreferrer' : '' %>"
                         class="font-medium text-base-content hover:text-secondary transition-colors duration-200 no-underline"
                     >
                         <%= social.name %>
+                        <% if (isBlankTarget) { %>
                         <span class="sr-only">(opens in a new tab)</span>
+                        <% } %>
                     </a>
                 </li>
                 <% }) %>
@@ -39,6 +42,15 @@
                 </li>
             </ul>
         </nav>
+        <img
+            src="/images/signature.png"
+            alt="Frank H. signature"
+            width="58"
+            height="48"
+            loading="lazy"
+            decoding="async"
+            class="h-10 sm:h-12 w-auto object-contain dark:invert opacity-75"
+        />
         <p class="opacity-60">
             <%= data.footerText || `© ${new Date().getFullYear()} Frank H. All
             rights reserved.` %>

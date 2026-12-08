@@ -203,7 +203,7 @@ function getReadingStats(record, isClimbing, precomputedLeadText = null) {
         const extraClean = extraFields.length
             ? extractPreviewText(
                   extraFields
-                      .map((field) => record.getString(field) || '')
+                      .map((field) => getRecordString(record, field))
                       .join(' ')
               )
             : ''
@@ -212,7 +212,7 @@ function getReadingStats(record, isClimbing, precomputedLeadText = null) {
             : precomputedLeadText
     } else {
         const rawContent = contentFields
-            .map((field) => record.getString(field) || '')
+            .map((field) => getRecordString(record, field))
             .join(' ')
         cleanFull = extractPreviewText(rawContent)
     }
@@ -359,7 +359,7 @@ function toNoCookie(s) {
  */
 function extractPostTags(record) {
     if (!record) return []
-    const rawTags = record.getString('tags')
+    const rawTags = getRecordString(record, 'tags')
     if (!rawTags) return []
     return rawTags
         .split(';')

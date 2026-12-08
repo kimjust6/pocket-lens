@@ -1,10 +1,11 @@
 <script server>
     const { applyStaticPageMetadata } = require(`${__hooks}/pages/utils/seo.js`)
-    const { STATIC_PAGES } = require(`${__hooks}/pages/utils/constants.js`)
-    const pageDef = STATIC_PAGES[pageKey] || { heading: '', sections: [] }
+    const { getPageBySlug } = require(`${__hooks}/pages/utils/pocket.js`)
+    const pageDef = getPageBySlug(pageKey)
     applyStaticPageMetadata(data?.metadata, pageKey, {
         siteName: data?.siteName,
         authorName: data?.authorName,
+        pageDef,
     })
     data.initialRouteData = {
         type: 'static-page',
@@ -15,6 +16,18 @@
     <% if (pageDef.heading) { %>
     <h1 class="text-3xl font-bold mb-6 text-accent"><%= pageDef.heading %></h1>
     <% } %>
+    <% if (pageDef.coverImageUrl) { %>
+    <img
+        src="<%= pageDef.coverImageUrl %>"
+        alt="<%= pageDef.coverImageAlt || pageDef.heading %>"
+        loading="lazy"
+        decoding="async"
+        class="mb-8 w-full max-h-96 rounded-2xl object-cover shadow-md"
+    />
+    <% } %>
+    <% if (pageDef.content) { %>
+    <div class="prose max-w-none text-base-content"><%- pageDef.content %></div>
+    <% } else { %>
     <div class="space-y-6 text-base-content">
         <% (pageDef.sections || []).forEach((sec) => { %>
         <section>
@@ -25,4 +38,5 @@
         </section>
         <% }) %>
     </div>
+    <% } %>
 </div>

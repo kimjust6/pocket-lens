@@ -18,6 +18,12 @@ const {
     getLensAlbumsPayload,
     getNavbarLinks,
     getSiteSettings,
+    getStaticPagesMap,
+    getPageBySlug,
+    getDiaries,
+    getDiaryById,
+    getDiariesPayload,
+    prepareDiarySingleViewData,
 } = require('../pb_hooks/pages/utils/albums.js')
 const {
     extractAlbumImagesFromHtml,
@@ -254,23 +260,43 @@ describe('album format & view-model helpers', () => {
         })
         assert.equal(ctx.lcpPreload.href, '/img.webp?thumb=1000x0')
         assert.equal(ctx.lcpPreload.sizes, '(max-width: 1024px) 100vw, 896px')
-        assert.equal(ctx.appConfig.staticPages.length, 3)
+        assert.equal(ctx.appConfig.staticPages.length, 4)
     })
 
-    it('filters navbar links to safe URLs and preserves order', () => {
+    it('filters navbar links to safe URLs, resolves target, and preserves order', () => {
         const links = getNavbarLinks({
             bypassCache: true,
             findRecords: () => [
                 { text: 'Portfolio', link: 'https://www.jkim.win' },
                 { text: 'FAQ', link: '/faq' },
+                {
+                    text: 'External Self',
+                    link: 'https://example.com',
+                    target: '_self',
+                },
+                {
+                    text: 'Internal Blank',
+                    link: '/about',
+                    target: '_blank',
+                },
                 { text: 'XSS', link: 'javascript:alert(1)' },
                 { text: 'Proto', link: '//evil.example/x' },
                 { text: 'Empty', link: '' },
             ],
         })
         assert.deepEqual(links, [
-            { name: 'Portfolio', url: 'https://www.jkim.win' },
-            { name: 'FAQ', url: '/faq' },
+            {
+                name: 'Portfolio',
+                url: 'https://www.jkim.win',
+                target: '_blank',
+            },
+            { name: 'FAQ', url: '/faq', target: '_self' },
+            {
+                name: 'External Self',
+                url: 'https://example.com',
+                target: '_self',
+            },
+            { name: 'Internal Blank', url: '/about', target: '_blank' },
         ])
     })
 
@@ -299,6 +325,169 @@ describe('album format & view-model helpers', () => {
             ],
         })
         assert.equal(customFooter.footer_text, 'Custom Footer Text')
+    })
+
+    it('loads pages by slug, sanitizes HTML content, and falls back to STATIC_PAGES', () => {
+        const pagesMap = getStaticPagesMap({
+            bypassCache: true,
+            findRecords: () => [
+                {
+                    id: 'page123',
+                    collectionId: 'pages',
+                    slug: 'about',
+                    title: 'About Frank',
+                    description: 'Custom about description',
+                    content:
+                        '<p>Hello <strong>world</strong></p><script>alert(1)</script><img src="x" onerror="alert(2)">',
+                    coverImage: 'hero.jpg',
+                    coverImageAlt: 'Portrait',
+                },
+                {
+                    id: 'bad1',
+                    slug: '../etc/passwd',
+                    title: 'Invalid Slug',
+                    content: '<p>ignored</p>',
+                },
+            ],
+        })
+
+        assert.equal(pagesMap.about.heading, 'About Frank')
+        assert.equal(pagesMap.about.description, 'Custom about description')
+        assert.equal(
+            pagesMap.about.content,
+            '<p>Hello <strong>world</strong></p><img src="x">'
+        )
+        assert.equal(
+            pagesMap.about.coverImageUrl,
+            '/api/files/pages/page123/hero.jpg'
+        )
+        assert.equal(pagesMap.about.coverImageAlt, 'Portrait')
+        assert.equal(pagesMap['../etc/passwd'], undefined)
+
+        // Built-in fallback preserved for pages not overridden in DB
+        assert.equal(pagesMap.faq.heading, 'Frequently Asked Questions')
+        assert.equal(pagesMap.faq.content, '')
+        assert.ok(Array.isArray(pagesMap.faq.sections))
+
+        // getPageBySlug resolves DB override, fallback, and empty/unknown slugs safely
+        const aboutPage = getPageBySlug('ABOUT', {
+            bypassCache: true,
+            findRecords: () => [
+                {
+                    id: 'page123',
+                    slug: 'about',
+                    title: 'About Me',
+                    content: '<p>Bio</p>',
+                },
+            ],
+        })
+        assert.equal(aboutPage.heading, 'About Me')
+        assert.equal(aboutPage.content, '<p>Bio</p>')
+
+        const emptyPage = getPageBySlug('')
+        assert.equal(emptyPage.heading, '')
+        assert.deepEqual(emptyPage.sections, [])
+    })
+
+    it('loads displayed diaries, filters by query, and prepares single diary view data', () => {
+        const mockRecords = [
+            {
+                id: 'd1',
+                collectionId: 'diaries',
+                title: 'Morning Coffee in Kyoto',
+                description: '',
+                content:
+                    '<p>Quiet streets and pour-over coffee.</p><script>evil()</script>',
+                coverImage: 'kyoto.jpg',
+                tags: 'travel;kyoto',
+                manualPublishDate: '2026-10-01 09:00:00.000Z',
+                isDisplayed: true,
+            },
+            {
+                id: 'd2',
+                collectionId: 'diaries',
+                title: 'Draft Entry',
+                content: '<p>Should stay hidden</p>',
+                isDisplayed: false,
+            },
+            {
+                id: 'd3',
+                collectionId: 'diaries',
+                title: 'Rainy Walk',
+                description: 'A walk in the rain',
+                content: '<p>Umbrellas everywhere.</p>',
+                tags: 'street',
+                manualPublishDate: '2026-09-15 12:00:00.000Z',
+                isDisplayed: true,
+            },
+        ]
+
+        const displayed = getDiaries({
+            findRecords: () => mockRecords,
+        })
+        assert.deepEqual(
+            displayed.map((r) => r.id),
+            ['d1', 'd3']
+        )
+
+        const searched = getDiaries({
+            query: 'kyoto',
+            findRecords: () => mockRecords,
+        })
+        assert.deepEqual(
+            searched.map((r) => r.id),
+            ['d1']
+        )
+
+        const payload = getDiariesPayload({ records: displayed })
+        assert.equal(payload.items.length, 2)
+        assert.equal(
+            payload.items[0].postUrl,
+            '/diary/morning-coffee-in-kyoto/d1'
+        )
+        assert.equal(
+            payload.items[0].description,
+            'Quiet streets and pour-over coffee.'
+        )
+        assert.equal(
+            payload.items[0].thumbUrl,
+            '/api/files/diaries/d1/kyoto.jpg?thumb=600x0'
+        )
+
+        const searchedPayload = getDiariesPayload({
+            query: '<b>kyoto</b>',
+            findRecords: () => mockRecords,
+        })
+        assert.equal(searchedPayload.query, 'kyoto')
+        assert.deepEqual(
+            searchedPayload.items.map((item) => item.id),
+            ['d1']
+        )
+        assert.deepEqual(payload.items[0].tags, ['travel', 'kyoto'])
+
+        assert.equal(
+            getDiaryById('d2', {
+                findById: (id) => mockRecords.find((r) => r.id === id),
+            }),
+            null
+        )
+
+        const detail = prepareDiarySingleViewData(
+            null,
+            { id: 'd1' },
+            {
+                findById: (id) => mockRecords.find((r) => r.id === id),
+                findRecords: () => mockRecords,
+            }
+        )
+        assert.equal(detail.title, 'Morning Coffee in Kyoto')
+        assert.equal(
+            detail.content,
+            '<p>Quiet streets and pour-over coffee.</p>'
+        )
+        assert.equal(detail.nextPost, null)
+        assert.equal(detail.prevPost.id, 'd3')
+        assert.equal(detail.prevPost.link, '/diary/rainy-walk/d3')
     })
 
     it('extracts album cover from Google Photos or og:image when coverImage is empty', () => {

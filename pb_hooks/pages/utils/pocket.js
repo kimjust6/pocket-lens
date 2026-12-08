@@ -1,13 +1,17 @@
 const {
     POCKET_ALBUMS,
+    POCKET_DIARIES,
     POCKET_NAVBAR_LINKS,
+    POCKET_PAGES,
     POCKET_SITE_SETTINGS,
     POCKET_COLLECTION_ADMIN_SETTINGS,
     AUTHOR_SHORT_NAME,
     DEFAULT_SITE_SETTINGS,
+    STATIC_PAGES,
     getPostTypeConfig,
 } = require('./constants')
 const { decodeHttpBody } = require('./http')
+const { sanitizeHtml } = require('./format')
 
 /**
  * Create a lightweight bounded in-memory TTL cache keyed by string.
@@ -641,7 +645,7 @@ function isSafeNavUrl(url) {
 /**
  * Fetch displayed navbar links from `navbar_links` sorted by `sortOrder,created` (with 60s TTL cache).
  * @param {Object} [options]
- * @returns {Array<{ name: string, url: string }>}
+ * @returns {Array<{ name: string, url: string, target: '_blank' | '_self' }>}
  */
 function getNavbarLinks(options = {}) {
     const findRecords = options.findRecords
@@ -664,18 +668,30 @@ function getNavbarLinks(options = {}) {
                       0
                   )) || []
         const items = records
-            .map((r) => ({
-                name: String(
+            .map((r) => {
+                const name = String(
                     typeof r.getString === 'function'
                         ? r.getString('text')
                         : r.text || ''
-                ).trim(),
-                url: String(
+                ).trim()
+                const url = String(
                     typeof r.getString === 'function'
                         ? r.getString('link')
                         : r.link || ''
-                ).trim(),
-            }))
+                ).trim()
+                const rawTarget = String(
+                    typeof r.getString === 'function'
+                        ? r.getString('target')
+                        : r.target || ''
+                ).trim()
+                const target =
+                    rawTarget === '_blank' || rawTarget === '_self'
+                        ? rawTarget
+                        : url.startsWith('/')
+                          ? '_self'
+                          : '_blank'
+                return { name, url, target }
+            })
             .filter((item) => item.name && isSafeNavUrl(item.url))
         if (!findRecords) {
             navbarLinksCache.set('links', items)
@@ -753,6 +769,260 @@ function getSiteSettings(options = {}) {
     return applyDynamicDefaults(merged)
 }
 
+const pagesCache = createTtlCache(60 * 1000)
+
+function readRecordStr(record, field) {
+    if (!record) return ''
+    if (typeof record.getString === 'function') {
+        return String(record.getString(field) || '').trim()
+    }
+    return String(record[field] || '').trim()
+}
+
+function cloneStaticPageFallback(key, def) {
+    return {
+        path: def?.path || `/${key}`,
+        name: def?.name || key,
+        slug: key,
+        heading: def?.heading || '',
+        description: def?.description || '',
+        content: '',
+        coverImageUrl: '',
+        coverImageAlt: '',
+        sections: Array.isArray(def?.sections) ? def.sections : [],
+    }
+}
+
+function normalizePageRecord(record, fallback) {
+    const slug = readRecordStr(record, 'slug').toLowerCase()
+    const base = fallback || cloneStaticPageFallback(slug, null)
+    const title = readRecordStr(record, 'title') || base.heading || ''
+    const description =
+        readRecordStr(record, 'description') || base.description || ''
+    const rawContent = readRecordStr(record, 'content')
+    const content = rawContent ? sanitizeHtml(rawContent) : ''
+    const coverImage = readRecordStr(record, 'coverImage')
+    const coverImageAlt = readRecordStr(record, 'coverImageAlt') || title
+    const id = readRecordStr(record, 'id')
+    const collectionId = readRecordStr(record, 'collectionId') || POCKET_PAGES
+    const coverImageUrl =
+        coverImage && id
+            ? `/api/files/${encodeURIComponent(collectionId)}/${encodeURIComponent(id)}/${encodeURIComponent(coverImage)}`
+            : ''
+
+    return {
+        path: base.path || `/${slug}`,
+        name: base.name || slug,
+        slug: slug || base.name,
+        heading: title,
+        description,
+        content,
+        coverImageUrl,
+        coverImageAlt,
+        sections: base.sections || [],
+    }
+}
+
+/**
+ * Fetch displayed `pages` records keyed by slug, merged with `STATIC_PAGES` defaults (60s TTL cache).
+ * @param {Object} [options]
+ * @returns {Object}
+ */
+function getStaticPagesMap(options = {}) {
+    const findRecords = options.findRecords
+    if (!findRecords && !options.bypassCache) {
+        const cached = pagesCache.get('all')
+        if (cached !== undefined) return cached
+    }
+
+    const merged = {}
+    Object.keys(STATIC_PAGES).forEach((key) => {
+        merged[key] = cloneStaticPageFallback(key, STATIC_PAGES[key])
+    })
+
+    if (!findRecords && typeof $app === 'undefined') {
+        return merged
+    }
+
+    try {
+        const records =
+            (findRecords
+                ? findRecords()
+                : $app.findRecordsByFilter(
+                      POCKET_PAGES,
+                      'isDisplayed = true',
+                      'slug,created',
+                      100,
+                      0
+                  )) || []
+        records.forEach((rec) => {
+            const slug = readRecordStr(rec, 'slug').toLowerCase()
+            if (!slug || !/^[a-z0-9-]+$/.test(slug)) return
+            merged[slug] = normalizePageRecord(rec, STATIC_PAGES[slug])
+        })
+        if (!findRecords) {
+            pagesCache.set('all', merged)
+        }
+    } catch (err) {
+        try {
+            $app.logger().warn('Error querying pages', 'error', err)
+        } catch (_) {}
+    }
+    return merged
+}
+
+/**
+ * Resolve a single page by slug from `pages`, falling back to `STATIC_PAGES`.
+ * @param {string} slug
+ * @param {Object} [options]
+ * @returns {Object}
+ */
+function getPageBySlug(slug, options = {}) {
+    const key = String(slug || '')
+        .trim()
+        .toLowerCase()
+    if (!key) {
+        return cloneStaticPageFallback('', null)
+    }
+    const pages = getStaticPagesMap(options)
+    return pages[key] || cloneStaticPageFallback(key, null)
+}
+
+/**
+ * Fetch displayed diary posts from `diaries`, ordered by `-manualPublishDate,-created`.
+ * @param {Object} [options]
+ * @returns {Array<Object>}
+ */
+function getDiaries(options = {}) {
+    const findRecords = options.findRecords
+    if (!findRecords && typeof $app === 'undefined') return []
+
+    const query = String(options.query || '').trim()
+    const limit = Math.max(1, Math.min(200, Number(options.limit) || 100))
+    const offset = Math.max(0, Number(options.offset) || 0)
+
+    try {
+        if (findRecords) {
+            const all = findRecords() || []
+            const displayed = all.filter((r) => {
+                const val =
+                    typeof r.getBool === 'function'
+                        ? r.getBool('isDisplayed')
+                        : r.isDisplayed
+                return val === true
+            })
+            if (!query) return displayed.slice(offset, offset + limit)
+            const q = query.toLowerCase()
+            return displayed
+                .filter((r) => {
+                    const fields = ['title', 'tags', 'description', 'content']
+                    return fields.some((f) =>
+                        readRecordStr(r, f).toLowerCase().includes(q)
+                    )
+                })
+                .slice(offset, offset + limit)
+        }
+
+        let filter = 'isDisplayed = true'
+        const params = {}
+        if (query) {
+            const built = buildSearchFilter(
+                ['title', 'tags', 'description', 'content'],
+                query
+            )
+            if (built.filter) {
+                filter = `${filter} && (${built.filter})`
+                Object.assign(params, built.params)
+            }
+        }
+        return (
+            $app.findRecordsByFilter(
+                POCKET_DIARIES,
+                filter,
+                '-manualPublishDate,-created',
+                limit,
+                offset,
+                params
+            ) || []
+        )
+    } catch (err) {
+        try {
+            $app.logger().warn('Error querying diaries', 'error', err)
+        } catch (_) {}
+        return []
+    }
+}
+
+/**
+ * Fetch a single displayed diary post by ID from `diaries`.
+ * @param {string} id
+ * @param {Object} [options]
+ * @returns {Object|null}
+ */
+function getDiaryById(id, options = {}) {
+    const cleanId = String(id || '').trim()
+    if (!cleanId) return null
+    const findById = options.findById
+    if (!findById && typeof $app === 'undefined') return null
+
+    try {
+        if (findById) {
+            const rec = findById(cleanId)
+            if (!rec) return null
+            const displayed =
+                typeof rec.getBool === 'function'
+                    ? rec.getBool('isDisplayed')
+                    : rec.isDisplayed
+            return displayed === true ? rec : null
+        }
+        const records =
+            $app.findRecordsByFilter(
+                POCKET_DIARIES,
+                'id = {:id} && isDisplayed = true',
+                '',
+                1,
+                0,
+                { id: cleanId }
+            ) || []
+        return records[0] || null
+    } catch (_) {
+        return null
+    }
+}
+
+/**
+ * Resolve adjacent (newer/older) diary posts relative to `id`.
+ * @param {string} id
+ * @param {Object} [options]
+ * @returns {{ prevPost: Object|null, nextPost: Object|null }}
+ */
+function getAdjacentDiaries(id, options = {}) {
+    const cleanId = String(id || '').trim()
+    if (!cleanId) return { prevPost: null, nextPost: null }
+    const list = getDiaries(options)
+    const idx = list.findIndex((r) => readRecordStr(r, 'id') === cleanId)
+    if (idx === -1) return { prevPost: null, nextPost: null }
+    const formatAdj = (rec) => {
+        if (!rec) return null
+        const recId = readRecordStr(rec, 'id')
+        const title = readRecordStr(rec, 'title')
+        return {
+            id: recId,
+            title,
+            link: `/diary/${encodeURIComponent(
+                title
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]+/g, '-')
+                    .replace(/^-|-$/g, '') || 'entry'
+            )}/${encodeURIComponent(recId)}`,
+        }
+    }
+    return {
+        nextPost: idx > 0 ? formatAdj(list[idx - 1]) : null,
+        prevPost: idx < list.length - 1 ? formatAdj(list[idx + 1]) : null,
+    }
+}
+
 module.exports = {
     createTtlCache,
     getPostById,
@@ -762,6 +1032,8 @@ module.exports = {
     getLatestAlbumUpdateDate,
     getSitemapPosts,
     POCKET_ALBUMS,
+    POCKET_DIARIES,
+    POCKET_PAGES,
     buildSearchFilter,
     getAdjacentPosts,
     getAdjacentLabels,
@@ -769,6 +1041,11 @@ module.exports = {
     resolveAlbumSort,
     getNavbarLinks,
     getSiteSettings,
+    getStaticPagesMap,
+    getPageBySlug,
+    getDiaries,
+    getDiaryById,
+    getAdjacentDiaries,
     getAdminSetting,
     setAdminSetting,
     getConfigValue,

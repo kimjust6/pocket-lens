@@ -1,5 +1,7 @@
 const POCKET_ALBUMS = 'albums'
+const POCKET_DIARIES = 'diaries'
 const POCKET_NAVBAR_LINKS = 'navbar_links'
+const POCKET_PAGES = 'pages'
 const POCKET_SITE_SETTINGS = 'site_settings'
 
 const POCKET_COLLECTION_ADMIN_SETTINGS = 'admin_settings'
@@ -19,12 +21,9 @@ const TWITTER_HANDLE = '@MatchaLatteTea'
 const SITE_NAVIGATION = []
 
 const SITE_SOCIALS = [
-    { name: 'Portfolio', url: 'https://www.jkim.win' },
-    { name: 'Instagram', url: 'https://www.instagram.com/ilyfrankh/' },
-    {
-        name: 'Bluesky',
-        url: 'https://bsky.app/profile/milklattetea.bsky.social',
-    },
+    { name: 'photos', url: '/', target: '_self' },
+    { name: 'diary', url: '/diary', target: '_self' },
+    { name: 'about', url: '/about', target: '_self' },
 ]
 
 const DEFAULT_SITE_SETTINGS = {
@@ -79,6 +78,17 @@ const IMAGE_SIZES = {
 }
 
 const STATIC_PAGES = {
+    about: {
+        path: '/about',
+        name: 'about',
+        heading: 'About',
+        sections: [
+            {
+                title: "Through Frank's Frame",
+                body: 'A photography portfolio and visual gallery by Frank Huang, featuring curated photo albums and visual stories.',
+            },
+        ],
+    },
     faq: {
         path: '/faq',
         name: 'faq',
@@ -136,7 +146,9 @@ const STATIC_PAGES = {
 
 module.exports = {
     POCKET_ALBUMS,
+    POCKET_DIARIES,
     POCKET_NAVBAR_LINKS,
+    POCKET_PAGES,
     POCKET_SITE_SETTINGS,
     POCKET_COLLECTION_ADMIN_SETTINGS,
     POCKET_ADMIN_GA_API_SECRET,

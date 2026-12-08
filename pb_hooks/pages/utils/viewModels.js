@@ -1,4 +1,5 @@
 const {
+    POCKET_DIARIES,
     SITE_NAME,
     AUTHOR_SHORT_NAME,
     getPostTypeConfig,
@@ -9,6 +10,9 @@ const {
     getAlbums,
     getAdjacentPosts,
     getLensAlbumPosts,
+    getDiaries,
+    getDiaryById,
+    getAdjacentDiaries,
 } = require('./pocket.js')
 const format = require('./format.js')
 const analytics = require('./analytics.js')
@@ -510,6 +514,92 @@ function getLensAlbumsPayload(options = {}) {
     })
 }
 
+/**
+ * Format a `diaries` record into a JSON-safe card/list view model.
+ * @param {Object} record
+ * @returns {Object|null}
+ */
+function formatDiaryCard(record) {
+    if (!record) return null
+    const id = getRecordString(record, 'id')
+    if (!id) return null
+    const collectionId =
+        getRecordString(record, 'collectionId') || POCKET_DIARIES
+    const title = getRecordString(record, 'title') || 'Untitled'
+    const rawDescription = getRecordString(record, 'description')
+    const rawContent = getRecordString(record, 'content')
+    const sanitizedContent = rawContent ? format.sanitizeHtml(rawContent) : ''
+    const preview = rawDescription || extractPreviewText(sanitizedContent) || ''
+    const coverImage = getRecordString(record, 'coverImage')
+    const coverImageAlt = getRecordString(record, 'coverImageAlt') || title
+    const coverImageUrl = coverImage
+        ? `/api/files/${encodeURIComponent(collectionId)}/${encodeURIComponent(id)}/${encodeURIComponent(coverImage)}`
+        : ''
+    const thumbUrl = coverImageUrl ? `${coverImageUrl}?thumb=600x0` : ''
+    const dateRaw =
+        getRecordString(record, 'manualPublishDate') ||
+        getRecordString(record, 'created')
+    const formattedDate = dateRaw ? formatDateTime(new Date(dateRaw)) : ''
+    const { wordCount, readingTime } = getReadingStats(record, false, preview)
+    const tags = extractPostTags(record, false, true)
+    const slug = slugifyTitle(title) || 'entry'
+
+    return {
+        id,
+        title,
+        description: preview,
+        tags,
+        coverImageUrl,
+        thumbUrl,
+        coverImageAlt,
+        formattedDate,
+        dateIso: safeToIsoString(dateRaw),
+        wordCount,
+        readingTime,
+        postUrl: `/diary/${encodeURIComponent(slug)}/${encodeURIComponent(id)}`,
+    }
+}
+
+/**
+ * Fetch and serialize displayed diary entries for `/diary` and `/api/diaries`.
+ * @param {Object} [options]
+ * @returns {{ items: Array<Object>, query: string }}
+ */
+function getDiariesPayload(options = {}) {
+    const query = sanitizeSearchTerm(options.query || '')
+    const records = options.records || getDiaries({ ...options, query }) || []
+    const items = records.map(formatDiaryCard).filter(Boolean)
+    return { items, query }
+}
+
+/**
+ * Prepare view data for a single diary entry `/diary/[title]/[id]`.
+ * @param {Object|null} record
+ * @param {Object} [params]
+ * @param {Object} [options]
+ * @returns {Object|null}
+ */
+function prepareDiarySingleViewData(record, params = {}, options = {}) {
+    const entry = record || getDiaryById(params?.id, options)
+    if (!entry) return null
+    const card = formatDiaryCard(entry)
+    if (!card) return null
+    const rawContent = getRecordString(entry, 'content')
+    const content = rawContent
+        ? toNoCookie(format.sanitizeHtml(rawContent))
+        : ''
+    const adjacent = options.skipAdjacent
+        ? { prevPost: null, nextPost: null }
+        : getAdjacentDiaries(card.id, options)
+
+    return {
+        ...card,
+        content,
+        prevPost: adjacent.prevPost,
+        nextPost: adjacent.nextPost,
+    }
+}
+
 module.exports = {
     formatPostViewModel,
     prepareAlbumsViewData,
@@ -520,4 +610,7 @@ module.exports = {
     buildSinglePostPayload,
     fetchAlbumImages,
     getLensAlbumsPayload,
+    formatDiaryCard,
+    getDiariesPayload,
+    prepareDiarySingleViewData,
 }

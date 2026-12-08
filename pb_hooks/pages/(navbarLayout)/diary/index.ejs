@@ -1,0 +1,146 @@
+<script server>
+    const { applyStaticPageMetadata } = require(`${__hooks}/pages/utils/seo.js`)
+    const { getDiariesPayload } = require(`${__hooks}/pages/utils/albums.js`)
+
+    const rawQuery = params?.query ? String(params.query).trim() : ''
+    const payload = getDiariesPayload({ query: rawQuery })
+    const initialQuery = payload.query || ''
+    const items = payload.items || []
+
+    applyStaticPageMetadata(data?.metadata, 'diary', {
+        siteName: data?.siteName,
+        authorName: data?.authorName,
+    })
+
+    if (typeof data !== 'undefined' && data) {
+        data.initialRouteData = {
+            type: 'diary-list',
+            items,
+            query: initialQuery,
+        }
+    }
+</script>
+
+<section class="mx-auto w-full max-w-4xl px-4 sm:px-6 py-10 sm:py-12">
+    <header class="mb-8 border-b border-base-content/10 pb-6">
+        <h1 class="text-3xl font-bold tracking-tight text-accent">Diary</h1>
+        <p class="mt-2 text-sm sm:text-base text-base-content/75">
+            Field notes, reflections, and visual stories.
+        </p>
+        <div class="mt-4 max-w-md">
+            <form action="/diary" method="get" class="relative" role="search">
+                <label for="diary-search-input" class="sr-only"
+                    >Search diary entries</label
+                >
+                <span
+                    class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-base-content/50"
+                >
+                    <%- include('icon.ejs', { name: 'search' }) %>
+                </span>
+                <input
+                    id="diary-search-input"
+                    name="query"
+                    type="search"
+                    inputmode="search"
+                    autocomplete="off"
+                    placeholder="Search diary entries..."
+                    aria-label="Search diary entries"
+                    value="<%= initialQuery %>"
+                    class="input input-sm input-bordered w-full rounded-full bg-base-100 pl-9 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-accent [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
+                />
+                <% if (initialQuery) { %>
+                <a
+                    href="/diary"
+                    aria-label="Clear diary search"
+                    class="group absolute right-1.5 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded-full text-base-content/60 hover:bg-base-content/10 hover:text-base-content transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                    <%- include('icon.ejs', { name: 'close', iconClass: 'h-3.5 w-3.5 pointer-events-none transition-transform duration-200 group-hover:rotate-90' }) %>
+                </a>
+                <% } %>
+            </form>
+        </div>
+    </header>
+
+    <% if (items.length) { %>
+    <div class="space-y-6">
+        <% items.forEach((item) => { %>
+        <article
+            class="glass-card rounded-2xl overflow-hidden transition-all duration-200"
+        >
+            <a
+                href="<%= item.postUrl %>"
+                class="group flex flex-col sm:flex-row no-underline text-base-content"
+            >
+                <% if (item.thumbUrl) { %>
+                <div
+                    class="sm:w-56 shrink-0 aspect-[16/10] sm:aspect-auto overflow-hidden bg-base-300"
+                >
+                    <img
+                        src="<%= item.thumbUrl %>"
+                        alt="<%= item.coverImageAlt || item.title %>"
+                        loading="lazy"
+                        decoding="async"
+                        class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    />
+                </div>
+                <% } %>
+                <div class="flex-1 p-5 sm:p-6 flex flex-col justify-between">
+                    <div>
+                        <div
+                            class="flex flex-wrap items-center gap-2 text-xs text-base-content/60 mb-1.5"
+                        >
+                            <% if (item.formattedDate) { %>
+                            <span><%= item.formattedDate %></span>
+                            <% } %>
+                            <% if (item.formattedDate && item.readingTime) { %>
+                            <span>·</span>
+                            <% } %>
+                            <% if (item.readingTime) { %>
+                            <span><%= item.readingTime %></span>
+                            <% } %>
+                        </div>
+                        <h2
+                            class="text-xl font-bold text-primary dark:text-accent group-hover:underline mt-0 mb-2"
+                        >
+                            <%= item.title %>
+                        </h2>
+                        <% if (item.description) { %>
+                        <p
+                            class="text-sm text-base-content/80 line-clamp-2 m-0"
+                        >
+                            <%= item.description %>
+                        </p>
+                        <% } %>
+                    </div>
+                    <% if (item.tags && item.tags.length) { %>
+                    <div class="mt-4 flex flex-wrap gap-1.5">
+                        <% item.tags.forEach((tag) => { %>
+                        <span class="badge badge-sm tag-pill"><%= tag %></span>
+                        <% }) %>
+                    </div>
+                    <% } %>
+                </div>
+            </a>
+        </article>
+        <% }) %>
+    </div>
+    <% } else { %>
+    <div
+        class="rounded-2xl border border-base-content/10 bg-base-200/50 p-10 text-center text-base-content/70"
+    >
+        <% if (initialQuery) { %>
+        <p class="text-base font-medium m-0">
+            No diary entries matching "<%= initialQuery %>".
+        </p>
+        <a
+            href="/diary"
+            class="btn btn-accent btn-sm rounded-full mt-4 no-underline"
+        >
+            Clear search
+        </a>
+        <% } else { %>
+        <p class="text-base font-medium m-0">No diary entries yet.</p>
+        <% } %>
+    </div>
+    <% } %>
+</section>

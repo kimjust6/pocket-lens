@@ -1,10 +1,13 @@
 const {
     IMAGE_SIZES,
     POST_TYPE_CONFIG,
-    STATIC_PAGES,
     DEFAULT_SITE_SETTINGS,
 } = require('./constants.js')
-const { getLatestAlbumUpdateDate, getSitemapPosts } = require('./pocket.js')
+const {
+    getLatestAlbumUpdateDate,
+    getSitemapPosts,
+    getStaticPagesMap,
+} = require('./pocket.js')
 const { getBaseUrl, slugifyTitle, getPostUrl } = require('./format.js')
 const { getTurnstileSiteKey } = require('./turnstile.js')
 const { applyStaticPageMetadata, buildJsonLdGraph } = require('./seo.js')
@@ -206,7 +209,7 @@ function buildLayoutContext(data = {}) {
             sections: {
                 albums: pickSectionMeta(POST_TYPE_CONFIG.albums),
             },
-            staticPages: Object.values(STATIC_PAGES),
+            staticPages: Object.values(getStaticPagesMap()),
             turnstileSiteKey: getTurnstileSiteKey(),
             lensItems:
                 data?.initialRouteData?.type === 'lens-gallery'

@@ -212,6 +212,12 @@ html.vt-local-active .lens-hero-container {
     view-transition-name: lens-hero;
 }
 
+html.vt-local-active .lens-hero-container .album-image-transition,
+html.vt-local-active .lens-hero-container .album-title-transition,
+html.vt-local-active .lens-hero-container .album-date-transition {
+    view-transition-name: none;
+}
+
 ::view-transition-group(lightbox-overlay) {
     z-index: 100;
 }

@@ -18,6 +18,20 @@ const {
 } = require('./format.js')
 
 const STATIC_PAGE_METADATA = {
+    about: (baseUrl, siteName = SITE_NAME, authorName = AUTHOR_NAME) => ({
+        title: `About | ${siteName}`,
+        ogTitle: `About | ${siteName}`,
+        description: `About ${authorName} and ${siteName} — photography portfolio and visual stories.`,
+        url: `${baseUrl}/about`,
+        siteName,
+    }),
+    diary: (baseUrl, siteName = SITE_NAME, authorName = AUTHOR_NAME) => ({
+        title: `Diary | ${siteName}`,
+        ogTitle: `Diary | ${siteName}`,
+        description: `Field notes, reflections, and visual stories by ${authorName}.`,
+        url: `${baseUrl}/diary`,
+        siteName,
+    }),
     faq: (baseUrl, siteName = SITE_NAME, authorName = AUTHOR_NAME) => ({
         title: `Frequently Asked Questions (FAQ) | ${siteName}`,
         ogTitle: `Frequently Asked Questions | ${siteName}`,
@@ -124,7 +138,15 @@ function applyStaticPageMetadata(metadata, pageType, siteInfo = {}) {
 
     const factory = STATIC_PAGE_METADATA[pageType]
     if (factory) {
-        applySectionMeta(metadata, factory(getBaseUrl(), siteName, authorName))
+        const baseMeta = factory(getBaseUrl(), siteName, authorName)
+        if (siteInfo?.pageDef?.heading) {
+            baseMeta.title = `${siteInfo.pageDef.heading} | ${siteName}`
+            baseMeta.ogTitle = baseMeta.title
+        }
+        if (siteInfo?.pageDef?.description) {
+            baseMeta.description = siteInfo.pageDef.description
+        }
+        applySectionMeta(metadata, baseMeta)
     }
 }
 

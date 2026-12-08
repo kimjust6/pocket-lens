@@ -24,13 +24,14 @@
         <% } %>
         <% if (data.socials && data.socials.length) { %>
         <ul class="menu p-0">
-            <% data.socials.forEach(function(social) { %> <% const isInternal =
-            social.url && social.url.startsWith('/'); %>
+            <% data.socials.forEach(function(social) { %> <% const isBlankTarget
+            = social.target ? social.target === '_blank' : !(social.url &&
+            social.url.startsWith('/')); %>
             <li>
                 <a
                     href="<%= social.url %>"
-                    target="<%= isInternal ? '_self' : '_blank' %>"
-                    rel="<%= isInternal ? '' : 'noopener noreferrer' %>"
+                    target="<%= isBlankTarget ? '_blank' : '_self' %>"
+                    rel="<%= isBlankTarget ? 'noopener noreferrer' : '' %>"
                     data-close-drawer
                 >
                     <%= social.name %>

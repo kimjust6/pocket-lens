@@ -39,6 +39,8 @@
             NotFoundView,
             RouteErrorView,
             StaticPageView,
+            DiariesView,
+            DiaryDetailView,
             LensGalleryView,
         } = window.AlbumComponents
 
@@ -1175,13 +1177,24 @@
 
         const siteTitle = appConfig.siteName || DEFAULT_SITE_NAME
         const staticRoutes = (appConfig.staticPages || []).map(
-            ({ path, name, heading, sections }) => ({
+            ({
+                path,
+                name,
+                heading,
+                content,
+                coverImageUrl,
+                coverImageAlt,
+                sections,
+            }) => ({
                 path,
                 name,
                 component: StaticPageView,
                 meta: { title: `${heading} | ${siteTitle}` },
                 props: {
                     heading,
+                    content: content || '',
+                    coverImageUrl: coverImageUrl || '',
+                    coverImageAlt: coverImageAlt || '',
                     sections,
                     siteName: siteTitle,
                     onEnter: () => consumeInitialPayload('static-page'),
@@ -1635,6 +1648,23 @@
                 path: '/albums/:title',
                 name: 'album-legacy',
                 component: AlbumDetailView,
+            },
+            {
+                path: '/diary',
+                name: 'diary',
+                component: DiariesView,
+                meta: { title: `Diary | ${siteTitle}` },
+                props: { onEnter: () => consumeInitialPayload('diary-list') },
+            },
+            {
+                path: '/diaries',
+                redirect: (to) => ({ path: '/diary', query: to.query }),
+            },
+            {
+                path: '/diary/:title/:id',
+                name: 'diary-detail',
+                component: DiaryDetailView,
+                props: { onEnter: () => consumeInitialPayload('diary-detail') },
             },
             ...staticRoutes,
             {

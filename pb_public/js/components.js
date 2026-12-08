@@ -120,6 +120,16 @@
         `,
     }
 
+    function isSocialBlankTarget(social) {
+        if (
+            social &&
+            (social.target === '_blank' || social.target === '_self')
+        ) {
+            return social.target === '_blank'
+        }
+        return !(social && social.url && social.url.startsWith('/'))
+    }
+
     const SiteNavbar = {
         name: 'SiteNavbar',
         components: { AppIcon },
@@ -132,6 +142,7 @@
             drawerOpen: { type: Boolean, default: false },
         },
         emits: ['toggle-theme'],
+        methods: { isSocialBlankTarget },
         template: `
             <nav class="navbar glass-surface w-full fixed bottom-0 lg:bottom-auto lg:top-0 left-0 right-0 z-40 border-t border-base-content/10 lg:border-t-0 lg:border-b px-2 sm:px-6 gap-1 sm:gap-2 navbar-persistent"
                 aria-label="Main Navigation">
@@ -155,10 +166,21 @@
                 </div>
                 <div class="flex-1 flex items-center min-w-0">
                     <router-link to="/"
-                        class="flex flex-col min-w-0 max-w-full leading-tight font-semibold tracking-tight hover:text-accent transition-colors duration-200 no-underline text-base-content"
+                        class="group flex items-center gap-2.5 sm:gap-3 min-w-0 max-w-full leading-tight font-semibold tracking-tight hover:text-accent transition-colors duration-200 no-underline text-base-content"
                         :aria-current="$route.path === '/' ? 'page' : null">
-                        <span class="text-sm sm:text-lg truncate">{{ navbarTitle }}</span>
-                        <span class="text-[11px] font-normal text-base-content/55 truncate">{{ navbarSubtitle }}</span>
+                        <img
+                            src="/images/signature.png"
+                            alt=""
+                            aria-hidden="true"
+                            width="43"
+                            height="36"
+                            decoding="async"
+                            class="h-8 sm:h-9 w-auto shrink-0 object-contain dark:invert opacity-90 group-hover:opacity-100 transition-opacity duration-200"
+                        />
+                        <span class="flex flex-col min-w-0">
+                            <span class="text-sm sm:text-lg truncate">{{ navbarTitle }}</span>
+                            <span class="text-[11px] font-normal text-base-content/55 truncate">{{ navbarSubtitle }}</span>
+                        </span>
                     </router-link>
                 </div>
                 <div class="hidden flex-none lg:flex items-center gap-6 px-2 text-sm">
@@ -172,8 +194,8 @@
                 <ul v-if="socials && socials.length" class="hidden lg:flex flex-none items-center gap-4 lg:gap-5 mr-2 sm:mr-3">
                     <li v-for="social in socials" :key="social.name + ':' + social.url">
                         <a :href="social.url"
-                            :target="social.url && social.url.startsWith('/') ? null : '_blank'"
-                            :rel="social.url && social.url.startsWith('/') ? null : 'noopener noreferrer'"
+                            :target="isSocialBlankTarget(social) ? '_blank' : '_self'"
+                            :rel="isSocialBlankTarget(social) ? 'noopener noreferrer' : null"
                             :aria-label="social.name"
                             :title="social.name"
                             class="flex items-center text-base-content/75 hover:text-accent transition-colors duration-200 no-underline text-xs sm:text-sm font-medium">
@@ -200,6 +222,7 @@
             socials: { type: Array, default: () => [] },
         },
         emits: ['close'],
+        methods: { isSocialBlankTarget },
         template: `
             <div class="drawer-side z-50">
                 <label for="my-drawer-3" aria-label="Close sidebar navigation" class="drawer-overlay"></label>
@@ -215,8 +238,8 @@
                     <ul v-if="socials && socials.length" class="menu p-0">
                         <li v-for="social in socials" :key="social.name + ':' + social.url">
                             <a :href="social.url"
-                                :target="social.url && social.url.startsWith('/') ? null : '_blank'"
-                                :rel="social.url && social.url.startsWith('/') ? null : 'noopener noreferrer'"
+                                :target="isSocialBlankTarget(social) ? '_blank' : '_self'"
+                                :rel="isSocialBlankTarget(social) ? 'noopener noreferrer' : null"
                                 @click="$emit('close')">
                                 {{ social.name }}
                             </a>
@@ -235,16 +258,19 @@
             currentYear: { type: Number, required: true },
             footerText: { type: String, default: '' },
         },
+        methods: { isSocialBlankTarget },
         template: `
             <footer class="glass-surface border-t border-base-content/10 pb-16 lg:pb-0">
                 <div class="pt-5 pb-6 lg:py-10 border-base-300 text-center text-sm text-base-content flex flex-col items-center justify-center px-6 sm:px-14 gap-3 lg:gap-4">
                     <nav aria-label="Social media links">
                         <ul class="text-base-content text-sm flex gap-6 flex-row flex-wrap justify-center items-center">
                             <li v-for="social in socials" :key="social.name">
-                                <a :href="social.url" target="_blank" rel="noopener noreferrer"
+                                <a :href="social.url"
+                                    :target="isSocialBlankTarget(social) ? '_blank' : '_self'"
+                                    :rel="isSocialBlankTarget(social) ? 'noopener noreferrer' : null"
                                     class="font-medium text-base-content hover:text-secondary transition-colors duration-200 no-underline">
                                     {{ social.name }}
-                                    <span class="sr-only">(opens in a new tab)</span>
+                                    <span v-if="isSocialBlankTarget(social)" class="sr-only">(opens in a new tab)</span>
                                 </a>
                             </li>
                             <li>
@@ -258,6 +284,15 @@
                             </li>
                         </ul>
                     </nav>
+                    <img
+                        src="/images/signature.png"
+                        alt="Frank H. signature"
+                        width="58"
+                        height="48"
+                        loading="lazy"
+                        decoding="async"
+                        class="h-10 sm:h-12 w-auto object-contain dark:invert opacity-75"
+                    />
                     <p class="opacity-60">{{ footerText || ('© ' + currentYear + ' Frank H. All rights reserved.') }}</p>
                 </div>
             </footer>
@@ -293,6 +328,9 @@
         name: 'StaticPageView',
         props: {
             heading: { type: String, default: '' },
+            content: { type: String, default: '' },
+            coverImageUrl: { type: String, default: '' },
+            coverImageAlt: { type: String, default: '' },
             sections: { type: Array, default: () => [] },
             siteName: { type: String, default: DEFAULT_SITE_NAME },
             onEnter: { type: Function, default: null },
@@ -316,13 +354,399 @@
         template: `
             <div class="mx-auto max-w-4xl px-4 py-12">
                 <h1 v-if="heading" class="text-3xl font-bold mb-6 text-accent">{{ heading }}</h1>
-                <div class="space-y-6 text-base-content">
+                <img
+                    v-if="coverImageUrl"
+                    :src="coverImageUrl"
+                    :alt="coverImageAlt || heading"
+                    loading="lazy"
+                    decoding="async"
+                    class="mb-8 w-full max-h-96 rounded-2xl object-cover shadow-md"
+                />
+                <div v-if="content" class="prose max-w-none text-base-content" v-html="content"></div>
+                <div v-else class="space-y-6 text-base-content">
                     <section v-for="sec in sections" :key="sec.title">
                         <h2 class="text-xl font-semibold text-secondary mb-2">{{ sec.title }}</h2>
                         <p class="leading-relaxed">{{ sec.body }}</p>
                     </section>
                 </div>
             </div>
+        `,
+    }
+
+    const DiariesView = {
+        name: 'DiariesView',
+        components: { AppIcon },
+        props: {
+            onEnter: { type: Function, default: null },
+        },
+        setup(props) {
+            const appConfig = inject('appConfig', {})
+            const route = useRoute()
+            const router = useRouter()
+            const items = ref([])
+            const loading = ref(true)
+            const fetchError = ref(false)
+            const initialQuery =
+                typeof route?.query?.query === 'string'
+                    ? route.query.query.trim()
+                    : ''
+            const searchQuery = ref(initialQuery)
+            const activeQuery = computed(() =>
+                typeof route?.query?.query === 'string'
+                    ? route.query.query.trim()
+                    : ''
+            )
+            let searchTimer = null
+            let expectedQueryFromRoute = null
+            const siteName = computed(
+                () => appConfig.siteName || DEFAULT_SITE_NAME
+            )
+
+            function cancelSearchTimer() {
+                if (searchTimer) {
+                    clearTimeout(searchTimer)
+                    searchTimer = null
+                }
+            }
+
+            function applySearchQuery(rawVal) {
+                cancelSearchTimer()
+                const trimmed = String(rawVal || '').trim()
+                if (trimmed === activeQuery.value) return
+                router.replace({
+                    path: '/diary',
+                    query: trimmed ? { query: trimmed } : {},
+                })
+            }
+
+            function clearSearch() {
+                cancelSearchTimer()
+                searchQuery.value = ''
+                if (activeQuery.value) {
+                    router.replace({ path: '/diary', query: {} })
+                }
+            }
+
+            async function loadDiaries() {
+                fetchError.value = false
+                const initial =
+                    typeof props.onEnter === 'function' ? props.onEnter() : null
+                if (initial && initial.type === 'diary-list') {
+                    items.value = Array.isArray(initial.items)
+                        ? initial.items
+                        : []
+                    if (typeof initial.query === 'string') {
+                        expectedQueryFromRoute = initial.query
+                        searchQuery.value = initial.query
+                    }
+                    loading.value = false
+                    return
+                }
+                loading.value = true
+                try {
+                    const q = activeQuery.value
+                    const url = q
+                        ? `/api/diaries?query=${encodeURIComponent(q)}`
+                        : '/api/diaries'
+                    const res = await fetch(url, {
+                        headers: { Accept: 'application/json' },
+                    })
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+                    const data = await res.json()
+                    items.value = Array.isArray(data.items) ? data.items : []
+                } catch (_) {
+                    fetchError.value = true
+                } finally {
+                    loading.value = false
+                }
+            }
+
+            onMounted(() => {
+                document.title = `Diary | ${siteName.value}`
+                loadDiaries()
+            })
+
+            onBeforeUnmount(() => {
+                cancelSearchTimer()
+            })
+
+            watch(
+                () => route?.query?.query,
+                (nextQuery) => {
+                    const normalized =
+                        typeof nextQuery === 'string' ? nextQuery.trim() : ''
+                    if (normalized !== searchQuery.value.trim()) {
+                        expectedQueryFromRoute = normalized
+                        searchQuery.value = normalized
+                    }
+                    loadDiaries()
+                }
+            )
+
+            watch(searchQuery, (val) => {
+                cancelSearchTimer()
+                if (
+                    expectedQueryFromRoute !== null &&
+                    val === expectedQueryFromRoute
+                ) {
+                    expectedQueryFromRoute = null
+                    return
+                }
+                expectedQueryFromRoute = null
+                const trimmed = String(val || '').trim()
+                if (trimmed === activeQuery.value) return
+                if (!trimmed) {
+                    applySearchQuery('')
+                    return
+                }
+                searchTimer = setTimeout(() => {
+                    applySearchQuery(val)
+                }, 250)
+            })
+
+            return {
+                items,
+                loading,
+                fetchError,
+                searchQuery,
+                activeQuery,
+                loadDiaries,
+                applySearchQuery,
+                clearSearch,
+            }
+        },
+        template: `
+            <section class="mx-auto w-full max-w-4xl px-4 sm:px-6 py-10 sm:py-12">
+                <header class="mb-8 border-b border-base-content/10 pb-6">
+                    <h1 class="text-3xl font-bold tracking-tight text-accent">Diary</h1>
+                    <p class="mt-2 text-sm sm:text-base text-base-content/75">
+                        Field notes, reflections, and visual stories.
+                    </p>
+                    <div class="mt-4 max-w-md">
+                        <form @submit.prevent="applySearchQuery(searchQuery)" class="relative" role="search">
+                            <label for="diary-search-input" class="sr-only">Search diary entries</label>
+                            <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-base-content/50">
+                                <app-icon name="search" />
+                            </span>
+                            <input
+                                id="diary-search-input"
+                                v-model="searchQuery"
+                                type="search"
+                                inputmode="search"
+                                autocomplete="off"
+                                placeholder="Search diary entries..."
+                                aria-label="Search diary entries"
+                                @keydown.escape.stop="searchQuery ? clearSearch() : $event.target.blur()"
+                                class="input input-sm input-bordered w-full rounded-full bg-base-100 pl-9 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-accent [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
+                            />
+                            <button
+                                v-show="searchQuery"
+                                type="button"
+                                @click="clearSearch"
+                                aria-label="Clear diary search"
+                                class="group absolute right-1.5 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded-full text-base-content/60 hover:bg-base-content/10 hover:text-base-content transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                            >
+                                <app-icon name="close" icon-class="h-3.5 w-3.5 pointer-events-none transition-transform duration-200 group-hover:rotate-90" />
+                            </button>
+                        </form>
+                    </div>
+                </header>
+
+                <div v-if="loading" class="space-y-6">
+                    <div v-for="n in 3" :key="n" class="h-40 rounded-2xl bg-base-200 animate-pulse"></div>
+                </div>
+                <div v-else-if="fetchError" class="rounded-2xl border border-base-content/10 bg-base-200/50 p-10 text-center">
+                    <p class="text-base font-medium text-base-content/80 mb-4">Unable to load diary entries.</p>
+                    <button type="button" @click="loadDiaries" class="btn btn-primary btn-sm">Retry</button>
+                </div>
+                <div v-else-if="items.length" class="space-y-6">
+                    <article
+                        v-for="item in items"
+                        :key="item.id"
+                        class="glass-card rounded-2xl overflow-hidden transition-all duration-200"
+                    >
+                        <router-link
+                            :to="item.postUrl"
+                            class="group flex flex-col sm:flex-row no-underline text-base-content"
+                        >
+                            <div
+                                v-if="item.thumbUrl"
+                                class="sm:w-56 shrink-0 aspect-[16/10] sm:aspect-auto overflow-hidden bg-base-300"
+                            >
+                                <img
+                                    :src="item.thumbUrl"
+                                    :alt="item.coverImageAlt || item.title"
+                                    loading="lazy"
+                                    decoding="async"
+                                    class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                />
+                            </div>
+                            <div class="flex-1 p-5 sm:p-6 flex flex-col justify-between">
+                                <div>
+                                    <div class="flex flex-wrap items-center gap-2 text-xs text-base-content/60 mb-1.5">
+                                        <span v-if="item.formattedDate">{{ item.formattedDate }}</span>
+                                        <span v-if="item.formattedDate && item.readingTime">·</span>
+                                        <span v-if="item.readingTime">{{ item.readingTime }}</span>
+                                    </div>
+                                    <h2 class="text-xl font-bold text-primary dark:text-accent group-hover:underline mt-0 mb-2">
+                                        {{ item.title }}
+                                    </h2>
+                                    <p v-if="item.description" class="text-sm text-base-content/80 line-clamp-2 m-0">
+                                        {{ item.description }}
+                                    </p>
+                                </div>
+                                <div v-if="item.tags && item.tags.length" class="mt-4 flex flex-wrap gap-1.5">
+                                    <span v-for="tag in item.tags" :key="tag" class="badge badge-sm tag-pill">{{ tag }}</span>
+                                </div>
+                            </div>
+                        </router-link>
+                    </article>
+                </div>
+                <div v-else class="rounded-2xl border border-base-content/10 bg-base-200/50 p-10 text-center text-base-content/70">
+                    <template v-if="activeQuery">
+                        <p class="text-base font-medium m-0">No diary entries matching "{{ activeQuery }}".</p>
+                        <button type="button" @click="clearSearch" class="btn btn-accent btn-sm rounded-full mt-4">
+                            Clear search
+                        </button>
+                    </template>
+                    <p v-else class="text-base font-medium m-0">No diary entries yet.</p>
+                </div>
+            </section>
+        `,
+    }
+
+    const DiaryDetailView = {
+        name: 'DiaryDetailView',
+        components: { AppIcon },
+        props: {
+            onEnter: { type: Function, default: null },
+        },
+        setup(props) {
+            const appConfig = inject('appConfig', {})
+            const route = useRoute()
+            const entry = ref(null)
+            const loading = ref(true)
+            const notFound = ref(false)
+            const fetchError = ref(false)
+            const siteName = computed(
+                () => appConfig.siteName || DEFAULT_SITE_NAME
+            )
+
+            async function loadEntry() {
+                notFound.value = false
+                fetchError.value = false
+                const initial =
+                    typeof props.onEnter === 'function' ? props.onEnter() : null
+                if (
+                    initial &&
+                    initial.type === 'diary-detail' &&
+                    initial.found &&
+                    initial.entry &&
+                    initial.entry.id === route.params.id
+                ) {
+                    entry.value = initial.entry
+                    document.title = `${initial.entry.title} | ${siteName.value}`
+                    loading.value = false
+                    return
+                }
+                loading.value = true
+                try {
+                    const id = String(route.params.id || '').trim()
+                    const res = await fetch(
+                        `/api/diaries?id=${encodeURIComponent(id)}`,
+                        { headers: { Accept: 'application/json' } }
+                    )
+                    if (res.status === 404) {
+                        notFound.value = true
+                        entry.value = null
+                        return
+                    }
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+                    const data = await res.json()
+                    if (!data.found || !data.entry) {
+                        notFound.value = true
+                        entry.value = null
+                        return
+                    }
+                    entry.value = data.entry
+                    document.title = `${data.entry.title} | ${siteName.value}`
+                } catch (_) {
+                    fetchError.value = true
+                } finally {
+                    loading.value = false
+                }
+            }
+
+            onMounted(loadEntry)
+            watch(() => route.params.id, loadEntry)
+
+            return { entry, loading, notFound, fetchError, loadEntry }
+        },
+        template: `
+            <div v-if="loading" class="mx-auto w-full max-w-4xl px-4 py-12">
+                <div class="h-64 rounded-2xl bg-base-200 animate-pulse"></div>
+            </div>
+            <div v-else-if="notFound" class="mx-auto w-full max-w-4xl px-4 py-12 text-center">
+                <h1 class="text-3xl font-bold text-accent mb-3">Entry Not Found</h1>
+                <router-link to="/diary" class="btn btn-primary btn-sm">Back to Diary</router-link>
+            </div>
+            <div v-else-if="fetchError" class="mx-auto w-full max-w-4xl px-4 py-12 text-center">
+                <p class="text-base mb-4">Unable to load diary entry.</p>
+                <button type="button" @click="loadEntry" class="btn btn-primary btn-sm">Retry</button>
+            </div>
+            <article v-else-if="entry" class="hero bg-base-200 py-8 flex-1 flex flex-col items-center justify-start">
+                <div class="hero-content max-w-4xl 2xl:max-w-5xl flex flex-col w-full gap-0">
+                    <nav v-if="entry.prevPost || entry.nextPost" aria-label="Adjacent Diary Entries" class="w-full mb-4 flex items-center justify-between gap-2 flex-wrap">
+                        <router-link v-if="entry.nextPost" :to="entry.nextPost.link"
+                            class="inline-flex items-center gap-2 rounded-full bg-transparent hover:bg-base-content/10 border border-base-content/15 px-3.5 py-1.5 text-xs sm:text-sm no-underline transition-all duration-200 max-w-full sm:max-w-[48%]">
+                            <app-icon name="back" icon-class="shrink-0 text-accent" />
+                            <span class="text-[11px] font-semibold uppercase tracking-wider text-accent shrink-0">Newer</span>
+                            <span class="font-medium text-base-content truncate">{{ entry.nextPost.title }}</span>
+                        </router-link>
+                        <router-link v-if="entry.prevPost" :to="entry.prevPost.link"
+                            class="inline-flex items-center gap-2 rounded-full bg-transparent hover:bg-base-content/10 border border-base-content/15 px-3.5 py-1.5 text-xs sm:text-sm no-underline transition-all duration-200 max-w-full sm:max-w-[48%] ml-auto">
+                            <span class="font-medium text-base-content truncate">{{ entry.prevPost.title }}</span>
+                            <span class="text-[11px] font-semibold uppercase tracking-wider text-accent shrink-0">Older</span>
+                        </router-link>
+                    </nav>
+
+                    <div class="w-full bg-base-100 rounded-2xl p-6 sm:p-10 shadow-sm">
+                        <router-link to="/diary" class="inline-flex items-center gap-1.5 text-xs font-medium text-base-content/60 hover:text-accent no-underline mb-4">
+                            <app-icon name="back" icon-class="h-3.5 w-3.5" />
+                            <span>All diary entries</span>
+                        </router-link>
+
+                        <header class="mb-6">
+                            <div class="flex flex-wrap items-center gap-2 text-xs text-base-content/60 mb-2">
+                                <span v-if="entry.formattedDate">{{ entry.formattedDate }}</span>
+                                <span v-if="entry.formattedDate && entry.readingTime">·</span>
+                                <span v-if="entry.readingTime">{{ entry.readingTime }}</span>
+                            </div>
+                            <h1 class="text-3xl sm:text-4xl font-bold text-accent m-0">{{ entry.title }}</h1>
+                            <div v-if="entry.tags && entry.tags.length" class="mt-4 flex flex-wrap gap-2">
+                                <router-link
+                                    v-for="tag in entry.tags"
+                                    :key="tag"
+                                    :to="{ path: '/diary', query: { query: tag } }"
+                                    class="badge tag-pill no-underline"
+                                >{{ tag }}</router-link>
+                            </div>
+                        </header>
+
+                        <img
+                            v-if="entry.coverImageUrl"
+                            :src="entry.coverImageUrl"
+                            :alt="entry.coverImageAlt || entry.title"
+                            loading="lazy"
+                            decoding="async"
+                            class="mb-8 w-full max-h-[28rem] rounded-xl object-cover"
+                        />
+
+                        <div v-if="entry.content" class="prose max-w-none text-base-content" v-html="entry.content"></div>
+                        <p v-else-if="entry.description" class="text-base leading-relaxed text-base-content/85">{{ entry.description }}</p>
+                    </div>
+                </div>
+            </article>
         `,
     }
 
@@ -614,7 +1038,7 @@
             const { schedule: scheduleSearch, cancel: cancelSearch } =
                 window.AlbumComposables.useDebouncedSearch(
                     (val) => applyDebouncedQuery(val),
-                    1000
+                    600
                 )
 
             const items = computed(() => {
@@ -1320,11 +1744,29 @@
                         No albums configured yet.
                     </div>
 
-                    <footer class="px-6 py-4 text-right text-xs text-base-content/50 border-t border-base-content/10">
+                    <footer class="px-6 py-4 flex items-center justify-end gap-3 text-right text-xs text-base-content/50 border-t border-base-content/10">
+                        <img
+                            src="/images/signature.png"
+                            alt="Frank H. signature"
+                            width="34"
+                            height="28"
+                            loading="lazy"
+                            decoding="async"
+                            class="h-7 w-auto object-contain dark:invert opacity-70"
+                        />
                         <span>{{ copyrightText }}</span>
                     </footer>
                 </aside>
-                <footer v-if="!sidebarOpen" class="md:hidden px-6 py-4 text-right text-xs text-base-content/50 border-t border-base-content/10 bg-base-200">
+                <footer v-if="!sidebarOpen" class="md:hidden px-6 py-4 flex items-center justify-end gap-3 text-right text-xs text-base-content/50 border-t border-base-content/10 bg-base-200">
+                    <img
+                        src="/images/signature.png"
+                        alt="Frank H. signature"
+                        width="34"
+                        height="28"
+                        loading="lazy"
+                        decoding="async"
+                        class="h-7 w-auto object-contain dark:invert opacity-70"
+                    />
                     <span>{{ copyrightText }}</span>
                 </footer>
             </section>
@@ -1344,6 +1786,8 @@
         NotFoundView,
         RouteErrorView,
         StaticPageView,
+        DiariesView,
+        DiaryDetailView,
         LensGalleryView,
     }
 })()
