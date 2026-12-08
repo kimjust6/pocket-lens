@@ -3,15 +3,15 @@
         `${__hooks}/pages/utils/albums.js`
     )
     const reqObj = typeof request !== 'undefined' ? request : null
-    const { isListView, isCanonicalPost, singleBlogView } =
+    const { isListView, isCanonicalPost, singleAlbumView } =
         handleSinglePostRoute(!!isClimbing, params, data, reqObj, api, redirect)
     if (isListView) {
         redirect('/', { status: 302 })
     }
 </script>
 
-<% if (!isListView && isCanonicalPost && singleBlogView) { %>
-<%- include('albumpage.ejs', { isClimbing: !!isClimbing, singleBlog: singleBlogView.rawBlog, blogView: singleBlogView }) %>
+<% if (!isListView && isCanonicalPost && singleAlbumView) { %>
+<%- include('albumpage.ejs', { isClimbing: !!isClimbing, singleAlbum: singleAlbumView.rawAlbum, albumView: singleAlbumView }) %>
 <% } else if (!isListView) { %>
 <%- include('pagenotfound.ejs') %>
 <% } %>

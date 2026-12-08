@@ -76,18 +76,18 @@ function getBaseUrl(overrideUrl = '') {
 
 /**
  * Build the PocketBase file URL for a record's cover image, or `null`.
- * @param {Object} blog
+ * @param {Object} album
  * @returns {string|null}
  */
-function getImageUrl(blog) {
-    if (!blog) return null
+function getImageUrl(album) {
+    if (!album) return null
 
-    const coverImage = getRecordString(blog, 'coverImage')
+    const coverImage = getRecordString(album, 'coverImage')
     const collectionId =
-        blog.collectionId ||
-        getRecordString(blog, 'collectionId') ||
-        blog.collection?.()?.id
-    const id = blog.id
+        album.collectionId ||
+        getRecordString(album, 'collectionId') ||
+        album.collection?.()?.id
+    const id = album.id
 
     if (coverImage && collectionId && id) {
         return `${getBaseUrl()}/api/files/${collectionId}/${id}/${coverImage}`
@@ -109,7 +109,7 @@ function slugifyTitle(title) {
 }
 
 /**
- * Build the canonical relative URL path for a blog post or climbing log.
+ * Build the canonical relative URL path for an album.
  * @param {string} id
  * @param {string} title
  * @param {boolean} isClimbing
@@ -351,7 +351,7 @@ function toNoCookie(s) {
 }
 
 /**
- * Extract raw tag/attribute strings from a blog post or climbing log record.
+ * Extract raw tag/attribute strings from an album record.
  * @param {Object} record
  * @param {boolean} itemIsClimbing
  * @param {boolean} [includeLocation=false]
@@ -359,9 +359,9 @@ function toNoCookie(s) {
  */
 function extractPostTags(record) {
     if (!record) return []
-    const blogTags = record.getString('tags')
-    if (!blogTags) return []
-    return blogTags
+    const rawTags = record.getString('tags')
+    if (!rawTags) return []
+    return rawTags
         .split(';')
         .map((t) => t.trim())
         .filter(Boolean)
@@ -410,7 +410,7 @@ function resolvePostImageSrcset(record) {
  */
 function normalizePostRecord(record) {
     if (!record) return null
-    const postType = 'blog'
+    const postType = 'albums'
     const isClimbing = false
     const title = record.getString('title') || ''
     const dateRaw = getPostDateRaw(record, false)

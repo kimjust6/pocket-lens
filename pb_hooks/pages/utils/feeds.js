@@ -39,7 +39,7 @@ function buildRssFeedXml(options = {}) {
     const baseUrl = getBaseUrl(site.base_url)
     const fetchPosts =
         options.getPosts ||
-        (() => getAllPosts('blog', '-manualPublishDate,-updated'))
+        (() => getAllPosts('albums', '-manualPublishDate,-updated'))
 
     let posts = []
     try {
@@ -141,31 +141,31 @@ ${items}
 
 /**
  * Build the XML sitemap for static pages and album entries.
- * @param {{ blogposts?: Array<Object>, baseUrl?: string }} sitemapData
+ * @param {{ albums?: Array<Object>, baseUrl?: string }} sitemapData
  * @returns {string}
  */
 function buildSitemapXml(sitemapData = {}) {
-    const postsBlog = sitemapData.blogposts || []
+    const albumRecords = sitemapData.albums || []
     const siteBaseUrl = sitemapData.baseUrl || getBaseUrl()
 
-    const latestBlogUpdate =
-        postsBlog.length > 0
+    const latestAlbumUpdate =
+        albumRecords.length > 0
             ? formatSitemapIsoDate(
-                  getRecordString(postsBlog[0], 'updated') ||
-                      getRecordString(postsBlog[0], 'created')
+                  getRecordString(albumRecords[0], 'updated') ||
+                      getRecordString(albumRecords[0], 'created')
               )
             : formatSitemapIsoDate()
 
     const staticPages = [
         {
             loc: `${siteBaseUrl}/`,
-            lastmod: latestBlogUpdate,
+            lastmod: latestAlbumUpdate,
             priority: '1.00',
             changefreq: 'weekly',
         },
         ...Object.keys(STATIC_PAGES).map((key) => ({
             loc: `${siteBaseUrl}${STATIC_PAGES[key].path}`,
-            lastmod: latestBlogUpdate,
+            lastmod: latestAlbumUpdate,
             priority: key === 'faq' ? '0.60' : '0.30',
             changefreq: key === 'faq' ? 'monthly' : 'yearly',
         })),
@@ -197,7 +197,7 @@ function buildSitemapXml(sitemapData = {}) {
     }
 
     const xmlStaticPages = staticPages.map(renderUrl).join('\n')
-    const xmlBlogposts = postsBlog
+    const xmlAlbums = albumRecords
         .filter((post) => post && post.id)
         .map((post) => {
             const imgUrl = getImageUrl(post)
@@ -218,7 +218,7 @@ function buildSitemapXml(sitemapData = {}) {
         })
         .join('\n')
 
-    const sections = [xmlStaticPages, xmlBlogposts].filter(Boolean).join('\n')
+    const sections = [xmlStaticPages, xmlAlbums].filter(Boolean).join('\n')
 
     return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"

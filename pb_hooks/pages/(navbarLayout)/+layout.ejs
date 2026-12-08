@@ -209,10 +209,10 @@
                 }
 
                 if (
-                    window.BlogApi &&
-                    typeof window.BlogApi.runLocalViewTransition === 'function'
+                    window.AlbumApi &&
+                    typeof window.AlbumApi.runLocalViewTransition === 'function'
                 ) {
-                    window.BlogApi.runLocalViewTransition(applyTheme)
+                    window.AlbumApi.runLocalViewTransition(applyTheme)
                 } else {
                     const reducedMotion =
                         typeof window.matchMedia === 'function' &&
@@ -306,5 +306,42 @@
             <%- include('footer.ejs') %>
             <% } %>
         </div>
+        <% const { isDevEnv } = require(`${__hooks}/pages/utils/pocket.js`); %>
+        <% if (isDevEnv()) { %>
+        <script>
+            ;(function () {
+                if (typeof EventSource === 'undefined') return
+                var bootId = null
+                var es = new EventSource('/__dev/reload')
+                es.addEventListener('hello', function (ev) {
+                    if (bootId && ev.data && bootId !== ev.data) {
+                        window.location.reload()
+                        return
+                    }
+                    bootId = ev.data || bootId
+                })
+                es.addEventListener('css', function (ev) {
+                    var links = document.querySelectorAll(
+                        'link[rel="stylesheet"]'
+                    )
+                    for (var i = 0; i < links.length; i++) {
+                        var href = links[i].getAttribute('href') || ''
+                        if (href.indexOf('app.css') !== -1) {
+                            var base = href.split('?')[0]
+                            links[i].setAttribute(
+                                'href',
+                                base +
+                                    '?t=' +
+                                    encodeURIComponent(ev.data || Date.now())
+                            )
+                        }
+                    }
+                })
+                es.addEventListener('reload', function () {
+                    window.location.reload()
+                })
+            })()
+        </script>
+        <% } %>
     </body>
 </html>

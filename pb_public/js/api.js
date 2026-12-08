@@ -100,7 +100,7 @@
         }
     }
 
-    function createBlogClient(initialPayload, fetchImpl) {
+    function createAlbumClient(initialPayload, fetchImpl) {
         const fetchFn =
             fetchImpl ||
             (typeof fetch === 'function' ? fetch.bind(global) : null)
@@ -125,7 +125,7 @@
                     ? 'home'
                     : currentInitial.isClimbing
                       ? 'climbing'
-                      : 'blog'
+                      : 'albums'
                 const key = getListCacheKey(section, routeLocation.query)
                 if (!listCache.has(key)) {
                     setBoundedCache(
@@ -196,7 +196,7 @@
             if (cached) return cached
 
             const queryParams = new URLSearchParams()
-            queryParams.set('type', climbingFlag ? 'climbing' : 'blog')
+            queryParams.set('type', climbingFlag ? 'climbing' : 'albums')
             if (params && params.title)
                 queryParams.set('title', String(params.title))
             if (params && params.id) queryParams.set('id', String(params.id))
@@ -228,12 +228,7 @@
         async function prefetchTargetRoute(to, from, signal) {
             resolvedRoutePayload = null
 
-            if (
-                to.name === 'album-detail' ||
-                to.name === 'album-legacy' ||
-                to.name === 'blog-detail' ||
-                to.name === 'blog-legacy'
-            ) {
+            if (to.name === 'album-detail' || to.name === 'album-legacy') {
                 const entry = await fetchSinglePostPayload(
                     false,
                     to.params,
@@ -338,10 +333,10 @@
         if (!targetUrl) return
         if (
             typeof window !== 'undefined' &&
-            window.__blogRouter &&
-            typeof window.__blogRouter.push === 'function'
+            window.__albumRouter &&
+            typeof window.__albumRouter.push === 'function'
         ) {
-            window.__blogRouter.push(targetUrl)
+            window.__albumRouter.push(targetUrl)
             return
         }
         window.location.href = targetUrl
@@ -399,7 +394,7 @@
         })
     }
 
-    global.BlogApi = {
+    global.AlbumApi = {
         IMAGE_SIZES,
         prefersReducedMotion,
         readJsonScript,
@@ -409,6 +404,6 @@
         setBoundedCache,
         getListCacheKey,
         createListSnapshot,
-        createBlogClient,
+        createAlbumClient,
     }
 })(typeof window !== 'undefined' ? window : globalThis)

@@ -5,9 +5,9 @@
         if (
             typeof Vue === 'undefined' ||
             typeof VueRouter === 'undefined' ||
-            !window.BlogComponents ||
-            !window.BlogApi ||
-            !window.BlogComposables
+            !window.AlbumComponents ||
+            !window.AlbumApi ||
+            !window.AlbumComposables
         )
             return
         const mountEl = document.getElementById('app')
@@ -19,13 +19,13 @@
             prefersReducedMotion,
             readJsonScript,
             safeDecodePath,
-            createBlogClient,
+            createAlbumClient,
             runLocalViewTransition,
-        } = window.BlogApi
+        } = window.AlbumApi
 
-        const { createZipBlob } = window.BlogZip
+        const { createZipBlob } = window.AlbumZip
 
-        const { useRouteLoader, useInfiniteScroll } = window.BlogComposables
+        const { useRouteLoader, useInfiniteScroll } = window.AlbumComposables
 
         const {
             DEFAULT_SITE_NAME,
@@ -40,7 +40,7 @@
             RouteErrorView,
             StaticPageView,
             LensGalleryView,
-        } = window.BlogComponents
+        } = window.AlbumComponents
 
         const initialPayload = readJsonScript('initial-route-data', null)
         const appConfig = readJsonScript('app-config-data', {
@@ -57,7 +57,7 @@
             consumeResolvedPayload,
             fetchSinglePostPayload,
             prefetchTargetRoute,
-        } = createBlogClient(initialPayload)
+        } = createAlbumClient(initialPayload)
 
         const {
             createApp,
@@ -151,8 +151,8 @@
             return turnstileScriptPromise
         }
 
-        const BlogDetailView = {
-            name: 'BlogDetailView',
+        const AlbumDetailView = {
+            name: 'AlbumDetailView',
             components: {
                 NotFoundView,
                 RouteErrorView,
@@ -649,8 +649,8 @@
                     pendingLightboxIdx = idx
 
                     const targetUrl = images[idx]?.fullUrl
-                    if (targetUrl && window.BlogApi?.preloadImage) {
-                        await window.BlogApi.preloadImage(targetUrl, 400)
+                    if (targetUrl && window.AlbumApi?.preloadImage) {
+                        await window.AlbumApi.preloadImage(targetUrl, 400)
                     }
                     if (
                         !isDetailActive ||
@@ -717,15 +717,15 @@
 
                 function preloadLightboxAdjacent(idx) {
                     const images = post.value?.albumImages || []
-                    if (!images.length || !window.BlogApi?.preloadImage) return
+                    if (!images.length || !window.AlbumApi?.preloadImage) return
                     if (idx + 1 < images.length && images[idx + 1]?.fullUrl) {
-                        window.BlogApi.preloadImage(
+                        window.AlbumApi.preloadImage(
                             images[idx + 1].fullUrl,
                             1000
                         )
                     }
                     if (idx - 1 >= 0 && images[idx - 1]?.fullUrl) {
-                        window.BlogApi.preloadImage(
+                        window.AlbumApi.preloadImage(
                             images[idx - 1].fullUrl,
                             1000
                         )
@@ -851,9 +851,7 @@
                     () => {
                         if (
                             route.name !== 'album-detail' &&
-                            route.name !== 'album-legacy' &&
-                            route.name !== 'blog-detail' &&
-                            route.name !== 'blog-legacy'
+                            route.name !== 'album-legacy'
                         ) {
                             return
                         }
@@ -924,13 +922,13 @@
                         <img v-if="post.imageUrl" :src="post.imageUrl"
                             :srcset="post.imageSrcset || null"
                             :sizes="post.imageSrcset ? detailSizes : null"
-                            class="rounded-xl shadow-lg w-full h-auto max-h-96 2xl:max-h-[30rem] object-cover m-0 mb-6 blog-image-transition"
-                            :style="'--blog-image-id: blog-image-' + post.id + '; aspect-ratio: 16/9;'"
+                            class="rounded-xl shadow-lg w-full h-auto max-h-96 2xl:max-h-[30rem] object-cover m-0 mb-6 album-image-transition"
+                            :style="'--album-image-id: album-image-' + post.id + '; aspect-ratio: 16/9;'"
                             :alt="post.coverImageAlt || post.title" width="896" height="504" fetchpriority="high" decoding="async" />
 
                         <div class="w-full pt-4 pb-6 border-b border-base-content/10 flex flex-col gap-4">
-                            <h1 class="w-fit mx-auto text-4xl md:text-5xl font-bold text-accent leading-tight blog-title-transition text-center mb-1"
-                                :style="'--blog-title-id: blog-title-' + post.id">
+                            <h1 class="w-fit mx-auto text-4xl md:text-5xl font-bold text-accent leading-tight album-title-transition text-center mb-1"
+                                :style="'--album-title-id: album-title-' + post.id">
                                 {{ post.title }}
                             </h1>
 
@@ -972,8 +970,8 @@
                                 <div class="not-prose text-right flex flex-col items-end gap-1 text-xs font-bold text-base-content/70">
                                     <div>
                                         {{ post.dateLabel }}:
-                                        <time v-if="post.dateIso" :datetime="post.dateIso"><strong class="blog-date-transition inline-block" :style="'--blog-date-id: blog-date-' + post.id">{{ post.formattedDate }}</strong></time>
-                                        <strong v-else class="blog-date-transition inline-block" :style="'--blog-date-id: blog-date-' + post.id">{{ post.formattedDate }}</strong>
+                                        <time v-if="post.dateIso" :datetime="post.dateIso"><strong class="album-date-transition inline-block" :style="'--album-date-id: album-date-' + post.id">{{ post.formattedDate }}</strong></time>
+                                        <strong v-else class="album-date-transition inline-block" :style="'--album-date-id: album-date-' + post.id">{{ post.formattedDate }}</strong>
                                     </div>
                                     <div v-if="post.formattedUpdated">
                                         Updated:
@@ -1076,8 +1074,8 @@
                                                 referrerpolicy="no-referrer"
                                                 loading="lazy"
                                                 decoding="async"
-                                                :style="activeMorphIndex === idx && lightboxIndex === null ? { viewTransitionName: 'lightbox-photo' } : (!post.imageUrl && idx === 0 ? { '--blog-image-id': 'blog-image-' + post.id } : null)"
-                                                :class="['block w-full h-auto transition-transform duration-300 group-hover:scale-[1.03]', { 'blog-image-transition': !post.imageUrl && idx === 0 }]"
+                                                :style="activeMorphIndex === idx && lightboxIndex === null ? { viewTransitionName: 'lightbox-photo' } : (!post.imageUrl && idx === 0 ? { '--album-image-id': 'album-image-' + post.id } : null)"
+                                                :class="['block w-full h-auto transition-transform duration-300 group-hover:scale-[1.03]', { 'album-image-transition': !post.imageUrl && idx === 0 }]"
                                             />
                                         </button>
                                         <a
@@ -1191,6 +1189,432 @@
             })
         )
 
+        const GoogleSyncView = {
+            name: 'GoogleSyncView',
+            setup() {
+                const route = useRoute()
+                const superuserToken = ref('')
+                const authEmail = ref('')
+                const authPassword = ref('')
+                const authLoading = ref(false)
+                const authError = ref('')
+
+                const statusLoading = ref(false)
+                const hasClientId = ref(false)
+                const hasClientSecret = ref(false)
+                const hasRefreshToken = ref(false)
+                const clientIdPreview = ref('')
+                const clientIdInput = ref('')
+                const clientSecretInput = ref('')
+                const syncUrlsInput = ref('')
+                const syncEnabled = ref(true)
+                const scopeMode = ref('readonly')
+
+                const actionLoading = ref(false)
+                const syncLoading = ref(false)
+                const feedback = ref('')
+                const feedbackType = ref('info')
+                const syncSummary = ref(null)
+                const copiedRedirect = ref(false)
+
+                const redirectUri = computed(() =>
+                    typeof window !== 'undefined'
+                        ? `${window.location.origin}/api/google-oauth/callback`
+                        : '/api/google-oauth/callback'
+                )
+
+                function readStoredToken() {
+                    if (typeof window === 'undefined') return ''
+                    const sessionTok =
+                        sessionStorage.getItem('pb_sync_superuser_token') || ''
+                    if (sessionTok) return sessionTok
+                    try {
+                        const raw = localStorage.getItem(
+                            '__pb_superuser_auth__'
+                        )
+                        if (raw) {
+                            const parsed = JSON.parse(raw)
+                            if (parsed?.token) return String(parsed.token)
+                        }
+                    } catch (_) {}
+                    return ''
+                }
+
+                function setFeedback(msg, type = 'info') {
+                    feedback.value = msg
+                    feedbackType.value = type
+                }
+
+                async function loadStatus() {
+                    if (!superuserToken.value) return
+                    statusLoading.value = true
+                    try {
+                        const res = await fetch('/api/google-oauth/status', {
+                            headers: {
+                                Authorization: superuserToken.value,
+                            },
+                        })
+                        if (res.status === 401 || res.status === 403) {
+                            superuserToken.value = ''
+                            sessionStorage.removeItem('pb_sync_superuser_token')
+                            return
+                        }
+                        const json = await res.json()
+                        if (res.ok && json?.ok) {
+                            hasClientId.value = !!json.hasClientId
+                            hasClientSecret.value = !!json.hasClientSecret
+                            hasRefreshToken.value = !!json.hasRefreshToken
+                            clientIdPreview.value = json.clientIdPreview || ''
+                            syncUrlsInput.value = json.syncUrls || ''
+                            syncEnabled.value = json.syncEnabled !== false
+                        }
+                    } catch (err) {
+                        setFeedback('Could not load sync status.', 'error')
+                    } finally {
+                        statusLoading.value = false
+                    }
+                }
+
+                async function loginSuperuser() {
+                    authError.value = ''
+                    authLoading.value = true
+                    try {
+                        const res = await fetch(
+                            '/api/collections/_superusers/auth-with-password',
+                            {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                },
+                                body: JSON.stringify({
+                                    identity: authEmail.value.trim(),
+                                    password: authPassword.value,
+                                }),
+                            }
+                        )
+                        const json = await res.json()
+                        if (!res.ok || !json?.token) {
+                            throw new Error(
+                                json?.message || 'Invalid superuser credentials'
+                            )
+                        }
+                        superuserToken.value = json.token
+                        sessionStorage.setItem(
+                            'pb_sync_superuser_token',
+                            json.token
+                        )
+                        authPassword.value = ''
+                        await loadStatus()
+                    } catch (err) {
+                        authError.value =
+                            err?.message || 'Authentication failed'
+                    } finally {
+                        authLoading.value = false
+                    }
+                }
+
+                function signOut() {
+                    superuserToken.value = ''
+                    sessionStorage.removeItem('pb_sync_superuser_token')
+                    setFeedback('')
+                    syncSummary.value = null
+                }
+
+                async function saveConfig() {
+                    actionLoading.value = true
+                    setFeedback('')
+                    try {
+                        const res = await fetch('/api/google-oauth/config', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                Authorization: superuserToken.value,
+                            },
+                            body: JSON.stringify({
+                                clientId: clientIdInput.value,
+                                clientSecret: clientSecretInput.value,
+                                syncUrls: syncUrlsInput.value,
+                                syncEnabled: syncEnabled.value,
+                            }),
+                        })
+                        const json = await res.json()
+                        if (!res.ok) {
+                            throw new Error(json?.error || 'Save failed')
+                        }
+                        clientIdInput.value = ''
+                        clientSecretInput.value = ''
+                        await loadStatus()
+                        setFeedback('Sync settings saved.', 'success')
+                    } catch (err) {
+                        setFeedback(
+                            err?.message || 'Failed to save settings.',
+                            'error'
+                        )
+                    } finally {
+                        actionLoading.value = false
+                    }
+                }
+
+                async function connectGoogle() {
+                    actionLoading.value = true
+                    setFeedback('')
+                    try {
+                        if (
+                            clientIdInput.value.trim() ||
+                            clientSecretInput.value.trim()
+                        ) {
+                            await saveConfig()
+                        }
+                        const res = await fetch('/api/google-oauth/start', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                Authorization: superuserToken.value,
+                            },
+                            body: JSON.stringify({
+                                scopeMode: scopeMode.value,
+                            }),
+                        })
+                        const json = await res.json()
+                        if (!res.ok || !json?.authUrl) {
+                            throw new Error(
+                                json?.error || 'Failed to start Google OAuth'
+                            )
+                        }
+                        window.location.assign(json.authUrl)
+                    } catch (err) {
+                        setFeedback(
+                            err?.message || 'Could not start Google OAuth.',
+                            'error'
+                        )
+                        actionLoading.value = false
+                    }
+                }
+
+                async function disconnectGoogle() {
+                    actionLoading.value = true
+                    setFeedback('')
+                    try {
+                        const res = await fetch(
+                            '/api/google-oauth/disconnect',
+                            {
+                                method: 'POST',
+                                headers: {
+                                    Authorization: superuserToken.value,
+                                },
+                            }
+                        )
+                        if (!res.ok) throw new Error('Disconnect failed')
+                        await loadStatus()
+                        setFeedback('Google account disconnected.', 'info')
+                    } catch (err) {
+                        setFeedback('Failed to disconnect.', 'error')
+                    } finally {
+                        actionLoading.value = false
+                    }
+                }
+
+                async function runSyncNow() {
+                    syncLoading.value = true
+                    syncSummary.value = null
+                    setFeedback('')
+                    try {
+                        const res = await fetch('/api/sync-albums', {
+                            method: 'POST',
+                            headers: {
+                                Authorization: superuserToken.value,
+                            },
+                        })
+                        const json = await res.json()
+                        if (!res.ok) {
+                            throw new Error(json?.error || 'Sync failed')
+                        }
+                        syncSummary.value = json
+                        setFeedback(
+                            `Sync complete: ${json.created || 0} created, ${json.refreshed || 0} refreshed.`,
+                            json.errors?.length ? 'warning' : 'success'
+                        )
+                    } catch (err) {
+                        setFeedback(
+                            err?.message || 'Album sync failed.',
+                            'error'
+                        )
+                    } finally {
+                        syncLoading.value = false
+                    }
+                }
+
+                async function copyRedirectUri() {
+                    try {
+                        await navigator.clipboard.writeText(redirectUri.value)
+                        copiedRedirect.value = true
+                        setTimeout(() => {
+                            copiedRedirect.value = false
+                        }, 1500)
+                    } catch (_) {}
+                }
+
+                onMounted(() => {
+                    superuserToken.value = readStoredToken()
+                    if (route.query?.connected === '1') {
+                        setFeedback(
+                            'Google account connected! Refresh token saved.',
+                            'success'
+                        )
+                    } else if (route.query?.error) {
+                        setFeedback(
+                            `Google OAuth error: ${route.query.error}`,
+                            'error'
+                        )
+                    }
+                    if (superuserToken.value) {
+                        loadStatus()
+                    }
+                })
+
+                return {
+                    superuserToken,
+                    authEmail,
+                    authPassword,
+                    authLoading,
+                    authError,
+                    statusLoading,
+                    hasClientId,
+                    hasClientSecret,
+                    hasRefreshToken,
+                    clientIdPreview,
+                    clientIdInput,
+                    clientSecretInput,
+                    syncUrlsInput,
+                    syncEnabled,
+                    scopeMode,
+                    actionLoading,
+                    syncLoading,
+                    feedback,
+                    feedbackType,
+                    syncSummary,
+                    copiedRedirect,
+                    redirectUri,
+                    loginSuperuser,
+                    signOut,
+                    saveConfig,
+                    connectGoogle,
+                    disconnectGoogle,
+                    runSyncNow,
+                    copyRedirectUri,
+                }
+            },
+            template: `
+                <section class="not-prose bg-base-200 flex-1 py-10 px-4 flex justify-center items-start" aria-label="Google Photos Sync">
+                    <div class="card bg-base-100 border border-base-content/10 shadow-xl w-full max-w-2xl">
+                        <div class="card-body gap-5">
+                            <div class="flex items-center justify-between gap-3 flex-wrap">
+                                <div>
+                                    <h1 class="text-2xl font-bold text-base-content">Google Photos Sync</h1>
+                                    <p class="text-sm text-base-content/70 mt-1">Connect your Google OAuth credentials and sync albums into PocketBase (hidden by default).</p>
+                                </div>
+                                <button v-if="superuserToken" type="button" @click="signOut" class="btn btn-ghost btn-xs rounded-full">Sign out</button>
+                            </div>
+
+                            <div v-if="feedback" role="alert" class="alert text-sm py-2.5 px-4 rounded-xl"
+                                :class="{
+                                    'alert-success': feedbackType === 'success',
+                                    'alert-error': feedbackType === 'error',
+                                    'alert-warning': feedbackType === 'warning',
+                                    'alert-info': feedbackType === 'info',
+                                }">
+                                <span>{{ feedback }}</span>
+                            </div>
+
+                            <form v-if="!superuserToken" @submit.prevent="loginSuperuser" class="flex flex-col gap-3">
+                                <p class="text-sm text-base-content/80">Sign in with your PocketBase superuser account to manage Google OAuth credentials.</p>
+                                <label class="form-control w-full">
+                                    <span class="label-text text-xs font-medium mb-1">Superuser Email</span>
+                                    <input v-model="authEmail" type="email" required autocomplete="username" class="input input-bordered input-sm w-full" placeholder="admin@example.com" />
+                                </label>
+                                <label class="form-control w-full">
+                                    <span class="label-text text-xs font-medium mb-1">Password</span>
+                                    <input v-model="authPassword" type="password" required autocomplete="current-password" class="input input-bordered input-sm w-full" />
+                                </label>
+                                <div v-if="authError" role="alert" class="text-xs text-error">{{ authError }}</div>
+                                <div class="flex justify-end mt-1">
+                                    <button type="submit" :disabled="authLoading" class="btn btn-accent btn-sm rounded-full">
+                                        <span v-if="authLoading" class="loading loading-spinner loading-xs"></span>
+                                        Sign In
+                                    </button>
+                                </div>
+                            </form>
+
+                            <template v-else>
+                                <div class="flex items-center justify-between gap-2 rounded-xl bg-base-200/70 px-4 py-3 text-sm flex-wrap">
+                                    <div class="flex items-center gap-2">
+                                        <span class="font-medium">Google Account:</span>
+                                        <span class="badge badge-sm" :class="hasRefreshToken ? 'badge-success' : 'badge-ghost'">
+                                            {{ hasRefreshToken ? 'Connected' : 'Not connected' }}
+                                        </span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-xs text-base-content/70">Redirect URI:</span>
+                                        <code class="text-xs bg-base-300 px-2 py-0.5 rounded">{{ redirectUri }}</code>
+                                        <button type="button" @click="copyRedirectUri" class="btn btn-ghost btn-xs">{{ copiedRedirect ? 'Copied' : 'Copy' }}</button>
+                                    </div>
+                                </div>
+
+                                <form @submit.prevent="saveConfig" class="flex flex-col gap-3">
+                                    <label class="form-control w-full">
+                                        <span class="label-text text-xs font-medium mb-1">Google Client ID {{ hasClientId ? '(' + clientIdPreview + ')' : '' }}</span>
+                                        <input v-model="clientIdInput" type="text" class="input input-bordered input-sm w-full" :placeholder="hasClientId ? 'Leave blank to keep existing Client ID' : '123456.apps.googleusercontent.com'" />
+                                    </label>
+                                    <label class="form-control w-full">
+                                        <span class="label-text text-xs font-medium mb-1">Google Client Secret {{ hasClientSecret ? '(saved)' : '' }}</span>
+                                        <input v-model="clientSecretInput" type="password" class="input input-bordered input-sm w-full" :placeholder="hasClientSecret ? 'Leave blank to keep existing Secret' : 'GOCSPX-...'" />
+                                    </label>
+                                    <label class="form-control w-full">
+                                        <span class="label-text text-xs font-medium mb-1">Shared Album URLs (optional, one per line or comma-separated)</span>
+                                        <textarea v-model="syncUrlsInput" rows="3" class="textarea textarea-bordered textarea-sm w-full" placeholder="https://photos.app.goo.gl/..."></textarea>
+                                    </label>
+                                    <label class="label cursor-pointer justify-start gap-3">
+                                        <input v-model="syncEnabled" type="checkbox" class="toggle toggle-accent toggle-sm" />
+                                        <span class="label-text text-sm">Enable scheduled 4-hour background sync</span>
+                                    </label>
+                                    <div class="flex items-center justify-between gap-2 flex-wrap pt-2 border-t border-base-content/10">
+                                        <div class="flex items-center gap-2 flex-wrap">
+                                            <select v-model="scopeMode" class="select select-bordered select-sm" aria-label="Google Photos OAuth scope">
+                                                <option value="readonly">Full Library (photoslibrary.readonly)</option>
+                                                <option value="appcreated">App-Created Only (appcreateddata)</option>
+                                            </select>
+                                            <button type="button" :disabled="actionLoading" @click="connectGoogle" class="btn btn-primary btn-sm rounded-full">
+                                                {{ hasRefreshToken ? 'Reconnect Google' : 'Connect Google Account' }}
+                                            </button>
+                                            <button v-if="hasRefreshToken" type="button" :disabled="actionLoading" @click="disconnectGoogle" class="btn btn-ghost btn-sm rounded-full text-error">
+                                                Disconnect
+                                            </button>
+                                        </div>
+                                        <div class="flex items-center gap-2">
+                                            <button type="submit" :disabled="actionLoading" class="btn btn-ghost btn-sm rounded-full border border-base-content/15">
+                                                Save Settings
+                                            </button>
+                                            <button type="button" :disabled="syncLoading" @click="runSyncNow" class="btn btn-accent btn-sm rounded-full">
+                                                <span v-if="syncLoading" class="loading loading-spinner loading-xs"></span>
+                                                Sync Albums Now
+                                            </button>
+                                        </div>
+                                    </div>
+                                </form>
+
+                                <div v-if="syncSummary" class="rounded-xl bg-base-200/70 p-3 text-xs flex flex-col gap-1">
+                                    <div><strong>Created:</strong> {{ syncSummary.created }} · <strong>Refreshed:</strong> {{ syncSummary.refreshed }} · <strong>Updated:</strong> {{ syncSummary.updated }} · <strong>Skipped:</strong> {{ syncSummary.skipped }}</div>
+                                    <div v-if="syncSummary.errors && syncSummary.errors.length" class="text-error">
+                                        <strong>Errors:</strong> {{ syncSummary.errors.join(' | ') }}
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </section>
+            `,
+        }
+
         const routes = [
             {
                 path: '/',
@@ -1205,32 +1629,20 @@
             {
                 path: '/albums/:title/:id',
                 name: 'album-detail',
-                component: BlogDetailView,
+                component: AlbumDetailView,
             },
             {
                 path: '/albums/:title',
                 name: 'album-legacy',
-                component: BlogDetailView,
-            },
-            {
-                path: '/blog',
-                redirect: (to) => ({ path: '/', query: to.query }),
-            },
-            {
-                path: '/blog/posts',
-                redirect: (to) => ({ path: '/', query: to.query }),
-            },
-            {
-                path: '/blog/posts/:title/:id',
-                name: 'blog-detail',
-                component: BlogDetailView,
-            },
-            {
-                path: '/blog/posts/:title',
-                name: 'blog-legacy',
-                component: BlogDetailView,
+                component: AlbumDetailView,
             },
             ...staticRoutes,
+            {
+                path: '/admin/google-sync',
+                name: 'admin-google-sync',
+                component: GoogleSyncView,
+                meta: { title: `Google Photos Sync | ${siteTitle}` },
+            },
             {
                 path: '/pagenotfound',
                 name: 'pagenotfound',
@@ -1291,7 +1703,7 @@
                 return target
             },
         })
-        window.__blogRouter = router
+        window.__albumRouter = router
 
         const drawerOpen = ref(false)
         const currentTheme = ref(
@@ -1409,7 +1821,9 @@
             }
             if (to.meta && to.meta.title) {
                 const isNotFoundRoute =
-                    to.name === 'pagenotfound' || to.name === 'not-found'
+                    to.name === 'pagenotfound' ||
+                    to.name === 'not-found' ||
+                    to.name === 'admin-google-sync'
                 updateHeadMeta({
                     title: to.meta.title,
                     url: `${window.location.origin}${to.path}`,

@@ -20,8 +20,8 @@ Frank's portfolio built with **PocketPages** (PocketBase), **Vue.js**, and **Dai
 1.  Clone the repository:
 
     ```bash
-    git clone https://github.com/kimjust6/pocket-lens-blog.git
-    cd pocket-lens-blog
+    git clone https://github.com/kimjust6/pocket-lens.git
+    cd pocket-lens
     ```
 
 2.  Install dependencies:

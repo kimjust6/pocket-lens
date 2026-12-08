@@ -6,7 +6,7 @@ const {
 const {
     getPostById,
     getPostsByTitlePrefix,
-    getBlogPosts,
+    getAlbums,
     getAdjacentPosts,
     getLensAlbumPosts,
 } = require('./pocket.js')
@@ -86,10 +86,10 @@ function formatPostViewModel(post, isHomepage = false, isClimbing = false) {
 }
 
 /**
- * Prepare blog posts view data on the server.
+ * Prepare album list view data on the server.
  */
-function prepareBlogPostsViewData(
-    blogposts,
+function prepareAlbumsViewData(
+    albums,
     isHomepage,
     isClimbing,
     params = {},
@@ -100,7 +100,7 @@ function prepareBlogPostsViewData(
     const query = sanitizeSearchTerm(rawQuery)
     const hasSearchQuery = !isHomepage && !!query
 
-    const items = (blogposts?.items || []).map((post) =>
+    const items = (albums?.items || []).map((post) =>
         formatPostViewModel(post, isHomepage, isClimbing)
     )
 
@@ -151,7 +151,7 @@ function prepareBlogPostsViewData(
                 setOrUpdateMeta(data.metadata, 'robots', 'noindex, follow')
             }
         } catch (err) {
-            console.error('Error preparing blog posts view metadata: ', err)
+            console.error('Error preparing album list view metadata: ', err)
         }
     }
 
@@ -167,10 +167,10 @@ function prepareBlogPostsViewData(
 }
 
 /**
- * Prepare single blog view data on the server, including metadata updates and GA view_item tracking.
+ * Prepare single album view data on the server, including metadata updates and GA view_item tracking.
  */
-function prepareBlogSingleViewData(
-    singleBlog,
+function prepareAlbumSingleViewData(
+    singleAlbum,
     isClimbing,
     params = {},
     data = {},
@@ -184,22 +184,22 @@ function prepareBlogSingleViewData(
     const findAdjacent = options.getAdjacent || getAdjacentPosts
     const trackEvent = options.trackEvent || trackGAEvent
 
-    if (!singleBlog && (params?.title || params?.id)) {
+    if (!singleAlbum && (params?.title || params?.id)) {
         try {
             if (params.id) {
                 try {
-                    singleBlog = getById(params.id)
+                    singleAlbum = getById(params.id)
                 } catch (_) {
-                    singleBlog = null
+                    singleAlbum = null
                 }
             } else if (params.title) {
                 const titleParam = String(params.title)
                 const firstWord = titleParam.split('-')[0]
                 if (firstWord) {
-                    const possibleBlogs = getByPrefix(firstWord)
+                    const possibleAlbums = getByPrefix(firstWord)
                     const targetSlug = titleParam.toLowerCase()
-                    singleBlog =
-                        possibleBlogs.find(
+                    singleAlbum =
+                        possibleAlbums.find(
                             (b) =>
                                 slugifyTitle(b.getString('title')) ===
                                 targetSlug
@@ -207,22 +207,22 @@ function prepareBlogSingleViewData(
                 }
             }
         } catch (error) {
-            console.error('Error fetching single blog post: ', error)
+            console.error('Error fetching single album: ', error)
         }
     }
 
-    if (!singleBlog) {
+    if (!singleAlbum) {
         return null
     }
 
     const immichUrl =
-        !isClimbing && typeof singleBlog.getString === 'function'
-            ? singleBlog.getString('immichUrl') || ''
-            : singleBlog.immichUrl || ''
+        !isClimbing && typeof singleAlbum.getString === 'function'
+            ? singleAlbum.getString('immichUrl') || ''
+            : singleAlbum.immichUrl || ''
     const googlePhotosUrl =
-        !isClimbing && typeof singleBlog.getString === 'function'
-            ? singleBlog.getString('googlePhotosUrl') || ''
-            : singleBlog.googlePhotosUrl || ''
+        !isClimbing && typeof singleAlbum.getString === 'function'
+            ? singleAlbum.getString('googlePhotosUrl') || ''
+            : singleAlbum.googlePhotosUrl || ''
     const albumImages =
         !isClimbing && (googlePhotosUrl || immichUrl)
             ? fetchAlbumImages(googlePhotosUrl, immichUrl, options.httpSend)
@@ -230,30 +230,26 @@ function prepareBlogSingleViewData(
 
     if (data?.metadata) {
         try {
-            applySinglePostMetadata(singleBlog, isClimbing, data.metadata, {
+            applySinglePostMetadata(singleAlbum, isClimbing, data.metadata, {
                 siteName: data?.siteName,
                 authorName: data?.authorName,
                 authorUrl: data?.authorUrl,
                 fallbackImageUrl: albumImages[0]?.fullUrl || null,
             })
         } catch (err) {
-            console.error('Error preparing single blog view metadata: ', err)
+            console.error('Error preparing single album view metadata: ', err)
         }
     }
 
-    const normalized = normalizePostRecord(singleBlog, !!isClimbing)
+    const normalized = normalizePostRecord(singleAlbum, !!isClimbing)
     if (!options?.skipAnalytics) {
         trackEvent(
             'view_item',
             {
-                event_category: isClimbing
-                    ? 'climbing_engagement'
-                    : 'blog_engagement',
+                event_category: 'album_engagement',
                 item_id: normalized.id,
                 item_name: normalized.title,
-                item_category: isClimbing
-                    ? singleBlog.getString('climbType') || ''
-                    : singleBlog.getString('tags') || '',
+                item_category: singleAlbum.getString('tags') || '',
                 author: AUTHOR_SHORT_NAME,
             },
             req
@@ -261,9 +257,9 @@ function prepareBlogSingleViewData(
     }
 
     const cfg = getPostTypeConfig(isClimbing)
-    const imageUrl = resolvePostImage(singleBlog, isClimbing, '1000x0')
-    const imageSrcset = resolvePostImageSrcset(singleBlog)
-    const badges = extractPostBadges(singleBlog, isClimbing, true)
+    const imageUrl = resolvePostImage(singleAlbum, isClimbing, '1000x0')
+    const imageSrcset = resolvePostImageSrcset(singleAlbum)
+    const badges = extractPostBadges(singleAlbum, isClimbing, true)
 
     const formattedDate = formatDateTime(new Date(normalized.dateRaw))
     const formattedUpdated = normalized.updatedRaw
@@ -277,9 +273,9 @@ function prepareBlogSingleViewData(
     const coverImageAlt = normalized.coverImageAlt
     const dateIso = safeToIsoString(normalized.dateRaw)
     const updatedIso = safeToIsoString(normalized.updatedRaw)
-    const { wordCount, readingTime } = getReadingStats(singleBlog, isClimbing)
+    const { wordCount, readingTime } = getReadingStats(singleAlbum, isClimbing)
 
-    const adjacent = findAdjacent(singleBlog, isClimbing)
+    const adjacent = findAdjacent(singleAlbum, isClimbing)
     const formatAdjacent = (p) => {
         if (!p) return null
         const t = p.getString('title') || ''
@@ -296,7 +292,7 @@ function prepareBlogSingleViewData(
 
     return {
         id: normalized.id,
-        rawBlog: singleBlog,
+        rawAlbum: singleAlbum,
         title: normalized.title,
         imageUrl,
         imageSrcset,
@@ -345,9 +341,9 @@ function serializePostCard(vm) {
 }
 
 /**
- * Build a JSON-serializable view payload for list routes (homepage, dev blog, climbing).
+ * Build a JSON-serializable view payload for album list routes.
  */
-function buildBlogPostsPayload(
+function buildAlbumsPayload(
     isHomepage,
     isClimbing,
     params = {},
@@ -360,14 +356,14 @@ function buildBlogPostsPayload(
         Math.max(1, parseInt(params?.perPage, 10) || (isHomepage ? 7 : 6))
     )
 
-    const rawBlogPosts = getBlogPosts(currentPage, perPage, params?.query) ?? {
+    const rawAlbums = getAlbums(currentPage, perPage, params?.query) ?? {
         items: [],
         totalPages: 1,
     }
-    const totalPages = rawBlogPosts?.totalPages || 1
+    const totalPages = rawAlbums?.totalPages || 1
 
-    const viewData = prepareBlogPostsViewData(
-        rawBlogPosts,
+    const viewData = prepareAlbumsViewData(
+        rawAlbums,
         isHomepage,
         false,
         params,
@@ -398,7 +394,7 @@ function buildBlogPostsPayload(
  * Serialize a single post view model into a JSON-safe route payload.
  */
 function serializeSinglePostPayload(view, isClimbing) {
-    if (!view || !view.rawBlog) {
+    if (!view || !view.rawAlbum) {
         return {
             type: 'not-found',
             found: false,
@@ -408,9 +404,7 @@ function serializeSinglePostPayload(view, isClimbing) {
 
     const postTitle = view.title || ''
     const canonicalPath = getPostUrl(view.id, postTitle, isClimbing)
-    const pageTitle = isClimbing
-        ? `${postTitle} | Climbing Blog`
-        : `${postTitle} | ${SITE_NAME}`
+    const pageTitle = `${postTitle} | ${SITE_NAME}`
 
     return {
         type: 'post-detail',
@@ -457,7 +451,7 @@ function buildSinglePostPayload(
         data && data.metadata
             ? data
             : Object.assign({}, data || {}, { metadata: [] })
-    const view = prepareBlogSingleViewData(
+    const view = prepareAlbumSingleViewData(
         null,
         !!isClimbing,
         params,
@@ -469,7 +463,7 @@ function buildSinglePostPayload(
 }
 
 /**
- * Build serialized Lens album items from blog posts containing Immich or Google Photos album links.
+ * Build serialized Lens album items from albums containing Immich or Google Photos album links.
  * Falls back to extracting a cover image from the album URL when `coverImage` is empty.
  * @param {Object} [options]
  * @returns {Array<Object>}
@@ -518,11 +512,11 @@ function getLensAlbumsPayload(options = {}) {
 
 module.exports = {
     formatPostViewModel,
-    prepareBlogPostsViewData,
-    prepareBlogSingleViewData,
+    prepareAlbumsViewData,
+    prepareAlbumSingleViewData,
     serializePostCard,
     serializeSinglePostPayload,
-    buildBlogPostsPayload,
+    buildAlbumsPayload,
     buildSinglePostPayload,
     fetchAlbumImages,
     getLensAlbumsPayload,

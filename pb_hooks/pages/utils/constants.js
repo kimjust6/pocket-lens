@@ -1,4 +1,4 @@
-const POCKET_BLOGPOSTS = 'albums'
+const POCKET_ALBUMS = 'albums'
 const POCKET_NAVBAR_LINKS = 'navbar_links'
 const POCKET_SITE_SETTINGS = 'site_settings'
 
@@ -45,8 +45,8 @@ const DEFAULT_SITE_SETTINGS = {
 }
 
 const POST_TYPE_CONFIG = {
-    blog: {
-        collection: POCKET_BLOGPOSTS,
+    albums: {
+        collection: POCKET_ALBUMS,
         tableName: 'albums',
         sort: '-manualPublishDate,-created',
         dateField: 'manualPublishDate',
@@ -69,7 +69,7 @@ const POST_TYPE_CONFIG = {
 }
 
 function getPostTypeConfig() {
-    return POST_TYPE_CONFIG.blog
+    return POST_TYPE_CONFIG.albums
 }
 
 const IMAGE_SIZES = {
@@ -135,7 +135,7 @@ const STATIC_PAGES = {
 }
 
 module.exports = {
-    POCKET_BLOGPOSTS,
+    POCKET_ALBUMS,
     POCKET_NAVBAR_LINKS,
     POCKET_SITE_SETTINGS,
     POCKET_COLLECTION_ADMIN_SETTINGS,

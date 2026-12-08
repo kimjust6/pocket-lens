@@ -67,9 +67,9 @@
                 decoding="async"
                 style="
                     object-position: <%= activeItem.position || 'center' %>;
-                    --blog-image-id: blog-image-<%= activeItem.id %>;
+                    --album-image-id: album-image-<%= activeItem.id %>;
                 "
-                class="blog-image-transition absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]"
+                class="album-image-transition absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]"
             />
             <% } %>
             <div
@@ -99,15 +99,15 @@
                     class="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-base-content/70 dark:text-white/70 mb-0.5 sm:mb-1 dark:drop-shadow-sm"
                 >
                     <span
-                        class="blog-date-transition inline-block"
-                        style="--blog-date-id: blog-date-<%= activeItem.id %>"
+                        class="album-date-transition inline-block"
+                        style="--album-date-id: album-date-<%= activeItem.id %>"
                         ><%= activeItem.formattedDate %></span
                     >
                 </p>
                 <% } %>
                 <h1
-                    class="blog-title-transition w-fit text-lg sm:text-2xl font-bold tracking-tight text-primary dark:text-accent dark:drop-shadow-sm"
-                    style="--blog-title-id: blog-title-<%= activeItem.id %>"
+                    class="album-title-transition w-fit text-lg sm:text-2xl font-bold tracking-tight text-primary dark:text-accent dark:drop-shadow-sm"
+                    style="--album-title-id: album-title-<%= activeItem.id %>"
                 >
                     <%= activeItem.title %>
                 </h1>

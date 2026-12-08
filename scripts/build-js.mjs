@@ -43,63 +43,96 @@ function precompileTemplates(source, filename) {
     return { output, count }
 }
 
-const iconsJson = fs.readFileSync(
-    path.join(rootDir, 'pb_public', 'icons', 'icons.json'),
-    'utf8'
-)
-const globalsBanner = `globalThis.__ICON_DEFS__ = ${iconsJson};\nglobalThis.__IMAGE_SIZES__ = ${JSON.stringify(IMAGE_SIZES)};\nglobalThis.__SITE_NAME__ = ${JSON.stringify(SITE_NAME)};`
-const apiSrc = fs.readFileSync(path.join(jsDir, 'api.js'), 'utf8')
-const zipSrc = fs.readFileSync(path.join(jsDir, 'zip.js'), 'utf8')
-const composablesSrc = fs.readFileSync(
-    path.join(jsDir, 'composables.js'),
-    'utf8'
-)
-const componentsSrc = precompileTemplates(
-    fs.readFileSync(path.join(jsDir, 'components.js'), 'utf8'),
-    'components.js'
-)
-const appSrc = precompileTemplates(
-    fs.readFileSync(path.join(jsDir, 'app.js'), 'utf8'),
-    'app.js'
-)
+function buildBundle() {
+    const iconsJson = fs.readFileSync(
+        path.join(rootDir, 'pb_public', 'icons', 'icons.json'),
+        'utf8'
+    )
+    const globalsBanner = `globalThis.__ICON_DEFS__ = ${iconsJson};\nglobalThis.__IMAGE_SIZES__ = ${JSON.stringify(IMAGE_SIZES)};\nglobalThis.__SITE_NAME__ = ${JSON.stringify(SITE_NAME)};`
+    const apiSrc = fs.readFileSync(path.join(jsDir, 'api.js'), 'utf8')
+    const zipSrc = fs.readFileSync(path.join(jsDir, 'zip.js'), 'utf8')
+    const composablesSrc = fs.readFileSync(
+        path.join(jsDir, 'composables.js'),
+        'utf8'
+    )
+    const componentsSrc = precompileTemplates(
+        fs.readFileSync(path.join(jsDir, 'components.js'), 'utf8'),
+        'components.js'
+    )
+    const appSrc = precompileTemplates(
+        fs.readFileSync(path.join(jsDir, 'app.js'), 'utf8'),
+        'app.js'
+    )
 
-const combined = [
-    globalsBanner,
-    apiSrc,
-    zipSrc,
-    composablesSrc,
-    componentsSrc.output,
-    appSrc.output,
-].join('\n')
-const minified = transformSync(combined, {
-    loader: 'js',
-    minify: true,
-    target: 'es2020',
-})
+    const combined = [
+        globalsBanner,
+        apiSrc,
+        zipSrc,
+        composablesSrc,
+        componentsSrc.output,
+        appSrc.output,
+    ].join('\n')
+    const minified = transformSync(combined, {
+        loader: 'js',
+        minify: true,
+        target: 'es2020',
+    })
 
-const outPath = path.join(jsDir, 'app.bundle.min.js')
-fs.writeFileSync(outPath, minified.code, 'utf8')
+    const outPath = path.join(jsDir, 'app.bundle.min.js')
+    fs.writeFileSync(outPath, minified.code, 'utf8')
 
-const bundleHash = crypto
-    .createHash('sha256')
-    .update(minified.code)
-    .digest('hex')
-    .slice(0, 8)
-const versionPath = path.join(
-    rootDir,
-    'pb_hooks',
-    'pages',
-    'utils',
-    'bundleVersion.json'
-)
-fs.writeFileSync(
-    versionPath,
-    JSON.stringify({ version: bundleHash }, null, 2) + '\n',
-    'utf8'
-)
+    const bundleHash = crypto
+        .createHash('sha256')
+        .update(minified.code)
+        .digest('hex')
+        .slice(0, 8)
+    const versionPath = path.join(
+        rootDir,
+        'pb_hooks',
+        'pages',
+        'utils',
+        'bundleVersion.json'
+    )
+    fs.writeFileSync(
+        versionPath,
+        JSON.stringify({ version: bundleHash }, null, 2) + '\n',
+        'utf8'
+    )
 
-const bundleKb = (Buffer.byteLength(minified.code, 'utf8') / 1024).toFixed(1)
-const runtimeKb = (fs.statSync(runtimeDest).size / 1024).toFixed(1)
-console.log(
-    `Built app.bundle.min.js (${bundleKb} KB, ${componentsSrc.count + appSrc.count} pre-compiled templates) + vue.runtime.global.prod.js (${runtimeKb} KB)`
-)
+    const bundleKb = (Buffer.byteLength(minified.code, 'utf8') / 1024).toFixed(
+        1
+    )
+    const runtimeKb = (fs.statSync(runtimeDest).size / 1024).toFixed(1)
+    console.log(
+        `Built app.bundle.min.js (${bundleKb} KB, ${componentsSrc.count + appSrc.count} pre-compiled templates) + vue.runtime.global.prod.js (${runtimeKb} KB)`
+    )
+}
+
+buildBundle()
+
+if (process.argv.includes('--watch')) {
+    const watchTargets = [
+        path.join(jsDir, 'api.js'),
+        path.join(jsDir, 'zip.js'),
+        path.join(jsDir, 'composables.js'),
+        path.join(jsDir, 'components.js'),
+        path.join(jsDir, 'app.js'),
+        path.join(rootDir, 'pb_public', 'icons', 'icons.json'),
+    ]
+    let timer = null
+    const triggerRebuild = () => {
+        if (timer) clearTimeout(timer)
+        timer = setTimeout(() => {
+            timer = null
+            try {
+                buildBundle()
+            } catch (err) {
+                console.error('JS watch rebuild failed:', err?.message || err)
+            }
+        }, 100)
+    }
+    for (const target of watchTargets) {
+        fs.watch(target, triggerRebuild)
+    }
+    console.log('Watching frontend JS files for changes...')
+}

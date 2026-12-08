@@ -16,8 +16,7 @@ routerUse((e) => {
             cleanPath !== '_' &&
             !cleanPath.startsWith('_/') &&
             !cleanPath.startsWith('api/') &&
-            cleanPath !== 'blog/rss.xml' &&
-            cleanPath !== 'climbing/rss.xml' &&
+            cleanPath !== 'albums/rss.xml' &&
             cleanPath !== 'sitemap' &&
             cleanPath !== 'sitemap_index.xml'
         ) {

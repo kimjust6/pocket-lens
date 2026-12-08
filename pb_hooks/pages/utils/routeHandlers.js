@@ -4,18 +4,18 @@ const {
     STATIC_PAGES,
     DEFAULT_SITE_SETTINGS,
 } = require('./constants.js')
-const { getLatestBlogUpdateDate, getSitemapPosts } = require('./pocket.js')
+const { getLatestAlbumUpdateDate, getSitemapPosts } = require('./pocket.js')
 const { getBaseUrl, slugifyTitle, getPostUrl } = require('./format.js')
 const { getTurnstileSiteKey } = require('./turnstile.js')
 const { applyStaticPageMetadata, buildJsonLdGraph } = require('./seo.js')
 const {
-    prepareBlogSingleViewData,
+    prepareAlbumSingleViewData,
     serializeSinglePostPayload,
     getLensAlbumsPayload,
 } = require('./viewModels.js')
 
 /**
- * Shared route controller for `/blog/posts/[title]/[id]` and `/climbing/[title]/[id]`.
+ * Shared route controller for `/albums/[title]/[id]`.
  */
 function handleSinglePostRoute(
     isClimbing,
@@ -27,7 +27,7 @@ function handleSinglePostRoute(
 ) {
     if (!params.id && (params.title === 'rss.xml' || params.title === 'rss')) {
         if (typeof redirectFn === 'function') {
-            redirectFn(`/rss.xml?topic=${isClimbing ? 'climbing' : 'blog'}`, {
+            redirectFn('/rss.xml?topic=albums', {
                 status: 301,
             })
             return {
@@ -36,7 +36,7 @@ function handleSinglePostRoute(
                 isLegacyPost: true,
                 isCanonicalPost: false,
                 redirected: true,
-                singleBlogView: null,
+                singleAlbumView: null,
             }
         }
     }
@@ -47,11 +47,11 @@ function handleSinglePostRoute(
     const isCanonicalPost = Boolean(params.id)
 
     let viewForRedirect = null
-    let singleBlogView = null
+    let singleAlbumView = null
     let redirected = false
 
     if (isLegacyPost) {
-        viewForRedirect = prepareBlogSingleViewData(
+        viewForRedirect = prepareAlbumSingleViewData(
             null,
             !!isClimbing,
             params,
@@ -60,18 +60,22 @@ function handleSinglePostRoute(
         )
         if (
             viewForRedirect &&
-            viewForRedirect.rawBlog &&
+            viewForRedirect.rawAlbum &&
             typeof redirectFn === 'function'
         ) {
-            const rawBlog = viewForRedirect.rawBlog
+            const rawAlbum = viewForRedirect.rawAlbum
             redirectFn(
-                getPostUrl(rawBlog.id, rawBlog.getString('title'), isClimbing),
+                getPostUrl(
+                    rawAlbum.id,
+                    rawAlbum.getString('title'),
+                    isClimbing
+                ),
                 { status: 301 }
             )
             redirected = true
         }
     } else if (isCanonicalPost) {
-        singleBlogView = prepareBlogSingleViewData(
+        singleAlbumView = prepareAlbumSingleViewData(
             null,
             !!isClimbing,
             params,
@@ -82,15 +86,15 @@ function handleSinglePostRoute(
 
     if (
         !isListView &&
-        ((isCanonicalPost && singleBlogView == null) ||
+        ((isCanonicalPost && singleAlbumView == null) ||
             (!isCanonicalPost && !viewForRedirect))
     ) {
         api.status = 404
         applyStaticPageMetadata(data?.metadata, 'notfound')
         data.initialRouteData = serializeSinglePostPayload(null, !!isClimbing)
-    } else if (isCanonicalPost && singleBlogView) {
+    } else if (isCanonicalPost && singleAlbumView) {
         data.initialRouteData = serializeSinglePostPayload(
-            singleBlogView,
+            singleAlbumView,
             !!isClimbing
         )
     }
@@ -101,7 +105,7 @@ function handleSinglePostRoute(
         isLegacyPost,
         isCanonicalPost,
         redirected,
-        singleBlogView,
+        singleAlbumView,
     }
 }
 
@@ -109,14 +113,14 @@ function handleSinglePostRoute(
  * Fetch lightweight records and base URL for XML sitemap generation.
  */
 function getSitemapData() {
-    let blogposts = []
+    let albums = []
     try {
-        blogposts = getSitemapPosts(false) || []
+        albums = getSitemapPosts(false) || []
     } catch (err) {
         console.error('Error fetching album posts for sitemap:', err)
     }
     return {
-        blogposts,
+        albums,
         baseUrl: getBaseUrl(),
         slugifyTitle,
     }
@@ -127,7 +131,7 @@ function getSitemapData() {
  */
 function getSitemapIndexData() {
     return {
-        latestUpdateRaw: getLatestBlogUpdateDate(),
+        latestUpdateRaw: getLatestAlbumUpdateDate(),
         baseUrl: getBaseUrl(),
     }
 }
@@ -200,7 +204,7 @@ function buildLayoutContext(data = {}) {
             navigation: data.navigation || [],
             socials: data.socials || [],
             sections: {
-                blog: pickSectionMeta(POST_TYPE_CONFIG.blog),
+                albums: pickSectionMeta(POST_TYPE_CONFIG.albums),
             },
             staticPages: Object.values(STATIC_PAGES),
             turnstileSiteKey: getTurnstileSiteKey(),

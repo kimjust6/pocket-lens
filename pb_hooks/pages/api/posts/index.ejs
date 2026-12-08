@@ -1,14 +1,12 @@
 <script server>
-    const { buildBlogPostsPayload } = require(
-        `${__hooks}/pages/utils/albums.js`
-    )
+    const { buildAlbumsPayload } = require(`${__hooks}/pages/utils/albums.js`)
 
-    const section = String(params?.section || 'blog').toLowerCase()
+    const section = String(params?.section || 'albums').toLowerCase()
     const isHomepage = section === 'home'
     const isClimbing = false
     const reqObj = typeof request !== 'undefined' ? request : null
 
-    const payload = buildBlogPostsPayload(
+    const payload = buildAlbumsPayload(
         isHomepage,
         isClimbing,
         params,

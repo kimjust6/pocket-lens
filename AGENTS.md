@@ -1,6 +1,6 @@
 # AGENTS.md - Project Best Practices & Guidelines
 
-Guidelines and coding standards for AI agents working in this PocketPages & PocketBase blog codebase (`pocket-blog`).
+Guidelines and coding standards for AI agents working in this PocketPages & PocketBase photo gallery codebase (`pocket-lens`).
 
 ## Architecture & Code Structure
 

@@ -1,0 +1,30 @@
+<script server>
+    const { setMetaFields } = require(`${__hooks}/pages/utils/seo.js`)
+    const { SITE_NAME } = require(`${__hooks}/pages/utils/constants.js`)
+    if (data?.metadata) {
+        setMetaFields(
+            data.metadata,
+            ['title', 'og:title', 'twitter:title'],
+            `Google Photos Sync | ${data.siteName || SITE_NAME}`
+        )
+        data.metadata.robots = 'noindex, nofollow'
+    }
+</script>
+
+<section
+    class="not-prose bg-base-200 flex-1 py-10 px-4 flex justify-center items-start"
+    aria-label="Google Photos Sync"
+>
+    <div
+        class="card bg-base-100 border border-base-content/10 shadow-xl w-full max-w-2xl"
+    >
+        <div class="card-body gap-4">
+            <h1 class="text-2xl font-bold text-base-content">
+                Google Photos Sync
+            </h1>
+            <p class="text-sm text-base-content/70">
+                Loading admin sync controls...
+            </p>
+        </div>
+    </div>
+</section>

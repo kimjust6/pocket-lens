@@ -1,5 +1,5 @@
 const {
-    POCKET_BLOGPOSTS,
+    POCKET_ALBUMS,
     POCKET_NAVBAR_LINKS,
     POCKET_SITE_SETTINGS,
     POCKET_COLLECTION_ADMIN_SETTINGS,
@@ -68,6 +68,46 @@ function getAdminSetting(key) {
     const val = record.get('value') ?? null
     adminSettingCache.set(key, val)
     return val
+}
+
+/**
+ * Create or update a setting value in PocketBase `admin_settings` and refresh the cache.
+ * @param {string} key
+ * @param {string} value
+ * @param {string} [category='sync']
+ * @returns {boolean}
+ */
+function setAdminSetting(key, value, category = 'sync') {
+    if (!key || typeof $app === 'undefined') {
+        return false
+    }
+    const cleanKey = String(key).trim()
+    const cleanVal = String(value ?? '')
+    let record = null
+    try {
+        record = $app.findFirstRecordByData(
+            POCKET_COLLECTION_ADMIN_SETTINGS,
+            'key',
+            cleanKey
+        )
+    } catch (_) {
+        record = null
+    }
+    if (!record && typeof Record !== 'undefined') {
+        const col = $app.findCollectionByNameOrId(
+            POCKET_COLLECTION_ADMIN_SETTINGS
+        )
+        record = new Record(col)
+        record.set('key', cleanKey)
+    }
+    if (!record) return false
+    if (category) {
+        record.set('category', String(category))
+    }
+    record.set('value', cleanVal)
+    $app.save(record)
+    adminSettingCache.set(cleanKey, cleanVal)
+    return true
 }
 
 let dotEnvCache = null
@@ -321,7 +361,7 @@ const buildSearchFilter = (fields, query) => {
 }
 
 /**
- * Shared paginated post query by postType (`'blog' | 'climbing'`), enforcing `isDisplayed = true`.
+ * Shared paginated post query by postType (`'albums'`), enforcing `isDisplayed = true`.
  */
 function getPostsByType(
     postType,
@@ -354,7 +394,7 @@ function getPostsByType(
         collection: cfg.collection,
         tableName: cfg.tableName,
         sort:
-            postType === 'blog'
+            postType === 'albums'
                 ? resolveAlbumSort(getSiteSettings().album_sort)
                 : cfg.sort,
         page,
@@ -366,23 +406,23 @@ function getPostsByType(
 }
 
 /**
- * Get a paginated list of blog posts using server-side $app
+ * Get a paginated list of albums using server-side $app
  * @param {number} page - Page number (1-indexed)
  * @param {number} perPage - Items per page
  * @param {string} query - Optional search query
  * @returns {object} Object with items array (Record objects) and pagination info
  */
-const getBlogPosts = (page = 1, perPage = 6, query = '') =>
-    getPostsByType('blog', page, perPage, query)
+const getAlbums = (page = 1, perPage = 6, query = '') =>
+    getPostsByType('albums', page, perPage, query)
 
 /**
- * Fetch only the most recently updated non-deleted blog post date (LIMIT 1) for sitemap-index.
+ * Fetch only the most recently updated non-deleted album date (LIMIT 1) for sitemap-index.
  * @returns {string|null}
  */
-function getLatestBlogUpdateDate() {
+function getLatestAlbumUpdateDate() {
     try {
         const rows = $app.findRecordsByFilter(
-            POCKET_BLOGPOSTS,
+            POCKET_ALBUMS,
             'isDisplayed = true',
             '-updated,-created',
             1,
@@ -398,7 +438,7 @@ function getLatestBlogUpdateDate() {
     } catch (err) {
         if (typeof $app !== 'undefined' && $app?.logger) {
             $app.logger().warn(
-                'Error querying latest blog update date',
+                'Error querying latest album update date',
                 'error',
                 err
             )
@@ -504,7 +544,7 @@ function getAdjacentPosts(currentRecord, isClimbing = false, options = {}) {
         return { prev: null, next: null, ...labels }
     }
 
-    const collection = POCKET_BLOGPOSTS
+    const collection = POCKET_ALBUMS
     const sortExpr = resolveAlbumSort(sortOrder)
     const filter =
         'isDisplayed = true && (immichUrl != "" || googlePhotosUrl != "")'
@@ -556,7 +596,7 @@ function resolveAlbumSort(sortOrder) {
 }
 
 /**
- * Fetch non-deleted blog posts that have an Immich or Google Photos album URL.
+ * Fetch non-deleted albums that have an Immich or Google Photos album URL.
  * @param {number} [limit=50]
  * @param {{ sort?: string, sortOrder?: string }} [options]
  * @returns {Array<Object>}
@@ -570,7 +610,7 @@ function getLensAlbumPosts(limit = 50, options = {}) {
     try {
         return (
             $app.findRecordsByFilter(
-                POCKET_BLOGPOSTS,
+                POCKET_ALBUMS,
                 'isDisplayed = true && (immichUrl != "" || googlePhotosUrl != "")',
                 sortExpr,
                 safeLimit,
@@ -718,10 +758,10 @@ module.exports = {
     getPostById,
     getPostsByTitlePrefix,
     getAllPosts,
-    getBlogPosts,
-    getLatestBlogUpdateDate,
+    getAlbums,
+    getLatestAlbumUpdateDate,
     getSitemapPosts,
-    POCKET_BLOGPOSTS,
+    POCKET_ALBUMS,
     buildSearchFilter,
     getAdjacentPosts,
     getAdjacentLabels,
@@ -730,6 +770,7 @@ module.exports = {
     getNavbarLinks,
     getSiteSettings,
     getAdminSetting,
+    setAdminSetting,
     getConfigValue,
     getAppEnv,
     isDevEnv,

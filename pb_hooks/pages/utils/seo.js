@@ -131,13 +131,13 @@ function applyStaticPageMetadata(metadata, pageType, siteInfo = {}) {
 /**
  * Populate SEO/OpenGraph/Twitter metadata for a resolved single post or climbing log.
  * Pure metadata mutation (no analytics side effects).
- * @param {Object} singleBlog
+ * @param {Object} singleAlbum
  * @param {boolean} isClimbing
  * @param {Array<Object>} metadata
  * @param {{ siteName?: string, authorName?: string, authorUrl?: string, fallbackImageUrl?: string }} [options]
  */
 function applySinglePostMetadata(
-    singleBlog,
+    singleAlbum,
     isClimbing,
     metadata,
     options = {}
@@ -145,17 +145,15 @@ function applySinglePostMetadata(
     const siteName = options?.siteName || SITE_NAME
     const authorName = options?.authorName || AUTHOR_NAME
     const authorUrl = options?.authorUrl || AUTHOR_URL
-    const postTitle = singleBlog.getString('title') || ''
+    const postTitle = singleAlbum.getString('title') || ''
     const baseUrl = getBaseUrl()
-    const canonicalUrl = `${baseUrl}${getPostUrl(singleBlog.id, postTitle, isClimbing)}`
+    const canonicalUrl = `${baseUrl}${getPostUrl(singleAlbum.id, postTitle, isClimbing)}`
 
-    const pageTitle = isClimbing
-        ? `${postTitle} | Climbing Blog`
-        : `${postTitle} | ${siteName}`
+    const pageTitle = `${postTitle} | ${siteName}`
     setOrUpdateMeta(metadata, 'title', pageTitle)
     setMetaFields(metadata, ['og:title', 'twitter:title'], postTitle)
 
-    const { wordCount, readMinutes } = getReadingStats(singleBlog, isClimbing)
+    const { wordCount, readMinutes } = getReadingStats(singleAlbum, isClimbing)
     if (wordCount > 0) {
         setOrUpdateMeta(metadata, 'article:word_count', String(wordCount))
         setOrUpdateMeta(metadata, 'article:reading_time', `PT${readMinutes}M`)
@@ -164,9 +162,9 @@ function applySinglePostMetadata(
     }
 
     const rawLeadContent = isClimbing
-        ? singleBlog.getString('content') || ''
-        : singleBlog.getString('description') ||
-          singleBlog.getString('content') ||
+        ? singleAlbum.getString('content') || ''
+        : singleAlbum.getString('description') ||
+          singleAlbum.getString('content') ||
           ''
     let metaDescription = extractPreviewText(rawLeadContent)
     if (metaDescription.length > 155) {
@@ -174,9 +172,7 @@ function applySinglePostMetadata(
             metaDescription.slice(0, 155).replace(/\s+\S*$/, '') + '...'
     }
     if (!metaDescription) {
-        metaDescription = isClimbing
-            ? `Climbing journal log by ${authorName}.`
-            : `Photo album by ${authorName}.`
+        metaDescription = `Photo album by ${authorName}.`
     }
 
     setMetaFields(
@@ -187,19 +183,15 @@ function applySinglePostMetadata(
     setMetaFields(metadata, ['url', 'og:url', 'twitter:url'], canonicalUrl)
 
     setOrUpdateMeta(metadata, 'og:type', 'article')
-    setOrUpdateMeta(
-        metadata,
-        'og:site_name',
-        isClimbing ? 'The Climbing Blog' : siteName
-    )
+    setOrUpdateMeta(metadata, 'og:site_name', siteName)
     setOrUpdateMeta(metadata, 'og:locale', options?.ogLocale || 'en_CA')
 
-    const rawImgUrl = getImageUrl(singleBlog)
+    const rawImgUrl = getImageUrl(singleAlbum)
     const ogImageUrl = rawImgUrl
         ? `${rawImgUrl}?thumb=1200x630`
         : options?.fallbackImageUrl || `${baseUrl}/og-image.png`
     const coverAlt =
-        singleBlog.getString('coverImageAlt') ||
+        singleAlbum.getString('coverImageAlt') ||
         postTitle ||
         'Album cover image'
     const mimeType = ogImageUrl.includes('.webp')
@@ -233,12 +225,14 @@ function applySinglePostMetadata(
     setOrUpdateMeta(metadata, 'article:publisher', `${authorUrl}/`)
     setOrUpdateMeta(metadata, 'article:section', sectionLabel)
 
-    const publishedIso = safeToIsoString(getPostDateRaw(singleBlog, isClimbing))
+    const publishedIso = safeToIsoString(
+        getPostDateRaw(singleAlbum, isClimbing)
+    )
     if (publishedIso) {
         setOrUpdateMeta(metadata, 'article:published_time', publishedIso)
     }
 
-    const updatedIso = safeToIsoString(singleBlog.getString('updated'))
+    const updatedIso = safeToIsoString(singleAlbum.getString('updated'))
     if (updatedIso) {
         setOrUpdateMeta(metadata, 'article:modified_time', updatedIso)
     }
@@ -249,7 +243,7 @@ function applySinglePostMetadata(
         }
     }
 
-    const tagsList = extractPostTags(singleBlog, isClimbing, true)
+    const tagsList = extractPostTags(singleAlbum, isClimbing, true)
 
     tagsList.forEach((tag) => {
         metadata.push({ name: 'article:tag', content: tag })
@@ -372,7 +366,7 @@ function buildJsonLdGraph(data) {
 
     if (isArticle) {
         const articleSchema = {
-            '@type': 'BlogPosting',
+            '@type': 'ImageGallery',
             '@id': `${pageCanonical}#article`,
             isPartOf: {
                 '@type': 'WebPage',

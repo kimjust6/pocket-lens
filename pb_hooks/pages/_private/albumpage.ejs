@@ -1,5 +1,5 @@
 <script server>
-    const { prepareBlogSingleViewData } = require(
+    const { prepareAlbumSingleViewData } = require(
         `${__hooks}/pages/utils/albums.js`
     )
     const { IMAGE_SIZES } = require(`${__hooks}/pages/utils/constants.js`)
@@ -8,14 +8,14 @@
         var isClimbing = false
     }
 
-    if (typeof singleBlog === 'undefined') {
-        var singleBlog = null
+    if (typeof singleAlbum === 'undefined') {
+        var singleAlbum = null
     }
 
-    if (typeof blogView === 'undefined' || blogView === null) {
+    if (typeof albumView === 'undefined' || albumView === null) {
         const reqObj = typeof request !== 'undefined' ? request : null
-        var blogView = prepareBlogSingleViewData(
-            singleBlog,
+        var albumView = prepareAlbumSingleViewData(
+            singleAlbum,
             isClimbing,
             params,
             data,
@@ -23,7 +23,7 @@
         )
     }
 </script>
-<% if (blogView==null) { %>
+<% if (albumView==null) { %>
 <%- include('pagenotfound.ejs') %>
 <% } else { %>
 <article
@@ -32,11 +32,11 @@
     <div
         class="hero-content max-w-4xl 2xl:max-w-6xl flex flex-col w-full gap-0"
     >
-        <% if (blogView.prevPost || blogView.nextPost) { %>
+        <% if (albumView.prevPost || albumView.nextPost) { %>
         <% const
-        adjacentCards=[ { item: blogView.nextPost, label: blogView.nextLabel ||
-        'Newer Album' , isRight: false }, { item: blogView.prevPost, label:
-        blogView.prevLabel || 'Older Album' , isRight: true }, ]; %>
+        adjacentCards=[ { item: albumView.nextPost, label: albumView.nextLabel ||
+        'Newer Album' , isRight: false }, { item: albumView.prevPost, label:
+        albumView.prevLabel || 'Older Album' , isRight: true }, ]; %>
         <nav
             aria-label="Adjacent Posts"
             class="w-full mb-4 flex items-center justify-between gap-2 flex-wrap"
@@ -81,19 +81,19 @@
         </nav>
         <% } %>
 
-        <!-- Blog Image -->
-        <% if (blogView.imageUrl) { %>
-        <% if (blogView.imageSrcset) { %>
+        <!-- Album Image -->
+        <% if (albumView.imageUrl) { %>
+        <% if (albumView.imageSrcset) { %>
         <img
-            src="<%= blogView.imageUrl %>"
-            srcset="<%= blogView.imageSrcset %>"
+            src="<%= albumView.imageUrl %>"
+            srcset="<%= albumView.imageSrcset %>"
             sizes="<%= IMAGE_SIZES.detail %>"
-            class="rounded-xl shadow-lg w-full h-auto max-h-96 2xl:max-h-[30rem] object-cover m-0 mb-6 blog-image-transition"
+            class="rounded-xl shadow-lg w-full h-auto max-h-96 2xl:max-h-[30rem] object-cover m-0 mb-6 album-image-transition"
             style="
-                --blog-image-id: blog-image-<%= blogView.id %>;
+                --album-image-id: album-image-<%= albumView.id %>;
                 aspect-ratio: 16/9;
             "
-            alt="<%= blogView.coverImageAlt || blogView.title %>"
+            alt="<%= albumView.coverImageAlt || albumView.title %>"
             width="896"
             height="504"
             fetchpriority="high"
@@ -101,13 +101,13 @@
         />
         <% } else { %>
         <img
-            src="<%= blogView.imageUrl %>"
-            class="rounded-xl shadow-lg w-full h-auto max-h-96 2xl:max-h-[30rem] object-cover m-0 mb-6 blog-image-transition"
+            src="<%= albumView.imageUrl %>"
+            class="rounded-xl shadow-lg w-full h-auto max-h-96 2xl:max-h-[30rem] object-cover m-0 mb-6 album-image-transition"
             style="
-                --blog-image-id: blog-image-<%= blogView.id %>;
+                --album-image-id: album-image-<%= albumView.id %>;
                 aspect-ratio: 16/9;
             "
-            alt="<%= blogView.coverImageAlt || blogView.title %>"
+            alt="<%= albumView.coverImageAlt || albumView.title %>"
             width="896"
             height="504"
             fetchpriority="high"
@@ -116,18 +116,18 @@
         <% } %>
         <% } %>
 
-        <!-- Blog Title, Tags & Meta Header -->
+        <!-- Album Title, Tags & Meta Header -->
         <div
             class="w-full pt-4 pb-6 border-b border-base-content/10 flex flex-col gap-4"
         >
             <h1
-                class="w-fit mx-auto text-4xl md:text-5xl font-bold text-accent leading-tight blog-title-transition text-center mb-1"
-                style="--blog-title-id: blog-title-<%= blogView.id %>"
+                class="w-fit mx-auto text-4xl md:text-5xl font-bold text-accent leading-tight album-title-transition text-center mb-1"
+                style="--album-title-id: album-title-<%= albumView.id %>"
             >
-                <%= blogView.title %>
+                <%= albumView.title %>
             </h1>
 
-            <%- include('badges.ejs', { badges: blogView.badges || [],
+            <%- include('badges.ejs', { badges: albumView.badges || [],
                                                             sizeClass: 'badge-lg' ,
                                                             wrapClass: 'flex flex-wrap justify-center gap-2' ,
                                                             stopPropagation: false }) %>
@@ -138,21 +138,21 @@
             >
                 <div class="flex items-center gap-2 flex-wrap">
                     <a
-                        href="/?album=<%= encodeURIComponent(blogView.id) %>"
-                        data-back-album="<%= blogView.id %>"
+                        href="/?album=<%= encodeURIComponent(albumView.id) %>"
+                        data-back-album="<%= albumView.id %>"
                         class="btn btn-ghost bg-transparent hover:bg-base-content/10 border border-base-content/15 text-base-content hover:text-primary btn-sm gap-2 rounded-full transition-all duration-200 active:scale-[0.98]"
                     >
                         <%- include('icon.ejs', { name: 'back' }) %>
                         Back
                     </a>
-                    <% if (blogView.albumImages &&
-                                                                        blogView.albumImages.length) { %>
+                    <% if (albumView.albumImages &&
+                                                                        albumView.albumImages.length) { %>
                     <button
                         type="button"
                         disabled
                         class="btn btn-accent btn-sm gap-2 rounded-full transition-all duration-200 shadow-sm"
                     >
-                        Download All (<%= blogView.albumImages.length %>)
+                        Download All (<%= albumView.albumImages.length %>)
                     </button>
                     <% } %>
                 </div>
@@ -160,39 +160,42 @@
                     class="not-prose text-right flex flex-col items-end gap-1 text-xs font-bold text-base-content/70"
                 >
                     <div>
-                        <%= blogView.dateLabel %>:
-                        <% if (blogView.dateIso) { %>
-                        <time datetime="<%= blogView.dateIso %>"
+                        <%= albumView.dateLabel %>:
+                        <% if (albumView.dateIso) { %>
+                        <time datetime="<%= albumView.dateIso %>"
                             ><strong
-                                class="blog-date-transition inline-block"
+                                class="album-date-transition inline-block"
                                 style="
-                                    --blog-date-id: blog-date-<%= blogView.id %>;
+                                    --album-date-id: album-date-<%= albumView.id
+                                        %>;
                                 "
                             >
-                                <%= blogView.formattedDate %>
+                                <%= albumView.formattedDate %>
                             </strong></time
                         >
                         <% } else { %>
                         <strong
-                            class="blog-date-transition inline-block"
-                            style="--blog-date-id: blog-date-<%= blogView.id %>"
+                            class="album-date-transition inline-block"
+                            style="
+                                --album-date-id: album-date-<%= albumView.id %>;
+                            "
                         >
-                            <%= blogView.formattedDate %>
+                            <%= albumView.formattedDate %>
                         </strong>
                         <% } %>
                     </div>
-                    <% if (blogView.formattedUpdated) { %>
+                    <% if (albumView.formattedUpdated) { %>
                     <div>
                         Updated:
-                        <% if (blogView.updatedIso) { %>
-                        <time datetime="<%= blogView.updatedIso %>"
+                        <% if (albumView.updatedIso) { %>
+                        <time datetime="<%= albumView.updatedIso %>"
                             ><strong>
-                                <%= blogView.formattedUpdated %>
+                                <%= albumView.formattedUpdated %>
                             </strong></time
                         >
                         <% } else { %>
                         <strong>
-                            <%= blogView.formattedUpdated %>
+                            <%= albumView.formattedUpdated %>
                         </strong>
                         <% } %>
                     </div>
@@ -201,19 +204,19 @@
             </div>
         </div>
 
-        <!-- Blog Content Body -->
+        <!-- Album Content Body -->
         <div
             class="w-full self-start backdrop-blur-md px-4 sm:px-8 pt-6 pb-8 rounded-xl"
         >
             <div
                 class="prose max-w-none text-base-content min-w-0 w-full font-normal leading-relaxed"
             >
-                <%- blogView.cleanContent %>
+                <%- albumView.cleanContent %>
             </div>
         </div>
 
-        <% if (blogView.albumImages && blogView.albumImages.length) { %>
-        <% const initialImgs=blogView.albumImages.slice(0, 24); const
+        <% if (albumView.albumImages && albumView.albumImages.length) { %>
+        <% const initialImgs=albumView.albumImages.slice(0, 24); const
         buildMasonryCols=(colCount)=> { const cols = Array.from({ length:
         colCount }, () => []); initialImgs.forEach((img, idx) => cols[idx %
         colCount].push({ img, idx })); return cols; }; %>
@@ -230,7 +233,7 @@
                     >
                         <img
                             src="<%= img.thumbUrl %>"
-                            alt="<%= blogView.title %> photo <%= idx + 1 %>"
+                            alt="<%= albumView.title %> photo <%= idx + 1 %>"
                             referrerpolicy="no-referrer"
                             loading="lazy"
                             decoding="async"
@@ -250,7 +253,7 @@
                     >
                         <img
                             src="<%= img.thumbUrl %>"
-                            alt="<%= blogView.title %> photo <%= idx + 1 %>"
+                            alt="<%= albumView.title %> photo <%= idx + 1 %>"
                             referrerpolicy="no-referrer"
                             loading="lazy"
                             decoding="async"

@@ -8,22 +8,22 @@ const {
     setBoundedCache,
     getListCacheKey,
     createListSnapshot,
-    createBlogClient,
-} = globalThis.BlogApi
+    createAlbumClient,
+} = globalThis.AlbumApi
 
-describe('frontend BlogApi', () => {
+describe('frontend AlbumApi', () => {
     it('decodes URI paths safely and builds stable cache keys', () => {
         assert.equal(
-            safeDecodePath('/blog/posts/hello%20world/1'),
-            '/blog/posts/hello world/1'
+            safeDecodePath('/albums/hello%20world/1'),
+            '/albums/hello world/1'
         )
         assert.equal(safeDecodePath('%E0%A4%A'), '%E0%A4%A')
         assert.equal(
-            getListCacheKey('blog', {
+            getListCacheKey('albums', {
                 page: 2,
                 query: 'alps',
             }),
-            'section=blog&page=2&query=alps'
+            'section=albums&page=2&query=alps'
         )
     })
 
@@ -64,13 +64,13 @@ describe('frontend BlogApi', () => {
                 status: 200,
                 json: async () => ({
                     found: true,
-                    canonicalPath: '/blog/posts/hello/p1',
+                    canonicalPath: '/albums/hello/p1',
                     post: { id: 'p1', title: 'Hello' },
                 }),
             }
         }
 
-        const client = createBlogClient(initial, mockFetch)
+        const client = createAlbumClient(initial, mockFetch)
         client.seedCacheFromInitial({ query: {} })
         assert.equal(client.listCache.size, 1)
 
@@ -78,24 +78,24 @@ describe('frontend BlogApi', () => {
         assert.equal(consumed.totalPages, 3)
         assert.equal(client.consumeInitialPayload('posts-list'), null)
 
-        // Fetch blog list twice -> should hit fetch once and cache second time
-        const list1 = await client.fetchPostsPayload('blog', { page: 1 })
-        const list2 = await client.fetchPostsPayload('blog', { page: 1 })
+        // Fetch album list twice -> should hit fetch once and cache second time
+        const list1 = await client.fetchPostsPayload('albums', { page: 1 })
+        const list2 = await client.fetchPostsPayload('albums', { page: 1 })
         assert.equal(list1, list2)
         assert.equal(fetchCount, 1)
 
         // Prefetch legacy route returns canonical redirect path
         const redirect = await client.prefetchTargetRoute(
             {
-                name: 'blog-legacy',
-                path: '/blog/posts/old-slug',
-                fullPath: '/blog/posts/old-slug',
+                name: 'album-legacy',
+                path: '/albums/old-slug',
+                fullPath: '/albums/old-slug',
                 params: { title: 'old-slug' },
             },
             { params: {} },
             { aborted: false }
         )
-        assert.equal(redirect, '/blog/posts/hello/p1')
+        assert.equal(redirect, '/albums/hello/p1')
         assert.equal(fetchCount, 2)
 
         // Fetching by id now hits cache

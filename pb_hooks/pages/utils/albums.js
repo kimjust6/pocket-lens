@@ -1,5 +1,5 @@
 /**
- * Facade module re-exporting blog domain helpers (`viewModels.js`, `routeHandlers.js`, `format.js`, `analytics.js`, `seo.js`).
+ * Facade module re-exporting album domain helpers (`viewModels.js`, `routeHandlers.js`, `format.js`, `analytics.js`, `seo.js`).
  */
 const format = require('./format.js')
 const analytics = require('./analytics.js')

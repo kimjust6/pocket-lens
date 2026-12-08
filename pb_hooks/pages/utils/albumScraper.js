@@ -65,10 +65,63 @@ function extractAlbumImagesFromHtml(html) {
 }
 
 /**
+ * Decode common HTML entities in scraped meta tag text.
+ * @param {string} str
+ * @returns {string}
+ */
+function decodeHtmlEntities(str) {
+    if (typeof str !== 'string' || !str) return ''
+    return str
+        .replace(/&amp;/g, '&')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;|&apos;/g, "'")
+        .trim()
+}
+
+/**
+ * Extract album title and description from an album HTML page's OpenGraph/title tags.
+ * @param {string} html
+ * @returns {{ title: string, description: string }}
+ */
+function extractAlbumMetadataFromHtml(html) {
+    if (typeof html !== 'string' || !html) {
+        return { title: '', description: '' }
+    }
+    const ogTitleMatch =
+        html.match(
+            /<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i
+        ) ||
+        html.match(
+            /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:title["']/i
+        )
+    const titleTagMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i)
+    const ogDescMatch =
+        html.match(
+            /<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']+)["']/i
+        ) ||
+        html.match(
+            /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:description["']/i
+        )
+
+    let title = decodeHtmlEntities(
+        (ogTitleMatch && ogTitleMatch[1]) ||
+            (titleTagMatch && titleTagMatch[1]) ||
+            ''
+    )
+    title = title.replace(/\s*[-–|]\s*Google Photos\s*$/i, '').trim()
+    const description = decodeHtmlEntities(
+        (ogDescMatch && ogDescMatch[1]) || ''
+    )
+    return { title, description }
+}
+
+/**
  * Fetch and cache all image URLs from a shared Google Photos or Immich album URL.
  * @param {string} googlePhotosUrl
  * @param {string} immichUrl
- * @param {{ httpSend?: Function }} [options]
+ * @param {{ httpSend?: Function, forceRefresh?: boolean }} [options]
  * @returns {Array<{ thumbUrl: string|null, fullUrl: string|null, downloadUrl: string|null }>}
  */
 function fetchAlbumImages(googlePhotosUrl, immichUrl, options = {}) {
@@ -80,16 +133,21 @@ function fetchAlbumImages(googlePhotosUrl, immichUrl, options = {}) {
                   ? $http.send.bind($http)
                   : null)
     if (!httpSend) return []
+    const forceRefresh = Boolean(
+        typeof options === 'object' && options?.forceRefresh
+    )
 
     const candidates = [googlePhotosUrl, immichUrl]
         .map((u) => String(u || '').trim())
         .filter((u) => isSafeExternalUrl(u))
 
     for (const url of candidates) {
-        const cached = albumImagesCache.get(url)
-        if (cached) {
-            if (cached.length > 0) return cached
-            continue
+        if (!forceRefresh) {
+            const cached = albumImagesCache.get(url)
+            if (cached) {
+                if (cached.length > 0) return cached
+                continue
+            }
         }
         let images = []
         try {
@@ -118,8 +176,56 @@ function fetchAlbumImages(googlePhotosUrl, immichUrl, options = {}) {
     return []
 }
 
+/**
+ * Fetch metadata and warm the image cache for a single shared album URL.
+ * @param {string} url
+ * @param {{ httpSend?: Function }} [options]
+ * @returns {{ title: string, description: string, images: Array }}
+ */
+function fetchAlbumMetadata(url, options = {}) {
+    const cleanUrl = String(url || '').trim()
+    const httpSend =
+        options?.httpSend ||
+        (typeof $http !== 'undefined' && $http?.send
+            ? $http.send.bind($http)
+            : null)
+    if (!httpSend || !isSafeExternalUrl(cleanUrl)) {
+        return { title: '', description: '', images: [] }
+    }
+    try {
+        const res = httpSend({ url: cleanUrl, method: 'GET', timeout: 8 })
+        if (res && res.statusCode >= 200 && res.statusCode < 400) {
+            const html =
+                typeof res.raw === 'string' && res.raw
+                    ? res.raw
+                    : decodeHttpBody(res.body)
+            const meta = extractAlbumMetadataFromHtml(html)
+            const images = extractAlbumImagesFromHtml(html)
+            albumImagesCache.set(cleanUrl, images)
+            return {
+                title: meta.title,
+                description: meta.description,
+                images,
+            }
+        }
+    } catch (err) {
+        if (typeof $app !== 'undefined' && $app?.logger) {
+            $app.logger().warn(
+                'Failed to fetch album metadata',
+                'url',
+                cleanUrl,
+                'error',
+                err
+            )
+        }
+    }
+    return { title: '', description: '', images: [] }
+}
+
 module.exports = {
     buildAlbumImageUrls,
     extractAlbumImagesFromHtml,
+    extractAlbumMetadataFromHtml,
     fetchAlbumImages,
+    fetchAlbumMetadata,
 }

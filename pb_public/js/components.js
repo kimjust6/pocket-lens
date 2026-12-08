@@ -21,15 +21,15 @@
     const IMAGE_SIZES =
         globalThis.__IMAGE_SIZES__ ||
         (typeof window !== 'undefined' &&
-            window.BlogApi &&
-            window.BlogApi.IMAGE_SIZES) ||
+            window.AlbumApi &&
+            window.AlbumApi.IMAGE_SIZES) ||
         {}
 
     const ICON_DEFS =
         globalThis.__ICON_DEFS__ ||
         (typeof window !== 'undefined' &&
-            window.BlogApi &&
-            window.BlogApi.readJsonScript('app-config-data', {}).icons) ||
+            window.AlbumApi &&
+            window.AlbumApi.readJsonScript('app-config-data', {}).icons) ||
         {}
 
     const AppIcon = {
@@ -612,7 +612,7 @@
             const searchQuery = ref(initialQuery)
             const debouncedQuery = ref(initialQuery)
             const { schedule: scheduleSearch, cancel: cancelSearch } =
-                window.BlogComposables.useDebouncedSearch(
+                window.AlbumComposables.useDebouncedSearch(
                     (val) => applyDebouncedQuery(val),
                     1000
                 )
@@ -742,9 +742,9 @@
                 if (
                     debouncedQuery.value !== val &&
                     typeof window !== 'undefined' &&
-                    window.BlogApi?.runLocalViewTransition
+                    window.AlbumApi?.runLocalViewTransition
                 ) {
-                    window.BlogApi.runLocalViewTransition(async () => {
+                    window.AlbumApi.runLocalViewTransition(async () => {
                         updateState()
                         await nextTick()
                     })
@@ -890,15 +890,15 @@
                 if (
                     !list.length ||
                     typeof window === 'undefined' ||
-                    !window.BlogApi?.preloadImage
+                    !window.AlbumApi?.preloadImage
                 )
                     return
                 const nextIdx = idx + 1
                 const prevIdx = idx - 1
                 if (nextIdx < list.length && list[nextIdx]?.fullUrl)
-                    window.BlogApi.preloadImage(list[nextIdx].fullUrl, 1000)
+                    window.AlbumApi.preloadImage(list[nextIdx].fullUrl, 1000)
                 if (prevIdx >= 0 && list[prevIdx]?.fullUrl)
-                    window.BlogApi.preloadImage(list[prevIdx].fullUrl, 1000)
+                    window.AlbumApi.preloadImage(list[prevIdx].fullUrl, 1000)
             }
 
             function preloadAdjacentPhotos(idx) {
@@ -906,15 +906,15 @@
                 if (
                     !list.length ||
                     typeof window === 'undefined' ||
-                    !window.BlogApi?.preloadImage
+                    !window.AlbumApi?.preloadImage
                 )
                     return
                 const nextIdx = idx + 1
                 const prevIdx = idx - 1
                 if (nextIdx < list.length && list[nextIdx]?.fullUrl)
-                    window.BlogApi.preloadImage(list[nextIdx].fullUrl, 1000)
+                    window.AlbumApi.preloadImage(list[nextIdx].fullUrl, 1000)
                 if (prevIdx >= 0 && list[prevIdx]?.fullUrl)
-                    window.BlogApi.preloadImage(list[prevIdx].fullUrl, 1000)
+                    window.AlbumApi.preloadImage(list[prevIdx].fullUrl, 1000)
             }
 
             async function loadAlbumPhotos(item) {
@@ -992,9 +992,9 @@
                 if (
                     currentIndex.value !== clamped &&
                     typeof window !== 'undefined' &&
-                    window.BlogApi?.runLocalViewTransition
+                    window.AlbumApi?.runLocalViewTransition
                 ) {
-                    window.BlogApi.runLocalViewTransition(async () => {
+                    window.AlbumApi.runLocalViewTransition(async () => {
                         apply()
                         await nextTick()
                     })
@@ -1019,9 +1019,9 @@
                 if (
                     photoIndex.value !== clamped &&
                     typeof window !== 'undefined' &&
-                    window.BlogApi?.runLocalViewTransition
+                    window.AlbumApi?.runLocalViewTransition
                 ) {
-                    window.BlogApi.runLocalViewTransition(async () => {
+                    window.AlbumApi.runLocalViewTransition(async () => {
                         apply()
                         await nextTick()
                     })
@@ -1053,9 +1053,9 @@
             function toggleSidebar() {
                 if (
                     typeof window !== 'undefined' &&
-                    window.BlogApi?.runLocalViewTransition
+                    window.AlbumApi?.runLocalViewTransition
                 ) {
-                    window.BlogApi.runLocalViewTransition(async () => {
+                    window.AlbumApi.runLocalViewTransition(async () => {
                         sidebarOpen.value = !sidebarOpen.value
                         await nextTick()
                     })
@@ -1162,8 +1162,8 @@
                             :alt="activeItem.title + (activePhotos.length > 1 ? ' (' + (photoIndex + 1) + '/' + activePhotos.length + ')' : '')"
                             referrerpolicy="no-referrer"
                             decoding="async"
-                            :style="{ objectPosition: activeItem.position || 'center', '--blog-image-id': 'blog-image-' + activeItem.id }"
-                            class="blog-image-transition absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]"
+                            :style="{ objectPosition: activeItem.position || 'center', '--album-image-id': 'album-image-' + activeItem.id }"
+                            class="album-image-transition absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]"
                         />
                         <div class="pointer-events-none absolute inset-0 bg-black/0 transition-colors duration-300 group-hover:bg-black/20"></div>
                     </router-link>
@@ -1232,12 +1232,12 @@
                     <div v-if="activeItem" class="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-base-100/95 via-base-100/70 to-transparent px-4 pt-12 pb-4 sm:px-8 sm:pt-20 sm:pb-8 text-base-content dark:text-white">
                         <div class="max-w-2xl select-none">
                             <p v-if="activeItem.formattedDate || activePhotos.length > 1" class="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-base-content/70 dark:text-white/70 mb-0.5 sm:mb-1 dark:drop-shadow-sm">
-                                <span v-if="activeItem.formattedDate" class="blog-date-transition inline-block" :style="'--blog-date-id: blog-date-' + activeItem.id">{{ activeItem.formattedDate }}</span>
+                                <span v-if="activeItem.formattedDate" class="album-date-transition inline-block" :style="'--album-date-id: album-date-' + activeItem.id">{{ activeItem.formattedDate }}</span>
                                 <span v-if="activeItem.formattedDate && activePhotos.length > 1" class="mx-1.5 opacity-60">·</span>
                                 <span v-if="activePhotos.length > 1">Photo {{ photoIndex + 1 }} / {{ activePhotos.length }}</span>
                             </p>
-                            <h1 class="blog-title-transition w-fit text-lg sm:text-2xl font-bold tracking-tight text-primary dark:text-accent dark:drop-shadow-sm"
-                                :style="'--blog-title-id: blog-title-' + activeItem.id">{{ activeItem.title }}</h1>
+                            <h1 class="album-title-transition w-fit text-lg sm:text-2xl font-bold tracking-tight text-primary dark:text-accent dark:drop-shadow-sm"
+                                :style="'--album-title-id: album-title-' + activeItem.id">{{ activeItem.title }}</h1>
                             <p v-if="activeItem.description" class="mt-0.5 sm:mt-1 text-xs sm:text-base text-base-content/85 dark:text-white/85 dark:drop-shadow-sm line-clamp-2">{{ activeItem.description }}</p>
                         </div>
                     </div>
@@ -1331,7 +1331,7 @@
         `,
     }
 
-    window.BlogComponents = {
+    window.AlbumComponents = {
         DEFAULT_SITE_NAME,
         enhanceCodeBlocks,
         AppIcon,

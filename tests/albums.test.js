@@ -12,8 +12,8 @@ const { getPostTypeConfig } = require('../pb_hooks/pages/utils/constants.js')
 const {
     formatPostViewModel,
     serializePostCard,
-    prepareBlogPostsViewData,
-    prepareBlogSingleViewData,
+    prepareAlbumsViewData,
+    prepareAlbumSingleViewData,
     buildLayoutContext,
     getLensAlbumsPayload,
     getNavbarLinks,
@@ -41,17 +41,17 @@ function makeRecord(id, fields, collectionName = 'albums') {
     }
 }
 
-describe('blog format & view-model helpers', () => {
+describe('album format & view-model helpers', () => {
     it('computes reading stats across album description and content', () => {
         const words250 = Array(250).fill('word').join(' ')
-        const blogRec = makeRecord('b1', {
+        const albumRec = makeRecord('b1', {
             description: `<p>${words250}</p>`,
             content: `<p>${words250}</p>`,
         })
-        const stats = getReadingStats(blogRec, false)
+        const stats = getReadingStats(albumRec, false)
         assert.equal(stats.wordCount, 500)
         assert.equal(stats.readingTime, '3 min read')
-        assert.deepEqual(getReadingStats(blogRec, false, words250), stats)
+        assert.deepEqual(getReadingStats(albumRec, false, words250), stats)
 
         const emptyAlbum = makeRecord('b2', { description: '', content: '' })
         assert.equal(
@@ -61,8 +61,8 @@ describe('blog format & view-model helpers', () => {
     })
 
     it('extracts badges for album tags', () => {
-        const blogRec = makeRecord('b1', { tags: 'JS ; PocketBase ; ' })
-        assert.deepEqual(extractPostBadges(blogRec, false), [
+        const albumRec = makeRecord('b1', { tags: 'JS ; PocketBase ; ' })
+        assert.deepEqual(extractPostBadges(albumRec, false), [
             { text: 'JS', query: 'JS' },
             { text: 'PocketBase', query: 'PocketBase' },
         ])
@@ -104,7 +104,7 @@ describe('blog format & view-model helpers', () => {
         assert.equal(card.link, '/albums/first-post/id1')
 
         const metadata = []
-        const homeView = prepareBlogPostsViewData(
+        const homeView = prepareAlbumsViewData(
             { items: [p1, p2] },
             true,
             false,
@@ -117,7 +117,7 @@ describe('blog format & view-model helpers', () => {
         assert.equal(homeView.gridPosts[0].id, 'id2')
 
         const searchMeta = []
-        const emptySearch = prepareBlogPostsViewData(
+        const emptySearch = prepareAlbumsViewData(
             { items: [] },
             false,
             false,
@@ -140,7 +140,7 @@ describe('blog format & view-model helpers', () => {
         )
 
         const devMeta = []
-        prepareBlogPostsViewData({ items: [p1] }, false, false, {}, null, {
+        prepareAlbumsViewData({ items: [p1] }, false, false, {}, null, {
             metadata: devMeta,
         })
         assert.equal(
@@ -149,7 +149,7 @@ describe('blog format & view-model helpers', () => {
         )
 
         const page2Meta = []
-        prepareBlogPostsViewData(
+        prepareAlbumsViewData(
             { items: [p1] },
             false,
             false,
@@ -200,19 +200,19 @@ describe('blog format & view-model helpers', () => {
     it('normalizes album records uniformly', () => {
         assert.equal(getPostTypeConfig().collection, 'albums')
 
-        const blogRec = makeRecord('b2', {
+        const albumRec = makeRecord('b2', {
             title: 'Typed Post',
             description: '<p>One</p>',
             content: '<p>Two</p>',
             manualPublishDate: '2026-12-01',
         })
-        const normBlog = normalizePostRecord(blogRec)
-        assert.equal(normBlog.postType, 'blog')
-        assert.equal(normBlog.isClimbing, false)
-        assert.equal(normBlog.secondaryContent, '<p>Two</p>')
+        const normAlbum = normalizePostRecord(albumRec)
+        assert.equal(normAlbum.postType, 'albums')
+        assert.equal(normAlbum.isClimbing, false)
+        assert.equal(normAlbum.secondaryContent, '<p>Two</p>')
     })
 
-    it('supports dependency injection in prepareBlogSingleViewData without global $app', () => {
+    it('supports dependency injection in prepareAlbumSingleViewData without global $app', () => {
         const rec = makeRecord('b99', {
             title: 'Injected Post',
             description: '<p>Desc</p>',
@@ -220,7 +220,7 @@ describe('blog format & view-model helpers', () => {
             manualPublishDate: '2026-12-01T10:00:00Z',
         })
         const tracked = []
-        const view = prepareBlogSingleViewData(
+        const view = prepareAlbumSingleViewData(
             null,
             false,
             { id: 'b99' },

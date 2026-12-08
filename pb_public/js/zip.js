@@ -85,5 +85,5 @@
         })
     }
 
-    window.BlogZip = { createZipBlob }
+    window.AlbumZip = { createZipBlob }
 })()

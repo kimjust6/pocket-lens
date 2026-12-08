@@ -229,9 +229,9 @@ html.vt-local-active .lens-hero-container {
     object-fit: contain;
 }
 
-/* Image Morphing Optimizations — names are dynamic (blog-image-{id}) so
+/* Image Morphing Optimizations — names are dynamic (album-image-{id}) so
    view-transition-class targets all morphing images and titles uniformly */
-::view-transition-group(.blog-image) {
+::view-transition-group(.album-image) {
     z-index: 10;
     overflow: hidden;
     border-radius: 0.75rem;
@@ -239,15 +239,15 @@ html.vt-local-active .lens-hero-container {
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-::view-transition-old(.blog-image),
-::view-transition-new(.blog-image) {
+::view-transition-old(.album-image),
+::view-transition-new(.album-image) {
     height: 100%;
     width: 100%;
     object-fit: cover;
 }
 
-::view-transition-group(.blog-title),
-::view-transition-group(.blog-date) {
+::view-transition-group(.album-title),
+::view-transition-group(.album-date) {
     z-index: 20;
     animation-duration: 0.3s;
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
@@ -286,17 +286,17 @@ html.vt-local-active .lens-hero-container {
 }
 
 /* Card & Content Transition Helpers */
-.blog-card-transition {
-    view-transition-name: var(--blog-card-id);
+.album-card-transition {
+    view-transition-name: var(--album-card-id);
     transition:
         filter 0.2s ease,
         box-shadow 0.2s ease;
 }
 
 @layer components {
-    .blog-image-transition {
-        view-transition-name: var(--blog-image-id);
-        view-transition-class: blog-image;
+    .album-image-transition {
+        view-transition-name: var(--album-image-id);
+        view-transition-class: album-image;
         contain: layout;
         transition:
             filter 0.25s ease,
@@ -304,66 +304,66 @@ html.vt-local-active .lens-hero-container {
     }
 }
 
-.card .blog-image-transition {
+.card .album-image-transition {
     filter: brightness(0.85);
 }
 
-.group:hover .blog-image-transition {
+.group:hover .album-image-transition {
     will-change: filter, opacity;
 }
 
-.group:hover .card .blog-image-transition {
+.group:hover .card .album-image-transition {
     filter: brightness(0.92);
 }
 
-.blog-title-transition {
-    view-transition-name: var(--blog-title-id);
-    view-transition-class: blog-title;
+.album-title-transition {
+    view-transition-name: var(--album-title-id);
+    view-transition-class: album-title;
     contain: layout;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
 
-.blog-date-transition {
-    view-transition-name: var(--blog-date-id);
-    view-transition-class: blog-date;
+.album-date-transition {
+    view-transition-name: var(--album-date-id);
+    view-transition-class: album-date;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
 
 /* Light theme: card titles use primary (deep blue) instead of secondary (sky blue) */
-[data-theme='nord'] .blog-title-transition {
+[data-theme='nord'] .album-title-transition {
     color: oklch(var(--p) / 1);
 }
 
 /* Card Hover Effects */
-.group:hover .blog-card-transition {
+.group:hover .album-card-transition {
     filter: brightness(0.98);
     box-shadow:
         0 10px 25px -5px oklch(var(--bc) / 0.1),
         0 4px 10px -2px oklch(var(--bc) / 0.05);
 }
 
-[data-theme='dark'] .group:hover .blog-card-transition,
-.dark .group:hover .blog-card-transition {
+[data-theme='dark'] .group:hover .album-card-transition,
+.dark .group:hover .album-card-transition {
     filter: brightness(0.92);
 }
 
-.group:hover .blog-image-transition {
+.group:hover .album-image-transition {
     opacity: 1;
 }
 
-.blog-body-transition {
+.album-body-transition {
     transition: opacity 0.2s ease;
 }
 
 /* Respect reduced-motion preference */
 @media (prefers-reduced-motion: reduce) {
-    .blog-card-transition,
-    .blog-image-transition,
-    .blog-body-transition,
-    .blog-title-transition,
-    .blog-date-transition {
+    .album-card-transition,
+    .album-image-transition,
+    .album-body-transition,
+    .album-title-transition,
+    .album-date-transition {
         transition: none !important;
         animation: none !important;
         will-change: auto;

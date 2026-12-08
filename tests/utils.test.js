@@ -39,6 +39,21 @@ const {
     issueDownloadToken,
     validateDownloadToken,
 } = require('../pb_hooks/pages/utils/turnstile.js')
+const {
+    extractAlbumMetadataFromHtml,
+} = require('../pb_hooks/pages/utils/albumScraper.js')
+const {
+    GOOGLE_PHOTOS_SCOPES,
+    parseSyncUrls,
+    isGooglePhotosUrl,
+    fetchGoogleAccessToken,
+    createGoogleOAuthState,
+    consumeGoogleOAuthState,
+    buildGoogleAuthUrl,
+    exchangeGoogleAuthCode,
+    listGoogleAccountAlbums,
+    syncConfiguredAlbums,
+} = require('../pb_hooks/pages/utils/albumSync.js')
 
 describe('format helpers', () => {
     it('formats valid dates and returns empty string for invalid dates', () => {
@@ -158,9 +173,9 @@ describe('seo helpers', () => {
         )
     })
 
-    it('builds JSON-LD graph with WebSite, Person, BreadcrumbList, and BlogPosting', () => {
+    it('builds JSON-LD graph with WebSite, Person, BreadcrumbList, and ImageGallery', () => {
         const graph = buildJsonLdGraph({
-            baseUrl: 'https://myblog.jkim.win',
+            baseUrl: 'https://lens.jkim.win',
             currentPath: '/climbing/v5-send/123',
             siteName: 'Frame',
             siteDescription: 'Notes',
@@ -172,7 +187,7 @@ describe('seo helpers', () => {
                 { name: 'og:title', content: 'V5 Send' },
                 {
                     name: 'og:url',
-                    content: 'https://myblog.jkim.win/climbing/v5-send/123',
+                    content: 'https://lens.jkim.win/climbing/v5-send/123',
                 },
                 { name: 'article:word_count', content: '400' },
             ],
@@ -183,7 +198,7 @@ describe('seo helpers', () => {
             'WebSite',
             'Person',
             'BreadcrumbList',
-            'BlogPosting',
+            'ImageGallery',
         ])
         assert.equal(graph['@graph'][3].wordCount, 400)
 
@@ -247,9 +262,9 @@ describe('http & config helpers', () => {
     })
 
     it('reads config values from process.env', () => {
-        process.env.TEST_POCKET_BLOG_CFG = '  hello-cfg  '
-        assert.equal(getConfigValue('TEST_POCKET_BLOG_CFG', ''), 'hello-cfg')
-        delete process.env.TEST_POCKET_BLOG_CFG
+        process.env.TEST_POCKET_LENS_CFG = '  hello-cfg  '
+        assert.equal(getConfigValue('TEST_POCKET_LENS_CFG', ''), 'hello-cfg')
+        delete process.env.TEST_POCKET_LENS_CFG
     })
 
     it('builds matching PocketBase and SQL search filters and escapes LIKE wildcards', () => {
@@ -376,5 +391,213 @@ describe('http & config helpers', () => {
                 delete process.env.TURNSTILE_SECRET_KEY
             else process.env.TURNSTILE_SECRET_KEY = prevSecretKey
         }
+    })
+
+    it('extracts album metadata and syncs configured Google Photos / Immich URLs', () => {
+        const meta = extractAlbumMetadataFromHtml(
+            '<meta property="og:title" content="Yosemite &amp; Half Dome - Google Photos"><meta property="og:description" content="Granite days">'
+        )
+        assert.deepEqual(meta, {
+            title: 'Yosemite & Half Dome',
+            description: 'Granite days',
+        })
+
+        const parsed = parseSyncUrls(
+            'https://photos.app.goo.gl/abc123\nhttp://127.0.0.1/bad, https://photos.app.goo.gl/abc123; https://immich.example.com/share/xyz'
+        )
+        assert.deepEqual(parsed, [
+            'https://photos.app.goo.gl/abc123',
+            'https://immich.example.com/share/xyz',
+        ])
+        assert.equal(
+            isGooglePhotosUrl('https://photos.app.goo.gl/abc123'),
+            true
+        )
+        assert.equal(
+            isGooglePhotosUrl('https://immich.example.com/share/xyz'),
+            false
+        )
+
+        const createdRecords = []
+        const updatedRecords = []
+        const existing = [
+            {
+                id: 'alb-1',
+                isDisplayed: true,
+                title: '',
+                description: '',
+                googlePhotosUrl: 'https://photos.app.goo.gl/existing',
+                immichUrl: '',
+            },
+        ]
+
+        const summary = syncConfiguredAlbums({
+            syncUrls:
+                'https://photos.app.goo.gl/existing, https://photos.app.goo.gl/new-album',
+            findAllAlbums: () => existing,
+            updateAlbum: (rec, patch) => {
+                updatedRecords.push({ id: rec.id, patch })
+            },
+            createAlbum: (fields) => {
+                createdRecords.push(fields)
+            },
+            httpSend: ({ url }) => ({
+                statusCode: 200,
+                raw: `<meta property="og:title" content="Title for ${url.split('/').pop()} - Google Photos"><meta property="og:description" content="Desc"><meta property="og:image" content="https://lh3.googleusercontent.com/pw/ABC123=w1080-no">`,
+            }),
+        })
+
+        assert.equal(summary.refreshed, 1)
+        assert.equal(summary.updated, 1)
+        assert.equal(summary.skipped, 1)
+        assert.equal(summary.created, 1)
+        assert.deepEqual(summary.errors, [])
+        assert.equal(updatedRecords[0].patch.title, 'Title for existing')
+        assert.equal(createdRecords[0].title, 'Title for new-album')
+        assert.equal(
+            createdRecords[0].googlePhotosUrl,
+            'https://photos.app.goo.gl/new-album'
+        )
+        assert.equal(createdRecords[0].isDisplayed, false)
+    })
+
+    it('discovers albums from a Google account via OAuth2 refresh token', () => {
+        const created = []
+        const mockHttpSend = ({ url }) => {
+            if (url === 'https://oauth2.googleapis.com/token') {
+                return {
+                    statusCode: 200,
+                    json: { access_token: 'tok-123' },
+                }
+            }
+            if (url.includes('/v1/sharedAlbums')) {
+                return {
+                    statusCode: 200,
+                    json: {
+                        sharedAlbums: [
+                            {
+                                id: 'ga-1',
+                                title: 'Shared Trip',
+                                shareInfo: {
+                                    shareableUrl:
+                                        'https://photos.app.goo.gl/shared-trip',
+                                },
+                            },
+                        ],
+                    },
+                }
+            }
+            if (url.includes('/v1/albums') && !url.includes('pageToken=')) {
+                return {
+                    statusCode: 200,
+                    json: {
+                        albums: [
+                            {
+                                id: 'ga-1',
+                                title: 'Shared Trip',
+                                productUrl:
+                                    'https://photos.google.com/lr/album/ga-1',
+                            },
+                        ],
+                        nextPageToken: 'p2',
+                    },
+                }
+            }
+            if (url.includes('pageToken=p2')) {
+                return {
+                    statusCode: 200,
+                    json: {
+                        albums: [
+                            {
+                                id: 'ga-2',
+                                title: 'Bouldering',
+                                productUrl:
+                                    'https://photos.google.com/lr/album/ga-2',
+                            },
+                        ],
+                    },
+                }
+            }
+            return { statusCode: 404, json: {} }
+        }
+
+        const token = fetchGoogleAccessToken({
+            clientId: 'cid',
+            clientSecret: 'csec',
+            refreshToken: 'rtok',
+            httpSend: mockHttpSend,
+        })
+        assert.equal(token, 'tok-123')
+
+        const discovered = listGoogleAccountAlbums({
+            accessToken: token,
+            httpSend: mockHttpSend,
+        })
+        assert.equal(discovered.length, 2)
+        assert.equal(discovered[0].url, 'https://photos.app.goo.gl/shared-trip')
+        assert.equal(discovered[1].title, 'Bouldering')
+
+        const summary = syncConfiguredAlbums({
+            syncUrls: '',
+            googleClientId: 'cid',
+            googleClientSecret: 'csec',
+            googleRefreshToken: 'rtok',
+            findAllAlbums: () => [],
+            createAlbum: (fields) => created.push(fields),
+            httpSend: mockHttpSend,
+        })
+
+        assert.equal(summary.created, 2)
+        assert.deepEqual(summary.errors, [])
+        assert.equal(created[0].isDisplayed, false)
+        assert.equal(created[1].title, 'Bouldering')
+    })
+
+    it('creates single-use OAuth state, builds Google auth URL, and exchanges code', () => {
+        const stateCache = createTtlCache(60000, 10)
+        const state = createGoogleOAuthState(
+            {
+                redirectUri: 'http://localhost:8090/api/google-oauth/callback',
+                scope: GOOGLE_PHOTOS_SCOPES.appcreated,
+            },
+            { randomToken: () => 'st-123', cache: stateCache }
+        )
+        assert.equal(state, 'st-123')
+
+        const authUrl = buildGoogleAuthUrl({
+            clientId: 'cid-1',
+            redirectUri: 'http://localhost:8090/api/google-oauth/callback',
+            state,
+            scope: GOOGLE_PHOTOS_SCOPES.appcreated,
+        })
+        assert.match(authUrl, /accounts\.google\.com\/o\/oauth2\/v2\/auth/)
+        assert.match(authUrl, /access_type=offline/)
+        assert.match(authUrl, /prompt=consent/)
+        assert.match(authUrl, /state=st-123/)
+
+        const consumed = consumeGoogleOAuthState(state, { cache: stateCache })
+        assert.equal(
+            consumed.redirectUri,
+            'http://localhost:8090/api/google-oauth/callback'
+        )
+        assert.equal(
+            consumeGoogleOAuthState(state, { cache: stateCache }),
+            null
+        )
+
+        const tokens = exchangeGoogleAuthCode({
+            code: 'auth-code-1',
+            clientId: 'cid-1',
+            clientSecret: 'csec-1',
+            redirectUri: 'http://localhost:8090/api/google-oauth/callback',
+            httpSend: () => ({
+                statusCode: 200,
+                json: { access_token: 'acc-1', refresh_token: 'ref-1' },
+            }),
+        })
+        assert.deepEqual(tokens, {
+            accessToken: 'acc-1',
+            refreshToken: 'ref-1',
+        })
     })
 })

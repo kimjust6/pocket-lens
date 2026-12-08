@@ -174,7 +174,7 @@
         }
     }
 
-    global.BlogComposables = {
+    global.AlbumComposables = {
         useAbortableAsync,
         useRouteLoader,
         useInfiniteScroll,

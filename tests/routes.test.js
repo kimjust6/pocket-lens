@@ -17,7 +17,7 @@ describe('middleware & route controllers', () => {
         const ctx = middleware({
             request: {
                 cookies: () => ({ theme: { value: 'nord' } }),
-                url: { pathname: '/blog/posts' },
+                url: { pathname: '/albums' },
             },
             response: {
                 header(k, v) {
@@ -27,7 +27,7 @@ describe('middleware & route controllers', () => {
         })
 
         assert.equal(ctx.theme, 'nord')
-        assert.equal(ctx.currentPath, '/blog/posts')
+        assert.equal(ctx.currentPath, '/albums')
         assert.match(
             headers['Content-Security-Policy'],
             /frame-ancestors 'self'/
@@ -62,7 +62,7 @@ describe('middleware & route controllers', () => {
                 redirectStatus = status
             }
         )
-        assert.equal(redirectedTo, '/rss.xml?topic=blog')
+        assert.equal(redirectedTo, '/rss.xml?topic=albums')
         assert.deepEqual(redirectStatus, { status: 301 })
         assert.equal(rssResult.isLegacyPost, true)
 
@@ -81,7 +81,7 @@ describe('middleware & route controllers', () => {
         )
         assert.equal(api.status, 404)
         assert.equal(data.initialRouteData.type, 'not-found')
-        assert.equal(missingResult.singleBlogView, null)
+        assert.equal(missingResult.singleAlbumView, null)
     })
 
     it('compiles all EJS templates without syntax errors', () => {
