@@ -322,6 +322,7 @@
 
                 let lightboxOpeningToken = 0;
                 let pendingLightboxIdx = null;
+                let isClosingLightbox = false;
 
                 async function openLightbox(idx, { syncRoute = true } = {}) {
                     const albumToken = currentAlbumToken;
@@ -329,12 +330,13 @@
                     const len = images.length;
                     if (idx < 0 || idx >= len || !isDetailActive || albumToken !== currentAlbumToken) return;
                     if (pendingLightboxIdx === idx || lightboxIndex.value === idx) return;
+                    isClosingLightbox = false;
                     const openToken = ++lightboxOpeningToken;
                     pendingLightboxIdx = idx;
 
                     const targetUrl = images[idx]?.fullUrl;
                     if (targetUrl && window.BlogApi?.preloadImage) {
-                        await window.BlogApi.preloadImage(targetUrl, 150);
+                        await window.BlogApi.preloadImage(targetUrl, 400);
                     }
                     if (
                         !isDetailActive ||
@@ -353,6 +355,8 @@
                         }
                     }
 
+                    activeMorphIndex.value = idx;
+                    await nextTick();
                     runLocalViewTransition(async () => {
                         if (!isDetailActive || albumToken !== currentAlbumToken || openToken !== lightboxOpeningToken) return;
                         if (idx >= visibleAlbumCount.value) {
@@ -372,15 +376,23 @@
                 function closeLightbox({ syncRoute = true } = {}) {
                     lightboxOpeningToken += 1;
                     pendingLightboxIdx = null;
-                    if (lightboxIndex.value === null) return;
-                    if (syncRoute) {
-                        syncLightboxQuery(null, { replace: true });
-                    }
-                    runLocalViewTransition(async () => {
-                        lightboxIndex.value = null;
-                        setBodyScrollLock(false);
-                        await nextTick();
-                    });
+                    if (lightboxIndex.value === null || isClosingLightbox) return;
+                    isClosingLightbox = true;
+                    activeMorphIndex.value = lightboxIndex.value;
+                    runLocalViewTransition(
+                        async () => {
+                            lightboxIndex.value = null;
+                            setBodyScrollLock(false);
+                            if (syncRoute) {
+                                syncLightboxQuery(null, { replace: true });
+                            }
+                            await nextTick();
+                        },
+                        () => {
+                            isClosingLightbox = false;
+                            activeMorphIndex.value = null;
+                        }
+                    );
                 }
 
                 function preloadLightboxAdjacent(idx) {
@@ -560,7 +572,7 @@
                                 :badges="post.badges || []"
                                 :item-is-climbing="!!post.isClimbing"
                                 size-class="badge-lg"
-                                wrap-class="flex flex-wrap gap-2"
+                                wrap-class="flex flex-wrap justify-center gap-2"
                                 :stop-propagation="false"
                             />
 
@@ -628,6 +640,7 @@
                                                 referrerpolicy="no-referrer"
                                                 loading="lazy"
                                                 decoding="async"
+                                                :style="activeMorphIndex === idx && lightboxIndex === null ? { viewTransitionName: 'lightbox-photo' } : null"
                                                 class="block w-full h-auto transition-transform duration-300 group-hover:scale-[1.03]"
                                             />
                                         </button>
@@ -707,6 +720,7 @@
                                     :src="post.albumImages[lightboxIndex].fullUrl"
                                     :alt="post.title + ' photo ' + (lightboxIndex + 1)"
                                     referrerpolicy="no-referrer"
+                                    style="view-transition-name: lightbox-photo;"
                                     class="max-h-full max-w-full w-auto h-auto object-contain select-none"
                                 />
                                 <button

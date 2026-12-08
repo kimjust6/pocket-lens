@@ -1,7 +1,7 @@
 <%
     const list = Array.isArray(typeof badges !== 'undefined' ? badges : null) ? badges : []
     const sizeCls = typeof sizeClass !== 'undefined' ? sizeClass : ''
-    const wrapCls = typeof wrapClass !== 'undefined' ? wrapClass : 'flex flex-wrap gap-2'
+    const wrapCls = typeof wrapClass !== 'undefined' ? wrapClass : 'flex flex-wrap justify-center gap-2'
     const nestedInLink = typeof stopPropagation !== 'undefined' && stopPropagation
 %>
 <div class="<%= wrapCls %>">

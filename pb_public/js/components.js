@@ -50,7 +50,7 @@
         props: {
             badges: { type: Array, default: () => [] },
             sizeClass: { type: String, default: '' },
-            wrapClass: { type: String, default: 'flex flex-wrap gap-2' },
+            wrapClass: { type: String, default: 'flex flex-wrap justify-center gap-2' },
             stopPropagation: { type: Boolean, default: false },
         },
         setup(props) {
@@ -720,7 +720,6 @@
                 const nextQuery = {};
                 const q = (debouncedQuery.value || '').trim();
                 if (q) nextQuery.query = q;
-                if (photoIndex.value > 0) nextQuery.photo = String(photoIndex.value + 1);
                 return Object.keys(nextQuery).length ? { path: item.postUrl, query: nextQuery } : item.postUrl;
             });
             const socials = computed(() => appConfig.socials || []);

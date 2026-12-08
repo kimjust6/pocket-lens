@@ -220,6 +220,19 @@ html.vt-local-active .lens-hero-container {
     z-index: 100;
 }
 
+::view-transition-group(lightbox-photo) {
+    z-index: 110;
+    animation-duration: 0.3s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-old(lightbox-photo),
+::view-transition-new(lightbox-photo) {
+    height: 100%;
+    width: 100%;
+    object-fit: contain;
+}
+
 /* Image Morphing Optimizations — names are dynamic (blog-image-{id}) so this
    rule targets the ::view-transition-image-pair to set object-fit globally */
 ::view-transition-old(root),
