@@ -1,15 +1,35 @@
-(function () {
-    'use strict';
+;(function () {
+    'use strict'
 
-    if (typeof Vue === 'undefined' || typeof VueRouter === 'undefined') return;
+    if (typeof Vue === 'undefined' || typeof VueRouter === 'undefined') return
 
-    const { ref, computed, watch, nextTick, onMounted, onBeforeUnmount, inject, h, render } = Vue;
-    const { useRoute, useRouter } = VueRouter;
-    const DEFAULT_SITE_NAME = globalThis.__SITE_NAME__ || "frame | frank's portfolio";
-    const IMAGE_SIZES = globalThis.__IMAGE_SIZES__ || (typeof window !== 'undefined' && window.BlogApi && window.BlogApi.IMAGE_SIZES) || {};
+    const {
+        ref,
+        computed,
+        watch,
+        nextTick,
+        onMounted,
+        onBeforeUnmount,
+        inject,
+        h,
+        render,
+    } = Vue
+    const { useRoute, useRouter } = VueRouter
+    const DEFAULT_SITE_NAME =
+        globalThis.__SITE_NAME__ || "frame | frank's portfolio"
+    const IMAGE_SIZES =
+        globalThis.__IMAGE_SIZES__ ||
+        (typeof window !== 'undefined' &&
+            window.BlogApi &&
+            window.BlogApi.IMAGE_SIZES) ||
+        {}
 
-
-    const ICON_DEFS = globalThis.__ICON_DEFS__ || (typeof window !== 'undefined' && window.BlogApi && window.BlogApi.readJsonScript('app-config-data', {}).icons) || {};
+    const ICON_DEFS =
+        globalThis.__ICON_DEFS__ ||
+        (typeof window !== 'undefined' &&
+            window.BlogApi &&
+            window.BlogApi.readJsonScript('app-config-data', {}).icons) ||
+        {}
 
     const AppIcon = {
         name: 'AppIcon',
@@ -20,8 +40,8 @@
         },
         setup(props) {
             return () => {
-                const def = ICON_DEFS[String(props.name || '').toLowerCase()];
-                if (!def) return null;
+                const def = ICON_DEFS[String(props.name || '').toLowerCase()]
+                if (!def) return null
                 return h(
                     'svg',
                     {
@@ -39,10 +59,10 @@
                         'aria-hidden': 'true',
                     },
                     def.nodes.map(([tag, attrs]) => h(tag, attrs))
-                );
-            };
+                )
+            }
         },
-    };
+    }
 
     const PostBadgeList = {
         name: 'PostBadgeList',
@@ -50,24 +70,27 @@
         props: {
             badges: { type: Array, default: () => [] },
             sizeClass: { type: String, default: '' },
-            wrapClass: { type: String, default: 'flex flex-wrap justify-center gap-2' },
+            wrapClass: {
+                type: String,
+                default: 'flex flex-wrap justify-center gap-2',
+            },
             stopPropagation: { type: Boolean, default: false },
         },
         setup(props) {
-            const router = useRouter();
+            const router = useRouter()
 
             function badgeLocation(badge) {
                 return {
                     path: '/',
                     query: { query: badge.query || badge.text || badge },
-                };
+                }
             }
 
             function onBadgeClick(badge) {
-                router.push(badgeLocation(badge));
+                router.push(badgeLocation(badge))
             }
 
-            return { badgeLocation, onBadgeClick };
+            return { badgeLocation, onBadgeClick }
         },
         template: `
             <div :class="wrapClass">
@@ -94,7 +117,7 @@
                 </template>
             </div>
         `,
-    };
+    }
 
     const SiteNavbar = {
         name: 'SiteNavbar',
@@ -167,7 +190,7 @@
                 </div>
             </nav>
         `,
-    };
+    }
 
     const SiteSidebar = {
         name: 'SiteSidebar',
@@ -201,7 +224,7 @@
                 </nav>
             </div>
         `,
-    };
+    }
 
     const SiteFooter = {
         name: 'SiteFooter',
@@ -238,7 +261,7 @@
                 </div>
             </footer>
         `,
-    };
+    }
 
     const NotFoundView = {
         name: 'NotFoundView',
@@ -247,11 +270,12 @@
             onEnter: { type: Function, default: null },
         },
         setup(props) {
-            const appConfig = inject('appConfig', {});
-            const resolvedSiteName = props.siteName || appConfig.siteName || DEFAULT_SITE_NAME;
-            if (typeof props.onEnter === 'function') props.onEnter();
-            document.title = `404 - Page Not Found | ${resolvedSiteName}`;
-            return {};
+            const appConfig = inject('appConfig', {})
+            const resolvedSiteName =
+                props.siteName || appConfig.siteName || DEFAULT_SITE_NAME
+            if (typeof props.onEnter === 'function') props.onEnter()
+            document.title = `404 - Page Not Found | ${resolvedSiteName}`
+            return {}
         },
         template: `
             <section class="flex min-h-[calc(100vh-12rem)] flex-col items-center justify-center bg-base-200 px-6 py-16 text-center">
@@ -262,7 +286,7 @@
                 <router-link to="/" class="btn btn-accent">Go Back to Home</router-link>
             </section>
         `,
-    };
+    }
 
     const StaticPageView = {
         name: 'StaticPageView',
@@ -273,17 +297,20 @@
             onEnter: { type: Function, default: null },
         },
         setup(props) {
-            const appConfig = inject('appConfig', {});
-            const resolvedSiteName = props.siteName || appConfig.siteName || DEFAULT_SITE_NAME;
-            if (typeof props.onEnter === 'function') props.onEnter();
+            const appConfig = inject('appConfig', {})
+            const resolvedSiteName =
+                props.siteName || appConfig.siteName || DEFAULT_SITE_NAME
+            if (typeof props.onEnter === 'function') props.onEnter()
             watch(
                 () => props.heading,
                 () => {
-                    document.title = props.heading ? `${props.heading} | ${resolvedSiteName}` : resolvedSiteName;
+                    document.title = props.heading
+                        ? `${props.heading} | ${resolvedSiteName}`
+                        : resolvedSiteName
                 },
                 { immediate: true }
-            );
-            return {};
+            )
+            return {}
         },
         template: `
             <div class="mx-auto max-w-4xl px-4 py-12">
@@ -296,7 +323,7 @@
                 </div>
             </div>
         `,
-    };
+    }
 
     const RouteErrorView = {
         name: 'RouteErrorView',
@@ -310,100 +337,127 @@
                 <button type="button" @click="$emit('retry')" class="btn btn-primary">Retry</button>
             </section>
         `,
-    };
+    }
 
-    let prismLoadPromise = null;
+    let prismLoadPromise = null
 
     function loadScript(src, integrity) {
         return new Promise((resolve, reject) => {
-            const s = document.createElement('script');
-            s.src = src;
-            s.integrity = integrity;
-            s.crossOrigin = 'anonymous';
-            s.referrerPolicy = 'no-referrer';
-            s.onload = resolve;
-            s.onerror = reject;
-            document.head.appendChild(s);
-        });
+            const s = document.createElement('script')
+            s.src = src
+            s.integrity = integrity
+            s.crossOrigin = 'anonymous'
+            s.referrerPolicy = 'no-referrer'
+            s.onload = resolve
+            s.onerror = reject
+            document.head.appendChild(s)
+        })
     }
 
     function ensurePrismLoaded() {
-        if (typeof window === 'undefined' || typeof document === 'undefined') return Promise.resolve();
-        if (window.Prism && typeof window.Prism.highlightAllUnder === 'function') return Promise.resolve();
-        if (prismLoadPromise) return prismLoadPromise;
+        if (typeof window === 'undefined' || typeof document === 'undefined')
+            return Promise.resolve()
+        if (
+            window.Prism &&
+            typeof window.Prism.highlightAllUnder === 'function'
+        )
+            return Promise.resolve()
+        if (prismLoadPromise) return prismLoadPromise
 
         if (!document.querySelector('link[data-prism-theme]')) {
-            const link = document.createElement('link');
-            link.rel = 'stylesheet';
-            link.href = 'https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css';
-            link.integrity = 'sha512-vswe+cgvic/XBoF1OcM/TeJ2FW0OofqAVdCZiEYkd6dwGXthvkSFWOoGGJgS2CW70VK5dQM5Oh+7ne47s74VTg==';
-            link.crossOrigin = 'anonymous';
-            link.referrerPolicy = 'no-referrer';
-            link.setAttribute('data-prism-theme', 'true');
-            document.head.appendChild(link);
+            const link = document.createElement('link')
+            link.rel = 'stylesheet'
+            link.href =
+                'https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css'
+            link.integrity =
+                'sha512-vswe+cgvic/XBoF1OcM/TeJ2FW0OofqAVdCZiEYkd6dwGXthvkSFWOoGGJgS2CW70VK5dQM5Oh+7ne47s74VTg=='
+            link.crossOrigin = 'anonymous'
+            link.referrerPolicy = 'no-referrer'
+            link.setAttribute('data-prism-theme', 'true')
+            document.head.appendChild(link)
         }
 
         prismLoadPromise = loadScript(
             'https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js',
             'sha512-7Z9J3l1+EYfeaPKcGXu3MS/7T+w19WtKQY/n+xzmw4hZhJ9tyYmcUS+4QqAlzhicE5LAfMQSF3iFTK9bQdTxXg=='
-        ).then(() =>
-            loadScript(
-                'https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/autoloader/prism-autoloader.min.js',
-                'sha512-SkmBfuA2hqjzEVpmnMt/LINrjop3GKWqsuLSSB3e7iBmYK7JuWw4ldmmxwD9mdm2IRTTi0OxSAfEGvgEi0i2Kw=='
+        )
+            .then(() =>
+                loadScript(
+                    'https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/autoloader/prism-autoloader.min.js',
+                    'sha512-SkmBfuA2hqjzEVpmnMt/LINrjop3GKWqsuLSSB3e7iBmYK7JuWw4ldmmxwD9mdm2IRTTi0OxSAfEGvgEi0i2Kw=='
+                )
             )
-        ).catch((err) => {
-            prismLoadPromise = null;
-            console.debug('PrismJS lazy load skipped:', err);
-        });
+            .catch((err) => {
+                prismLoadPromise = null
+                console.debug('PrismJS lazy load skipped:', err)
+            })
 
-        return prismLoadPromise;
+        return prismLoadPromise
     }
 
     function enhanceCodeBlocks(container) {
-        const root = container || (typeof document !== 'undefined' ? document.querySelector('main.prose') : null);
-        if (!root) return;
-        const pres = root.querySelectorAll('pre');
-        if (pres.length === 0) return;
+        const root =
+            container ||
+            (typeof document !== 'undefined'
+                ? document.querySelector('main.prose')
+                : null)
+        if (!root) return
+        const pres = root.querySelectorAll('pre')
+        if (pres.length === 0) return
 
         const setCopyIcon = (btn, iconName, extraClass) => {
-            render(h(AppIcon, { name: iconName, iconClass: extraClass || 'h-3.5 w-3.5' }), btn);
-        };
+            render(
+                h(AppIcon, {
+                    name: iconName,
+                    iconClass: extraClass || 'h-3.5 w-3.5',
+                }),
+                btn
+            )
+        }
 
         pres.forEach((pre) => {
-            if (pre.dataset.copyEnhanced) return;
-            pre.dataset.copyEnhanced = 'true';
-            pre.style.position = 'relative';
+            if (pre.dataset.copyEnhanced) return
+            pre.dataset.copyEnhanced = 'true'
+            pre.style.position = 'relative'
 
-            const copyBtn = document.createElement('button');
-            copyBtn.type = 'button';
-            copyBtn.className = 'btn btn-ghost btn-xs btn-circle absolute top-2 right-2 text-base-content/70 hover:text-base-content bg-base-200/80 hover:bg-base-200 transition-all';
-            copyBtn.setAttribute('aria-label', 'Copy code to clipboard');
-            setCopyIcon(copyBtn, 'copy');
+            const copyBtn = document.createElement('button')
+            copyBtn.type = 'button'
+            copyBtn.className =
+                'btn btn-ghost btn-xs btn-circle absolute top-2 right-2 text-base-content/70 hover:text-base-content bg-base-200/80 hover:bg-base-200 transition-all'
+            copyBtn.setAttribute('aria-label', 'Copy code to clipboard')
+            setCopyIcon(copyBtn, 'copy')
 
             copyBtn.addEventListener('click', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                const codeEl = pre.querySelector('code');
-                const text = codeEl ? codeEl.innerText : pre.innerText;
+                e.preventDefault()
+                e.stopPropagation()
+                const codeEl = pre.querySelector('code')
+                const text = codeEl ? codeEl.innerText : pre.innerText
                 if (navigator.clipboard) {
                     navigator.clipboard.writeText(text).then(() => {
-                        setCopyIcon(copyBtn, 'check', 'h-3.5 w-3.5 text-success');
+                        setCopyIcon(
+                            copyBtn,
+                            'check',
+                            'h-3.5 w-3.5 text-success'
+                        )
                         setTimeout(() => {
-                            setCopyIcon(copyBtn, 'copy');
-                        }, 2000);
-                    });
+                            setCopyIcon(copyBtn, 'copy')
+                        }, 2000)
+                    })
                 }
-            });
+            })
 
-            pre.appendChild(copyBtn);
-        });
+            pre.appendChild(copyBtn)
+        })
 
         if (root.querySelector('pre code')) {
             ensurePrismLoaded().then(() => {
-                if (window.Prism && typeof window.Prism.highlightAllUnder === 'function') {
-                    window.Prism.highlightAllUnder(root);
+                if (
+                    window.Prism &&
+                    typeof window.Prism.highlightAllUnder === 'function'
+                ) {
+                    window.Prism.highlightAllUnder(root)
                 }
-            });
+            })
         }
     }
 
@@ -418,10 +472,20 @@
         },
         setup(props) {
             const cards = computed(() => [
-                { key: 'next', item: props.nextPost, label: props.nextLabel || 'Newer Album', isRight: false },
-                { key: 'prev', item: props.prevPost, label: props.prevLabel || 'Older Album', isRight: true },
-            ]);
-            return { cards };
+                {
+                    key: 'next',
+                    item: props.nextPost,
+                    label: props.nextLabel || 'Newer Album',
+                    isRight: false,
+                },
+                {
+                    key: 'prev',
+                    item: props.prevPost,
+                    label: props.prevLabel || 'Older Album',
+                    isRight: true,
+                },
+            ])
+            return { cards }
         },
         template: `
             <nav v-if="prevPost || nextPost" aria-label="Adjacent Posts" class="w-full mb-4 flex items-center justify-between gap-2 flex-wrap">
@@ -444,7 +508,7 @@
                 </template>
             </nav>
         `,
-    };
+    }
 
     const ProseContent = {
         name: 'ProseContent',
@@ -453,42 +517,52 @@
             secondaryContent: { type: String, default: '' },
         },
         setup(props) {
-            const router = useRouter();
-            const proseRef = ref(null);
+            const router = useRouter()
+            const proseRef = ref(null)
 
             function runEnhancements() {
                 nextTick(() => {
                     if (proseRef.value) {
-                        enhanceCodeBlocks(proseRef.value);
+                        enhanceCodeBlocks(proseRef.value)
                     }
-                });
+                })
             }
 
-            onMounted(runEnhancements);
-            watch(() => [props.content, props.secondaryContent], runEnhancements);
+            onMounted(runEnhancements)
+            watch(
+                () => [props.content, props.secondaryContent],
+                runEnhancements
+            )
 
             function handleProseClick(event) {
-                const anchor = event.target && event.target.closest ? event.target.closest('a') : null;
-                if (!anchor || !anchor.href) return;
-                if (anchor.target === '_blank' || anchor.hasAttribute('download')) return;
+                const anchor =
+                    event.target && event.target.closest
+                        ? event.target.closest('a')
+                        : null
+                if (!anchor || !anchor.href) return
+                if (
+                    anchor.target === '_blank' ||
+                    anchor.hasAttribute('download')
+                )
+                    return
 
                 try {
-                    const url = new URL(anchor.href, window.location.origin);
-                    if (url.origin !== window.location.origin) return;
+                    const url = new URL(anchor.href, window.location.origin)
+                    if (url.origin !== window.location.origin) return
                     if (
                         url.pathname.startsWith('/api/') ||
                         url.pathname.startsWith('/_/') ||
                         url.pathname.endsWith('.xml') ||
                         url.pathname.endsWith('.txt')
                     ) {
-                        return;
+                        return
                     }
-                    event.preventDefault();
-                    router.push(url.pathname + url.search + url.hash);
-                } catch (_) { }
+                    event.preventDefault()
+                    router.push(url.pathname + url.search + url.hash)
+                } catch (_) {}
             }
 
-            return { proseRef, handleProseClick };
+            return { proseRef, handleProseClick }
         },
         template: `
             <div ref="proseRef" class="w-full self-start backdrop-blur-md px-4 sm:px-8 pt-6 pb-8 rounded-xl" @click="handleProseClick">
@@ -496,7 +570,7 @@
                 <div v-if="secondaryContent" class="prose max-w-none text-base-content mt-6 min-w-0 w-full font-normal leading-relaxed" v-html="secondaryContent"></div>
             </div>
         `,
-    };
+    }
 
     const LensGalleryView = {
         name: 'LensGalleryView',
@@ -505,147 +579,203 @@
             onEnter: { type: Function, default: null },
         },
         setup(props) {
-            const route = useRoute();
-            const router = useRouter();
-            const appConfig = inject('appConfig', {});
-            const initialPayload = typeof props.onEnter === 'function' ? props.onEnter() : null;
-            if (initialPayload && Array.isArray(initialPayload.items) && initialPayload.items.length > 0 && (!Array.isArray(appConfig.lensItems) || appConfig.lensItems.length === 0)) {
-                appConfig.lensItems = initialPayload.items;
+            const route = useRoute()
+            const router = useRouter()
+            const appConfig = inject('appConfig', {})
+            const initialPayload =
+                typeof props.onEnter === 'function' ? props.onEnter() : null
+            if (
+                initialPayload &&
+                Array.isArray(initialPayload.items) &&
+                initialPayload.items.length > 0 &&
+                (!Array.isArray(appConfig.lensItems) ||
+                    appConfig.lensItems.length === 0)
+            ) {
+                appConfig.lensItems = initialPayload.items
             }
             const allItems = computed(() => {
-                if (Array.isArray(appConfig.lensItems) && appConfig.lensItems.length > 0) {
-                    return appConfig.lensItems;
+                if (
+                    Array.isArray(appConfig.lensItems) &&
+                    appConfig.lensItems.length > 0
+                ) {
+                    return appConfig.lensItems
                 }
                 if (initialPayload && Array.isArray(initialPayload.items)) {
-                    return initialPayload.items;
+                    return initialPayload.items
                 }
-                return [];
-            });
+                return []
+            })
 
-            const initialQuery = typeof route?.query?.query === 'string' ? route.query.query : '';
-            const searchQuery = ref(initialQuery);
-            const debouncedQuery = ref(initialQuery);
-            const { schedule: scheduleSearch, cancel: cancelSearch } = window.BlogComposables.useDebouncedSearch(
-                (val) => applyDebouncedQuery(val),
-                1000
-            );
+            const initialQuery =
+                typeof route?.query?.query === 'string' ? route.query.query : ''
+            const searchQuery = ref(initialQuery)
+            const debouncedQuery = ref(initialQuery)
+            const { schedule: scheduleSearch, cancel: cancelSearch } =
+                window.BlogComposables.useDebouncedSearch(
+                    (val) => applyDebouncedQuery(val),
+                    1000
+                )
 
             const items = computed(() => {
-                const q = debouncedQuery.value.trim().toLowerCase();
-                if (!q) return allItems.value;
+                const q = debouncedQuery.value.trim().toLowerCase()
+                if (!q) return allItems.value
                 return allItems.value.filter((item) => {
-                    const title = (item.title || '').toLowerCase();
-                    const desc = (item.description || '').toLowerCase();
-                    const date = (item.formattedDate || '').toLowerCase();
-                    const hasTag = Array.isArray(item.tags) && item.tags.some((t) => {
-                        const label = typeof t === 'string' ? t : (t && (t.text || t.query)) || '';
-                        return String(label).toLowerCase().includes(q);
-                    });
-                    return title.includes(q) || desc.includes(q) || date.includes(q) || hasTag;
-                });
-            });
+                    const title = (item.title || '').toLowerCase()
+                    const desc = (item.description || '').toLowerCase()
+                    const date = (item.formattedDate || '').toLowerCase()
+                    const hasTag =
+                        Array.isArray(item.tags) &&
+                        item.tags.some((t) => {
+                            const label =
+                                typeof t === 'string'
+                                    ? t
+                                    : (t && (t.text || t.query)) || ''
+                            return String(label).toLowerCase().includes(q)
+                        })
+                    return (
+                        title.includes(q) ||
+                        desc.includes(q) ||
+                        date.includes(q) ||
+                        hasTag
+                    )
+                })
+            })
 
-            const initialAlbumId = typeof route?.query?.album === 'string' ? route.query.album : '';
+            const initialAlbumId =
+                typeof route?.query?.album === 'string' ? route.query.album : ''
             const initialMatchIdx = initialAlbumId
                 ? items.value.findIndex((item) => item.id === initialAlbumId)
-                : -1;
-            const currentIndex = ref(initialMatchIdx >= 0 ? initialMatchIdx : 0);
-            const initialPhotoParam = parseInt(String(route?.query?.photo || ''), 10);
-            const photoIndex = ref(Number.isFinite(initialPhotoParam) && initialPhotoParam >= 1 ? initialPhotoParam - 1 : 0);
-            const albumPhotosMap = ref({});
-            let activeAlbumAbortController = null;
-            const sidebarOpen = ref(true);
+                : -1
+            const currentIndex = ref(initialMatchIdx >= 0 ? initialMatchIdx : 0)
+            const initialPhotoParam = parseInt(
+                String(route?.query?.photo || ''),
+                10
+            )
+            const photoIndex = ref(
+                Number.isFinite(initialPhotoParam) && initialPhotoParam >= 1
+                    ? initialPhotoParam - 1
+                    : 0
+            )
+            const albumPhotosMap = ref({})
+            let activeAlbumAbortController = null
+            const sidebarOpen = ref(true)
 
             function syncUrlQuery(queryVal, albumId, photoIdx = 0) {
-                if (!route || !router) return;
-                const trimmedQuery = (queryVal || '').trim();
-                const currentUrlQuery = typeof route.query?.query === 'string' ? route.query.query : '';
-                const currentUrlAlbum = typeof route.query?.album === 'string' ? route.query.album : '';
-                const currentUrlPhoto = typeof route.query?.photo === 'string' ? route.query.photo : '';
-                const nextAlbum = albumId || '';
-                const nextPhoto = photoIdx > 0 ? String(photoIdx + 1) : '';
+                if (!route || !router) return
+                const trimmedQuery = (queryVal || '').trim()
+                const currentUrlQuery =
+                    typeof route.query?.query === 'string'
+                        ? route.query.query
+                        : ''
+                const currentUrlAlbum =
+                    typeof route.query?.album === 'string'
+                        ? route.query.album
+                        : ''
+                const currentUrlPhoto =
+                    typeof route.query?.photo === 'string'
+                        ? route.query.photo
+                        : ''
+                const nextAlbum = albumId || ''
+                const nextPhoto = photoIdx > 0 ? String(photoIdx + 1) : ''
                 if (
                     trimmedQuery === currentUrlQuery.trim() &&
                     nextAlbum === currentUrlAlbum &&
                     nextPhoto === currentUrlPhoto
                 ) {
-                    return;
+                    return
                 }
 
-                const nextQuery = Object.assign({}, route.query || {});
+                const nextQuery = Object.assign({}, route.query || {})
                 if (trimmedQuery) {
-                    nextQuery.query = trimmedQuery;
+                    nextQuery.query = trimmedQuery
                 } else {
-                    delete nextQuery.query;
+                    delete nextQuery.query
                 }
                 if (nextAlbum) {
-                    nextQuery.album = nextAlbum;
+                    nextQuery.album = nextAlbum
                 } else {
-                    delete nextQuery.album;
+                    delete nextQuery.album
                 }
                 if (nextPhoto) {
-                    nextQuery.photo = nextPhoto;
+                    nextQuery.photo = nextPhoto
                 } else {
-                    delete nextQuery.photo;
+                    delete nextQuery.photo
                 }
-                router.replace({ path: route.path, query: nextQuery });
+                router.replace({ path: route.path, query: nextQuery })
             }
 
             function applyDebouncedQuery(val, { syncUrl = true } = {}) {
-                cancelSearch();
+                cancelSearch()
                 const prevSelectedId = syncUrl
-                    ? (activeItem.value?.id || (typeof route?.query?.album === 'string' ? route.query.album : '') || '')
-                    : (typeof route?.query?.album === 'string' ? route.query.album : '');
+                    ? activeItem.value?.id ||
+                      (typeof route?.query?.album === 'string'
+                          ? route.query.album
+                          : '') ||
+                      ''
+                    : typeof route?.query?.album === 'string'
+                      ? route.query.album
+                      : ''
                 const updateState = () => {
-                    debouncedQuery.value = val;
-                    const list = items.value;
-                    const matchIdx = prevSelectedId ? list.findIndex((item) => item.id === prevSelectedId) : -1;
-                    const nextIdx = matchIdx >= 0 ? matchIdx : 0;
-                    const changedAlbum = currentIndex.value !== nextIdx;
-                    currentIndex.value = nextIdx;
+                    debouncedQuery.value = val
+                    const list = items.value
+                    const matchIdx = prevSelectedId
+                        ? list.findIndex((item) => item.id === prevSelectedId)
+                        : -1
+                    const nextIdx = matchIdx >= 0 ? matchIdx : 0
+                    const changedAlbum = currentIndex.value !== nextIdx
+                    currentIndex.value = nextIdx
                     if (changedAlbum) {
-                        photoIndex.value = 0;
+                        photoIndex.value = 0
                     }
-                    loadAlbumPhotos(list[nextIdx]);
-                    preloadAdjacentAlbums(nextIdx);
+                    loadAlbumPhotos(list[nextIdx])
+                    preloadAdjacentAlbums(nextIdx)
                     if (syncUrl) {
-                        syncUrlQuery(val, list[nextIdx]?.id || '', photoIndex.value);
+                        syncUrlQuery(
+                            val,
+                            list[nextIdx]?.id || '',
+                            photoIndex.value
+                        )
                     }
-                };
+                }
 
-                if (debouncedQuery.value !== val && typeof window !== 'undefined' && window.BlogApi?.runLocalViewTransition) {
+                if (
+                    debouncedQuery.value !== val &&
+                    typeof window !== 'undefined' &&
+                    window.BlogApi?.runLocalViewTransition
+                ) {
                     window.BlogApi.runLocalViewTransition(async () => {
-                        updateState();
-                        await nextTick();
-                    });
+                        updateState()
+                        await nextTick()
+                    })
                 } else {
-                    updateState();
+                    updateState()
                 }
             }
 
-            let expectedQueryFromRoute = null;
+            let expectedQueryFromRoute = null
 
             watch(
                 () => route?.query?.query,
                 (nextQuery) => {
-                    const normalized = typeof nextQuery === 'string' ? nextQuery : '';
+                    const normalized =
+                        typeof nextQuery === 'string' ? nextQuery : ''
                     if (normalized !== debouncedQuery.value) {
-                        applyDebouncedQuery(normalized, { syncUrl: false });
+                        applyDebouncedQuery(normalized, { syncUrl: false })
                     }
                     if (normalized !== searchQuery.value) {
-                        expectedQueryFromRoute = normalized;
-                        searchQuery.value = normalized;
+                        expectedQueryFromRoute = normalized
+                        searchQuery.value = normalized
                     }
                 }
-            );
+            )
 
             function resolvePhotoIndexFromRoute(maxLen) {
-                const parsed = parseInt(String(route?.query?.photo || ''), 10);
-                if (!Number.isFinite(parsed) || parsed < 1) return 0;
+                const parsed = parseInt(String(route?.query?.photo || ''), 10)
+                if (!Number.isFinite(parsed) || parsed < 1) return 0
                 if (typeof maxLen === 'number' && maxLen > 0) {
-                    return Math.min(parsed - 1, maxLen - 1);
+                    return Math.min(parsed - 1, maxLen - 1)
                 }
-                return parsed - 1;
+                return parsed - 1
             }
 
             watch(
@@ -653,251 +783,346 @@
                 (nextAlbum) => {
                     if (typeof nextAlbum !== 'string' || !nextAlbum) {
                         if (currentIndex.value !== 0) {
-                            currentIndex.value = 0;
-                            photoIndex.value = resolvePhotoIndexFromRoute(activePhotos.value.length);
-                            loadAlbumPhotos(items.value[0]);
-                            preloadAdjacentAlbums(0);
+                            currentIndex.value = 0
+                            photoIndex.value = resolvePhotoIndexFromRoute(
+                                activePhotos.value.length
+                            )
+                            loadAlbumPhotos(items.value[0])
+                            preloadAdjacentAlbums(0)
                         }
-                        return;
+                        return
                     }
-                    const idx = items.value.findIndex((item) => item.id === nextAlbum);
+                    const idx = items.value.findIndex(
+                        (item) => item.id === nextAlbum
+                    )
                     if (idx >= 0 && idx !== currentIndex.value) {
-                        currentIndex.value = idx;
-                        photoIndex.value = resolvePhotoIndexFromRoute(activePhotos.value.length);
-                        loadAlbumPhotos(items.value[idx]);
-                        preloadAdjacentAlbums(idx);
+                        currentIndex.value = idx
+                        photoIndex.value = resolvePhotoIndexFromRoute(
+                            activePhotos.value.length
+                        )
+                        loadAlbumPhotos(items.value[idx])
+                        preloadAdjacentAlbums(idx)
                     }
                 }
-            );
+            )
 
             watch(
                 () => route?.query?.photo,
                 (rawPhoto) => {
                     if (rawPhoto == null || rawPhoto === '') {
                         if (photoIndex.value !== 0) {
-                            photoIndex.value = 0;
+                            photoIndex.value = 0
                         }
-                        return;
+                        return
                     }
-                    const parsed = parseInt(String(rawPhoto), 10);
+                    const parsed = parseInt(String(rawPhoto), 10)
                     if (Number.isFinite(parsed) && parsed >= 1) {
-                        const target = Math.min(parsed - 1, Math.max(0, activePhotos.value.length - 1));
+                        const target = Math.min(
+                            parsed - 1,
+                            Math.max(0, activePhotos.value.length - 1)
+                        )
                         if (target !== photoIndex.value) {
-                            photoIndex.value = target;
-                            preloadAdjacentPhotos(target);
+                            photoIndex.value = target
+                            preloadAdjacentPhotos(target)
                         }
                     }
                 }
-            );
+            )
 
             watch(searchQuery, (val) => {
-                cancelSearch();
-                if (expectedQueryFromRoute !== null && val === expectedQueryFromRoute) {
-                    expectedQueryFromRoute = null;
-                    return;
+                cancelSearch()
+                if (
+                    expectedQueryFromRoute !== null &&
+                    val === expectedQueryFromRoute
+                ) {
+                    expectedQueryFromRoute = null
+                    return
                 }
-                expectedQueryFromRoute = null;
-                if (val === debouncedQuery.value) return;
+                expectedQueryFromRoute = null
+                if (val === debouncedQuery.value) return
                 if (!(val || '').trim()) {
-                    applyDebouncedQuery('');
-                    return;
+                    applyDebouncedQuery('')
+                    return
                 }
-                scheduleSearch(val);
-            });
+                scheduleSearch(val)
+            })
 
-            const activeItem = computed(() => items.value[currentIndex.value] || null);
+            const activeItem = computed(
+                () => items.value[currentIndex.value] || null
+            )
             const activePhotos = computed(() => {
-                const item = activeItem.value;
-                if (!item) return [];
-                const loaded = albumPhotosMap.value[item.id];
-                if (Array.isArray(loaded) && loaded.length > 0) return loaded;
-                return item.fullUrl ? [{ fullUrl: item.fullUrl, thumbUrl: item.thumbUrl }] : [];
-            });
-            const activePhotoUrl = computed(() => activePhotos.value[photoIndex.value]?.fullUrl || activeItem.value?.fullUrl || '');
+                const item = activeItem.value
+                if (!item) return []
+                const loaded = albumPhotosMap.value[item.id]
+                if (Array.isArray(loaded) && loaded.length > 0) return loaded
+                return item.fullUrl
+                    ? [{ fullUrl: item.fullUrl, thumbUrl: item.thumbUrl }]
+                    : []
+            })
+            const activePhotoUrl = computed(
+                () =>
+                    activePhotos.value[photoIndex.value]?.fullUrl ||
+                    activeItem.value?.fullUrl ||
+                    ''
+            )
             const activeAlbumLink = computed(() => {
-                const item = activeItem.value;
-                if (!item || !item.postUrl) return '';
-                const nextQuery = {};
-                const q = (debouncedQuery.value || '').trim();
-                if (q) nextQuery.query = q;
-                return Object.keys(nextQuery).length ? { path: item.postUrl, query: nextQuery } : item.postUrl;
-            });
-            const socials = computed(() => appConfig.socials || []);
-            const siteName = computed(() => appConfig.siteName || DEFAULT_SITE_NAME);
-            const currentYear = computed(() => appConfig.currentYear || new Date().getFullYear());
+                const item = activeItem.value
+                if (!item || !item.postUrl) return ''
+                const nextQuery = {}
+                const q = (debouncedQuery.value || '').trim()
+                if (q) nextQuery.query = q
+                return Object.keys(nextQuery).length
+                    ? { path: item.postUrl, query: nextQuery }
+                    : item.postUrl
+            })
+            const socials = computed(() => appConfig.socials || [])
+            const siteName = computed(
+                () => appConfig.siteName || DEFAULT_SITE_NAME
+            )
+            const currentYear = computed(
+                () => appConfig.currentYear || new Date().getFullYear()
+            )
 
             function preloadAdjacentAlbums(idx) {
-                const list = items.value;
-                if (!list.length || typeof window === 'undefined' || !window.BlogApi?.preloadImage) return;
-                const nextIdx = idx + 1;
-                const prevIdx = idx - 1;
-                if (nextIdx < list.length && list[nextIdx]?.fullUrl) window.BlogApi.preloadImage(list[nextIdx].fullUrl, 1000);
-                if (prevIdx >= 0 && list[prevIdx]?.fullUrl) window.BlogApi.preloadImage(list[prevIdx].fullUrl, 1000);
+                const list = items.value
+                if (
+                    !list.length ||
+                    typeof window === 'undefined' ||
+                    !window.BlogApi?.preloadImage
+                )
+                    return
+                const nextIdx = idx + 1
+                const prevIdx = idx - 1
+                if (nextIdx < list.length && list[nextIdx]?.fullUrl)
+                    window.BlogApi.preloadImage(list[nextIdx].fullUrl, 1000)
+                if (prevIdx >= 0 && list[prevIdx]?.fullUrl)
+                    window.BlogApi.preloadImage(list[prevIdx].fullUrl, 1000)
             }
 
             function preloadAdjacentPhotos(idx) {
-                const list = activePhotos.value;
-                if (!list.length || typeof window === 'undefined' || !window.BlogApi?.preloadImage) return;
-                const nextIdx = idx + 1;
-                const prevIdx = idx - 1;
-                if (nextIdx < list.length && list[nextIdx]?.fullUrl) window.BlogApi.preloadImage(list[nextIdx].fullUrl, 1000);
-                if (prevIdx >= 0 && list[prevIdx]?.fullUrl) window.BlogApi.preloadImage(list[prevIdx].fullUrl, 1000);
+                const list = activePhotos.value
+                if (
+                    !list.length ||
+                    typeof window === 'undefined' ||
+                    !window.BlogApi?.preloadImage
+                )
+                    return
+                const nextIdx = idx + 1
+                const prevIdx = idx - 1
+                if (nextIdx < list.length && list[nextIdx]?.fullUrl)
+                    window.BlogApi.preloadImage(list[nextIdx].fullUrl, 1000)
+                if (prevIdx >= 0 && list[prevIdx]?.fullUrl)
+                    window.BlogApi.preloadImage(list[prevIdx].fullUrl, 1000)
             }
 
             async function loadAlbumPhotos(item) {
-                if (!item || !item.id || typeof fetch !== 'function') return;
+                if (!item || !item.id || typeof fetch !== 'function') return
                 if (Array.isArray(albumPhotosMap.value[item.id])) {
-                    const maxIdx = Math.max(0, albumPhotosMap.value[item.id].length - 1);
-                    if (photoIndex.value > maxIdx) photoIndex.value = maxIdx;
-                    preloadAdjacentPhotos(photoIndex.value);
-                    return;
+                    const maxIdx = Math.max(
+                        0,
+                        albumPhotosMap.value[item.id].length - 1
+                    )
+                    if (photoIndex.value > maxIdx) photoIndex.value = maxIdx
+                    preloadAdjacentPhotos(photoIndex.value)
+                    return
                 }
                 if (activeAlbumAbortController) {
-                    activeAlbumAbortController.abort();
+                    activeAlbumAbortController.abort()
                 }
-                const controller = typeof AbortController === 'function' ? new AbortController() : null;
-                activeAlbumAbortController = controller;
+                const controller =
+                    typeof AbortController === 'function'
+                        ? new AbortController()
+                        : null
+                activeAlbumAbortController = controller
                 try {
                     const res = await fetch(
                         `/api/post?id=${encodeURIComponent(item.id)}`,
                         controller ? { signal: controller.signal } : undefined
-                    );
-                    if (!res.ok) return;
-                    const json = await res.json();
-                    if (controller && controller.signal.aborted) return;
-                    const remoteImages = json?.post?.albumImages ?? json?.data?.post?.albumImages;
+                    )
+                    if (!res.ok) return
+                    const json = await res.json()
+                    if (controller && controller.signal.aborted) return
+                    const remoteImages =
+                        json?.post?.albumImages ?? json?.data?.post?.albumImages
                     const resolved =
                         Array.isArray(remoteImages) && remoteImages.length > 0
                             ? remoteImages
                             : item.fullUrl
-                              ? [{ fullUrl: item.fullUrl, thumbUrl: item.thumbUrl }]
-                              : [];
-                    albumPhotosMap.value = Object.assign({}, albumPhotosMap.value, { [item.id]: resolved });
+                              ? [
+                                    {
+                                        fullUrl: item.fullUrl,
+                                        thumbUrl: item.thumbUrl,
+                                    },
+                                ]
+                              : []
+                    albumPhotosMap.value = Object.assign(
+                        {},
+                        albumPhotosMap.value,
+                        { [item.id]: resolved }
+                    )
                     if (activeItem.value?.id === item.id) {
-                        const targetIdx = resolvePhotoIndexFromRoute(resolved.length);
-                        photoIndex.value = targetIdx;
-                        preloadAdjacentPhotos(targetIdx);
+                        const targetIdx = resolvePhotoIndexFromRoute(
+                            resolved.length
+                        )
+                        photoIndex.value = targetIdx
+                        preloadAdjacentPhotos(targetIdx)
                     }
                 } catch (err) {
-                    if (err && err.name === 'AbortError') return;
+                    if (err && err.name === 'AbortError') return
                 } finally {
                     if (activeAlbumAbortController === controller) {
-                        activeAlbumAbortController = null;
+                        activeAlbumAbortController = null
                     }
                 }
             }
 
             function selectSlide(idx) {
-                const len = items.value.length;
-                if (!len) return;
-                const clamped = Math.max(0, Math.min(idx, len - 1));
+                const len = items.value.length
+                if (!len) return
+                const clamped = Math.max(0, Math.min(idx, len - 1))
                 const apply = () => {
-                    currentIndex.value = clamped;
-                    photoIndex.value = 0;
-                    loadAlbumPhotos(items.value[clamped]);
-                    preloadAdjacentAlbums(clamped);
-                    syncUrlQuery(debouncedQuery.value, items.value[clamped]?.id || '', 0);
-                };
-                if (currentIndex.value !== clamped && typeof window !== 'undefined' && window.BlogApi?.runLocalViewTransition) {
+                    currentIndex.value = clamped
+                    photoIndex.value = 0
+                    loadAlbumPhotos(items.value[clamped])
+                    preloadAdjacentAlbums(clamped)
+                    syncUrlQuery(
+                        debouncedQuery.value,
+                        items.value[clamped]?.id || '',
+                        0
+                    )
+                }
+                if (
+                    currentIndex.value !== clamped &&
+                    typeof window !== 'undefined' &&
+                    window.BlogApi?.runLocalViewTransition
+                ) {
                     window.BlogApi.runLocalViewTransition(async () => {
-                        apply();
-                        await nextTick();
-                    });
+                        apply()
+                        await nextTick()
+                    })
                 } else {
-                    apply();
+                    apply()
                 }
             }
 
             function selectPhoto(idx) {
-                const len = activePhotos.value.length;
-                if (!len) return;
-                const clamped = Math.max(0, Math.min(idx, len - 1));
+                const len = activePhotos.value.length
+                if (!len) return
+                const clamped = Math.max(0, Math.min(idx, len - 1))
                 const apply = () => {
-                    photoIndex.value = clamped;
-                    preloadAdjacentPhotos(clamped);
-                    syncUrlQuery(debouncedQuery.value, activeItem.value?.id || '', clamped);
-                };
-                if (photoIndex.value !== clamped && typeof window !== 'undefined' && window.BlogApi?.runLocalViewTransition) {
+                    photoIndex.value = clamped
+                    preloadAdjacentPhotos(clamped)
+                    syncUrlQuery(
+                        debouncedQuery.value,
+                        activeItem.value?.id || '',
+                        clamped
+                    )
+                }
+                if (
+                    photoIndex.value !== clamped &&
+                    typeof window !== 'undefined' &&
+                    window.BlogApi?.runLocalViewTransition
+                ) {
                     window.BlogApi.runLocalViewTransition(async () => {
-                        apply();
-                        await nextTick();
-                    });
+                        apply()
+                        await nextTick()
+                    })
                 } else {
-                    apply();
+                    apply()
                 }
             }
 
             function nextPhoto() {
-                selectPhoto(photoIndex.value + 1);
+                selectPhoto(photoIndex.value + 1)
             }
 
             function prevPhoto() {
-                selectPhoto(photoIndex.value - 1);
+                selectPhoto(photoIndex.value - 1)
             }
 
             function moveUp() {
                 if (currentIndex.value >= 2) {
-                    selectSlide(currentIndex.value - 2);
+                    selectSlide(currentIndex.value - 2)
                 }
             }
 
             function moveDown() {
                 if (currentIndex.value + 2 < items.value.length) {
-                    selectSlide(currentIndex.value + 2);
+                    selectSlide(currentIndex.value + 2)
                 }
             }
 
             function toggleSidebar() {
-                if (typeof window !== 'undefined' && window.BlogApi?.runLocalViewTransition) {
+                if (
+                    typeof window !== 'undefined' &&
+                    window.BlogApi?.runLocalViewTransition
+                ) {
                     window.BlogApi.runLocalViewTransition(async () => {
-                        sidebarOpen.value = !sidebarOpen.value;
-                        await nextTick();
-                    });
+                        sidebarOpen.value = !sidebarOpen.value
+                        await nextTick()
+                    })
                 } else {
-                    sidebarOpen.value = !sidebarOpen.value;
+                    sidebarOpen.value = !sidebarOpen.value
                 }
             }
 
             function onKeyDown(e) {
-                const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
-                if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable) return;
+                const tag =
+                    e.target && e.target.tagName
+                        ? e.target.tagName.toLowerCase()
+                        : ''
+                if (
+                    tag === 'input' ||
+                    tag === 'textarea' ||
+                    tag === 'select' ||
+                    e.target?.isContentEditable
+                )
+                    return
                 if (e.key === 'ArrowRight') {
-                    e.preventDefault();
-                    nextPhoto();
+                    e.preventDefault()
+                    nextPhoto()
                 } else if (e.key === 'ArrowLeft') {
-                    e.preventDefault();
-                    prevPhoto();
+                    e.preventDefault()
+                    prevPhoto()
                 } else if (e.key === ' ') {
-                    if (tag === 'button' || tag === 'a' || tag === 'summary' || e.target?.getAttribute?.('role') === 'button') return;
-                    e.preventDefault();
-                    nextPhoto();
+                    if (
+                        tag === 'button' ||
+                        tag === 'a' ||
+                        tag === 'summary' ||
+                        e.target?.getAttribute?.('role') === 'button'
+                    )
+                        return
+                    e.preventDefault()
+                    nextPhoto()
                 } else if (e.key === 'ArrowUp') {
-                    e.preventDefault();
-                    moveUp();
+                    e.preventDefault()
+                    moveUp()
                 } else if (e.key === 'ArrowDown') {
-                    e.preventDefault();
-                    moveDown();
+                    e.preventDefault()
+                    moveDown()
                 } else if (e.key === 'Escape') {
-                    toggleSidebar();
+                    toggleSidebar()
                 }
             }
 
             onMounted(() => {
-                document.title = siteName.value;
-                loadAlbumPhotos(activeItem.value);
-                preloadAdjacentAlbums(currentIndex.value);
-                window.addEventListener('keydown', onKeyDown);
-            });
+                document.title = siteName.value
+                loadAlbumPhotos(activeItem.value)
+                preloadAdjacentAlbums(currentIndex.value)
+                window.addEventListener('keydown', onKeyDown)
+            })
 
             onBeforeUnmount(() => {
                 if (activeAlbumAbortController) {
-                    activeAlbumAbortController.abort();
-                    activeAlbumAbortController = null;
+                    activeAlbumAbortController.abort()
+                    activeAlbumAbortController = null
                 }
-                window.removeEventListener('keydown', onKeyDown);
-            });
+                window.removeEventListener('keydown', onKeyDown)
+            })
 
-            const copyrightText = computed(() => `© ${currentYear.value} ${siteName.value}.`);
+            const copyrightText = computed(
+                () => `© ${currentYear.value} ${siteName.value}.`
+            )
 
             return {
                 allItems,
@@ -918,7 +1143,7 @@
                 nextPhoto,
                 prevPhoto,
                 toggleSidebar,
-            };
+            }
         },
         template: `
             <section class="not-prose flex h-[calc(100dvh-4rem)] min-h-0 w-full flex-col overflow-hidden bg-base-100 md:flex-row" aria-label="Lens photo gallery">
@@ -1107,7 +1332,7 @@
                 </footer>
             </section>
         `,
-    };
+    }
 
     window.BlogComponents = {
         DEFAULT_SITE_NAME,
@@ -1123,6 +1348,5 @@
         RouteErrorView,
         StaticPageView,
         LensGalleryView,
-    };
-})();
-
+    }
+})()

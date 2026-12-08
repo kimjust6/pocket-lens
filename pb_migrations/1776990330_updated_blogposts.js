@@ -1,20 +1,29 @@
 /// <reference path="../pb_data/types.d.ts" />
-migrate((app) => {
-  const collection = app.findCollectionByNameOrId("pbc_1367580905")
+migrate(
+    (app) => {
+        const collection = app.findCollectionByNameOrId('pbc_1367580905')
 
-  // update collection data
-  unmarshal({
-    "listRule": ""
-  }, collection)
+        // update collection data
+        unmarshal(
+            {
+                listRule: '',
+            },
+            collection
+        )
 
-  return app.save(collection)
-}, (app) => {
-  const collection = app.findCollectionByNameOrId("pbc_1367580905")
+        return app.save(collection)
+    },
+    (app) => {
+        const collection = app.findCollectionByNameOrId('pbc_1367580905')
 
-  // update collection data
-  unmarshal({
-    "listRule": null
-  }, collection)
+        // update collection data
+        unmarshal(
+            {
+                listRule: null,
+            },
+            collection
+        )
 
-  return app.save(collection)
-})
+        return app.save(collection)
+    }
+)

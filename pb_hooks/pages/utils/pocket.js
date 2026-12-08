@@ -1,6 +1,5 @@
 const {
     POCKET_BLOGPOSTS,
-    POCKET_CLIMBING_POSTS,
     POCKET_NAVBAR_LINKS,
     POCKET_SITE_SETTINGS,
     POCKET_COLLECTION_ADMIN_SETTINGS,
@@ -10,26 +9,36 @@ const {
 } = require('./constants')
 
 /**
- * Create a lightweight in-memory TTL cache keyed by string.
+ * Create a lightweight bounded in-memory TTL cache keyed by string.
  * @param {number} [ttlMs=60000]
+ * @param {number} [maxSize=200]
  */
-function createTtlCache(ttlMs = 60 * 1000) {
-    const store = new Map();
+function createTtlCache(ttlMs = 60 * 1000, maxSize = 200) {
+    const store = new Map()
     return {
         get(key) {
-            const entry = store.get(key);
-            if (entry && Date.now() - entry.ts < ttlMs) {
-                return entry.value;
+            const entry = store.get(key)
+            if (!entry) return undefined
+            if (Date.now() - entry.ts < ttlMs) {
+                return entry.value
             }
-            return undefined;
+            store.delete(key)
+            return undefined
         },
         set(key, value) {
-            store.set(key, { value, ts: Date.now() });
+            if (store.has(key)) {
+                store.delete(key)
+            }
+            store.set(key, { value, ts: Date.now() })
+            while (store.size > maxSize) {
+                const oldestKey = store.keys().next().value
+                store.delete(oldestKey)
+            }
         },
-    };
+    }
 }
 
-const adminSettingCache = createTtlCache(60 * 1000);
+const adminSettingCache = createTtlCache(60 * 1000)
 
 /**
  * Read a setting value from PocketBase `admin_settings` by key (with 60s in-memory TTL cache).
@@ -68,7 +77,11 @@ function getAdminSetting(key) {
  */
 function getConfigValue(envVarName, adminSettingKey = '') {
     try {
-        if (envVarName && typeof process !== 'undefined' && process?.env?.[envVarName]) {
+        if (
+            envVarName &&
+            typeof process !== 'undefined' &&
+            process?.env?.[envVarName]
+        ) {
             const trimmed = String(process.env[envVarName]).trim()
             if (trimmed) return trimmed
         }
@@ -114,7 +127,8 @@ const getPaginatedRecords = ({
     )
 
     const countResult = arrayOf(new DynamicModel({ total: 0 }))
-    const queryBuilder = $app.db()
+    const queryBuilder = $app
+        .db()
         .select('COUNT(*) as total')
         .from(tableName)
         .where($dbx.exp('isDisplayed = 1'))
@@ -139,32 +153,36 @@ const getPostById = (postTypeOrBool, id) => {
     const { collection } = getPostTypeConfig(postTypeOrBool)
     return $app.findFirstRecordByFilter(
         collection,
-        "id = {:id} && isDisplayed = true",
+        'id = {:id} && isDisplayed = true',
         { id }
     )
 }
 
 const getPostsByTitlePrefix = (postTypeOrBool, titlePrefix) => {
     const { collection, sort } = getPostTypeConfig(postTypeOrBool)
-    return $app.findRecordsByFilter(
-        collection,
-        "title ~ {:titlePrefix} && isDisplayed = true",
-        sort,
-        0,
-        0,
-        { titlePrefix }
-    ) || []
+    return (
+        $app.findRecordsByFilter(
+            collection,
+            'title ~ {:titlePrefix} && isDisplayed = true',
+            sort,
+            0,
+            0,
+            { titlePrefix }
+        ) || []
+    )
 }
 
 const getAllPosts = (postTypeOrBool, sortOverride = '') => {
     const { collection, sort } = getPostTypeConfig(postTypeOrBool)
-    return $app.findRecordsByFilter(
-        collection,
-        "isDisplayed = true",
-        sortOverride || sort,
-        0,
-        0
-    ) || []
+    return (
+        $app.findRecordsByFilter(
+            collection,
+            'isDisplayed = true',
+            sortOverride || sort,
+            0,
+            0
+        ) || []
+    )
 }
 
 /**
@@ -175,7 +193,12 @@ const getAllPosts = (postTypeOrBool, sortOverride = '') => {
  * @returns {{ filterClause: string|null, filterParams: Object, sqlCondition: Object|null }}
  */
 const buildSearchFilter = (fields, query) => {
-    const words = String(query || '').trim().slice(0, 100).split(/\s+/).filter(Boolean).slice(0, 10)
+    const words = String(query || '')
+        .trim()
+        .slice(0, 100)
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 10)
     if (words.length === 0) {
         return { filterClause: null, filterParams: {}, sqlCondition: null }
     }
@@ -190,15 +213,25 @@ const buildSearchFilter = (fields, query) => {
         const key = words.length > 1 ? `qw_${i}` : 'query'
         filterParams[key] = word
         sqlParams[key] = `%${escapeLike(word)}%`
-        pbWordClauses.push(`(${fields.map((f) => `${f} ~ {:${key}}`).join(' || ')})`)
-        sqlWordClauses.push(`(${fields.map((f) => `${f} LIKE {:${key}} ESCAPE '\\'`).join(' OR ')})`)
+        pbWordClauses.push(
+            `(${fields.map((f) => `${f} ~ {:${key}}`).join(' || ')})`
+        )
+        sqlWordClauses.push(
+            `(${fields.map((f) => `${f} LIKE {:${key}} ESCAPE '\\'`).join(' OR ')})`
+        )
     })
 
     return {
-        filterClause: pbWordClauses.length > 1 ? `(${pbWordClauses.join(' && ')})` : pbWordClauses[0],
+        filterClause:
+            pbWordClauses.length > 1
+                ? `(${pbWordClauses.join(' && ')})`
+                : pbWordClauses[0],
         filterParams,
         sqlCondition: {
-            expr: sqlWordClauses.length > 1 ? `(${sqlWordClauses.join(' AND ')})` : sqlWordClauses[0],
+            expr:
+                sqlWordClauses.length > 1
+                    ? `(${sqlWordClauses.join(' AND ')})`
+                    : sqlWordClauses[0],
             params: sqlParams,
         },
     }
@@ -207,7 +240,13 @@ const buildSearchFilter = (fields, query) => {
 /**
  * Shared paginated post query by postType (`'blog' | 'climbing'`), enforcing `isDisplayed = true`.
  */
-function getPostsByType(postType, page = 1, perPage = 6, query = '', extraFilters = []) {
+function getPostsByType(
+    postType,
+    page = 1,
+    perPage = 6,
+    query = '',
+    extraFilters = []
+) {
     const cfg = getPostTypeConfig(postType)
     const filterClauses = []
     let filterParams = {}
@@ -231,7 +270,10 @@ function getPostsByType(postType, page = 1, perPage = 6, query = '', extraFilter
     return getPaginatedRecords({
         collection: cfg.collection,
         tableName: cfg.tableName,
-        sort: postType === 'blog' ? resolveAlbumSort(getSiteSettings().album_sort) : cfg.sort,
+        sort:
+            postType === 'blog'
+                ? resolveAlbumSort(getSiteSettings().album_sort)
+                : cfg.sort,
         page,
         perPage,
         filterClauses,
@@ -258,15 +300,27 @@ function getLatestBlogUpdateDate() {
     try {
         const rows = $app.findRecordsByFilter(
             POCKET_BLOGPOSTS,
-            "isDisplayed = true",
-            "-updated,-created",
+            'isDisplayed = true',
+            '-updated,-created',
             1,
             0
         )
         if (rows && rows.length > 0) {
-            return rows[0].getString("updated") || rows[0].getString("created") || null
+            return (
+                rows[0].getString('updated') ||
+                rows[0].getString('created') ||
+                null
+            )
         }
-    } catch (_) {}
+    } catch (err) {
+        if (typeof $app !== 'undefined' && $app?.logger) {
+            $app.logger().warn(
+                'Error querying latest blog update date',
+                'error',
+                err
+            )
+        }
+    }
     return null
 }
 
@@ -275,8 +329,8 @@ function getLatestBlogUpdateDate() {
  * @param {boolean} isClimbing
  * @returns {Array<Object>}
  */
-function getSitemapPosts(isClimbing = false) {
-    const cfg = getPostTypeConfig(isClimbing)
+function getSitemapPosts() {
+    const cfg = getPostTypeConfig()
     const col = $app.findCollectionByNameOrId(cfg.collection)
     const collectionId = col?.id || cfg.tableName
     const modelShape = {
@@ -287,13 +341,17 @@ function getSitemapPosts(isClimbing = false) {
         updated: '',
         created: '',
     }
-    if (isClimbing) modelShape.date = ''
 
     const rows = arrayOf(new DynamicModel(modelShape))
-    const selectCols = isClimbing
-        ? ['id', 'title', 'coverImage', 'coverImageAlt', 'date', 'updated', 'created']
-        : ['id', 'title', 'coverImage', 'coverImageAlt', 'updated', 'created']
-    const orderExpr = isClimbing ? 'date DESC, created DESC' : 'updated DESC, created DESC'
+    const selectCols = [
+        'id',
+        'title',
+        'coverImage',
+        'coverImageAlt',
+        'updated',
+        'created',
+    ]
+    const orderExpr = 'updated DESC, created DESC'
 
     $app.db()
         .select(...selectCols)
@@ -312,97 +370,77 @@ function getSitemapPosts(isClimbing = false) {
 }
 
 /**
- * Helper to determine if a record object is from climbing_posts
- * @param {Record} record
- * @returns {boolean}
- */
-function isClimbingRecord(record) {
-    if (!record) return false
-    if (record.collectionName === 'climbing_posts' || record.collection?.name === 'climbing_posts') return true
-    if (typeof record.getString === 'function' && !!record.getString('climbType')) return true
-    return false
-}
-
-/**
- * Get combined blog posts and climbing logs sorted chronologically for the homepage
- * @param {number} page
- * @param {number} perPage
- * @param {string} query
- * @returns {object} Object with items array and pagination metadata
- */
-function getCombinedHomepagePosts(page = 1, perPage = 6, query = '') {
-    return getBlogPosts(page, perPage, query)
-}
-
-/**
- * Get a paginated list of climbing logs using server-side $app
- * @param {number} page - Page number (1-indexed)
- * @param {number} perPage - Items per page
- * @param {string} query - Optional search query
- * @param {string} climbType - Optional climb type filter
- * @returns {object} Object with items array (Record objects) and pagination info
- */
-function getClimbingLogs(page = 1, perPage = 6, query = '', climbType = '') {
-    const extraFilters = climbType
-        ? [{ pbClause: 'climbType = {:climbType}', sqlExpr: 'climbType = {:climbType}', params: { climbType } }]
-        : []
-    return getPostsByType('climbing', page, perPage, query, extraFilters)
-}
-
-/**
  * Compute left/right adjacent post labels matching the active sort order.
  * @param {string} [sortOrder]
- * @param {boolean} [isClimbing=false]
  * @returns {{ leftLabel: string, rightLabel: string }}
  */
-function getAdjacentLabels(sortOrder, isClimbing = false) {
-    const noun = isClimbing ? 'Log' : 'Post';
-    const key = String(sortOrder || 'newest').trim().toLowerCase();
+function getAdjacentLabels(sortOrder) {
+    const noun = 'Post'
+    const key = String(sortOrder || 'newest')
+        .trim()
+        .toLowerCase()
     if (key === 'oldest') {
-        return { leftLabel: `Older ${noun}`, rightLabel: `Newer ${noun}` };
+        return { leftLabel: `Older ${noun}`, rightLabel: `Newer ${noun}` }
     }
     if (!key || key === 'newest' || key === 'recent') {
-        return { leftLabel: `Newer ${noun}`, rightLabel: `Older ${noun}` };
+        return { leftLabel: `Newer ${noun}`, rightLabel: `Older ${noun}` }
     }
-    return { leftLabel: `Previous ${noun}`, rightLabel: `Next ${noun}` };
+    return { leftLabel: `Previous ${noun}`, rightLabel: `Next ${noun}` }
 }
 
 function getAdjacentPosts(currentRecord, isClimbing = false, options = {}) {
-    if (!currentRecord) return { prev: null, next: null, leftLabel: 'Newer Post', rightLabel: 'Older Post' };
-    const sortOrder = options.sortOrder !== undefined ? options.sortOrder : getSiteSettings().album_sort;
-    const labels = getAdjacentLabels(sortOrder, isClimbing);
+    if (!currentRecord)
+        return {
+            prev: null,
+            next: null,
+            leftLabel: 'Newer Post',
+            rightLabel: 'Older Post',
+        }
+    const sortOrder =
+        options.sortOrder !== undefined
+            ? options.sortOrder
+            : getSiteSettings().album_sort
+    const labels = getAdjacentLabels(sortOrder, isClimbing)
 
     if (Array.isArray(options.records)) {
-        const idx = options.records.findIndex((r) => r && r.id === currentRecord.id);
-        if (idx === -1) return { prev: null, next: null, ...labels };
+        const idx = options.records.findIndex(
+            (r) => r && r.id === currentRecord.id
+        )
+        if (idx === -1) return { prev: null, next: null, ...labels }
         return {
             next: idx > 0 ? options.records[idx - 1] : null,
-            prev: idx < options.records.length - 1 ? options.records[idx + 1] : null,
+            prev:
+                idx < options.records.length - 1
+                    ? options.records[idx + 1]
+                    : null,
             ...labels,
-        };
+        }
     }
 
     if (typeof $app === 'undefined') {
-        return { prev: null, next: null, ...labels };
+        return { prev: null, next: null, ...labels }
     }
 
-    const collection = isClimbing ? POCKET_CLIMBING_POSTS : POCKET_BLOGPOSTS;
-    const sortExpr = isClimbing ? '-date,-created' : resolveAlbumSort(sortOrder);
-    const filter = isClimbing
-        ? 'isDisplayed = true'
-        : 'isDisplayed = true && (immichUrl != "" || googlePhotosUrl != "")';
+    const collection = POCKET_BLOGPOSTS
+    const sortExpr = resolveAlbumSort(sortOrder)
+    const filter =
+        'isDisplayed = true && (immichUrl != "" || googlePhotosUrl != "")'
 
     try {
-        const rows = $app.findRecordsByFilter(collection, filter, sortExpr, 0, 0) || [];
-        const idx = rows.findIndex((r) => r && r.id === currentRecord.id);
-        if (idx === -1) return { prev: null, next: null, ...labels };
+        const rows =
+            $app.findRecordsByFilter(collection, filter, sortExpr, 0, 0) || []
+        const idx = rows.findIndex((r) => r && r.id === currentRecord.id)
+        if (idx === -1) return { prev: null, next: null, ...labels }
         return {
             next: idx > 0 ? rows[idx - 1] : null,
             prev: idx < rows.length - 1 ? rows[idx + 1] : null,
             ...labels,
-        };
-    } catch (_) {
-        return { prev: null, next: null, ...labels };
+        }
+    } catch (err) {
+        if (typeof $app !== 'undefined' && $app?.logger) {
+            $app.logger().warn('Error querying adjacent posts', 'error', err)
+        }
+        return { prev: null, next: null, ...labels }
     }
 }
 
@@ -419,7 +457,7 @@ const ALBUM_SORT_MAP = {
     custom: '+sortOrder,-manualPublishDate,-created',
     manual: '+sortOrder,-manualPublishDate,-created',
     sort_order_desc: '-sortOrder,-manualPublishDate,-created',
-};
+}
 
 /**
  * Map a `site_settings.album_sort` value to a PocketBase sort expression.
@@ -428,8 +466,10 @@ const ALBUM_SORT_MAP = {
  * @returns {string}
  */
 function resolveAlbumSort(sortOrder) {
-    const key = String(sortOrder || '').trim().toLowerCase();
-    return ALBUM_SORT_MAP[key] || ALBUM_SORT_MAP.newest;
+    const key = String(sortOrder || '')
+        .trim()
+        .toLowerCase()
+    return ALBUM_SORT_MAP[key] || ALBUM_SORT_MAP.newest
 }
 
 /**
@@ -439,26 +479,30 @@ function resolveAlbumSort(sortOrder) {
  * @returns {Array<Object>}
  */
 function getLensAlbumPosts(limit = 50, options = {}) {
-    if (typeof $app === 'undefined') return [];
-    const safeLimit = Math.max(1, parseInt(limit, 10) || 50);
-    const sortExpr = options.sort || resolveAlbumSort(options.sortOrder || getSiteSettings().album_sort);
+    if (typeof $app === 'undefined') return []
+    const safeLimit = Math.max(1, parseInt(limit, 10) || 50)
+    const sortExpr =
+        options.sort ||
+        resolveAlbumSort(options.sortOrder || getSiteSettings().album_sort)
     try {
-        return $app.findRecordsByFilter(
-            POCKET_BLOGPOSTS,
-            'isDisplayed = true && (immichUrl != "" || googlePhotosUrl != "")',
-            sortExpr,
-            safeLimit,
-            0
-        ) || [];
+        return (
+            $app.findRecordsByFilter(
+                POCKET_BLOGPOSTS,
+                'isDisplayed = true && (immichUrl != "" || googlePhotosUrl != "")',
+                sortExpr,
+                safeLimit,
+                0
+            ) || []
+        )
     } catch (err) {
         try {
-            $app.logger().warn('Error querying Lens album posts', 'error', err);
+            $app.logger().warn('Error querying Lens album posts', 'error', err)
         } catch (_) {}
-        return [];
+        return []
     }
 }
 
-const navbarLinksCache = createTtlCache(60 * 1000);
+const navbarLinksCache = createTtlCache(60 * 1000)
 
 /**
  * Validate that a navbar link URL is a safe relative path or http(s) URL.
@@ -466,9 +510,9 @@ const navbarLinksCache = createTtlCache(60 * 1000);
  * @returns {boolean}
  */
 function isSafeNavUrl(url) {
-    if (typeof url !== 'string' || !url) return false;
-    if (url.startsWith('/') && !url.startsWith('//')) return true;
-    return /^https?:\/\//i.test(url);
+    if (typeof url !== 'string' || !url) return false
+    if (url.startsWith('/') && !url.startsWith('//')) return true
+    return /^https?:\/\//i.test(url)
 }
 
 /**
@@ -477,43 +521,52 @@ function isSafeNavUrl(url) {
  * @returns {Array<{ name: string, url: string }>}
  */
 function getNavbarLinks(options = {}) {
-    const findRecords = options.findRecords;
-    if (!findRecords && typeof $app === 'undefined') return [];
+    const findRecords = options.findRecords
+    if (!findRecords && typeof $app === 'undefined') return []
 
     if (!options.bypassCache && !findRecords) {
-        const cached = navbarLinksCache.get('links');
-        if (cached !== undefined) return cached;
+        const cached = navbarLinksCache.get('links')
+        if (cached !== undefined) return cached
     }
 
     try {
-        const records = (findRecords
-            ? findRecords()
-            : $app.findRecordsByFilter(
-                POCKET_NAVBAR_LINKS,
-                'isDisplayed = true',
-                'sortOrder,created',
-                50,
-                0
-            )) || [];
+        const records =
+            (findRecords
+                ? findRecords()
+                : $app.findRecordsByFilter(
+                      POCKET_NAVBAR_LINKS,
+                      'isDisplayed = true',
+                      'sortOrder,created',
+                      50,
+                      0
+                  )) || []
         const items = records
             .map((r) => ({
-                name: String(typeof r.getString === 'function' ? r.getString('text') : (r.text || '')).trim(),
-                url: String(typeof r.getString === 'function' ? r.getString('link') : (r.link || '')).trim(),
+                name: String(
+                    typeof r.getString === 'function'
+                        ? r.getString('text')
+                        : r.text || ''
+                ).trim(),
+                url: String(
+                    typeof r.getString === 'function'
+                        ? r.getString('link')
+                        : r.link || ''
+                ).trim(),
             }))
-            .filter((item) => item.name && isSafeNavUrl(item.url));
+            .filter((item) => item.name && isSafeNavUrl(item.url))
         if (!findRecords) {
-            navbarLinksCache.set('links', items);
+            navbarLinksCache.set('links', items)
         }
-        return items;
+        return items
     } catch (err) {
         try {
-            $app.logger().warn('Error querying navbar_links', 'error', err);
+            $app.logger().warn('Error querying navbar_links', 'error', err)
         } catch (_) {}
-        return [];
+        return []
     }
 }
 
-const siteSettingsCache = createTtlCache(60 * 1000);
+const siteSettingsCache = createTtlCache(60 * 1000)
 
 /**
  * Fetch site, title, subtitle, and SEO metadata settings from `site_settings` (with 60s TTL cache).
@@ -521,51 +574,60 @@ const siteSettingsCache = createTtlCache(60 * 1000);
  * @returns {Object}
  */
 function getSiteSettings(options = {}) {
-    const findRecords = options.findRecords;
+    const findRecords = options.findRecords
     const applyDynamicDefaults = (settings) => {
         if (!settings.footer_text) {
-            const shortName = settings.author_short_name || AUTHOR_SHORT_NAME;
-            settings.footer_text = `© ${new Date().getFullYear()} ${shortName}. All rights reserved.`;
+            const shortName = settings.author_short_name || AUTHOR_SHORT_NAME
+            settings.footer_text = `© ${new Date().getFullYear()} ${shortName}. All rights reserved.`
         }
-        return settings;
-    };
+        return settings
+    }
 
     if (!findRecords && typeof $app === 'undefined') {
-        return applyDynamicDefaults(Object.assign({}, DEFAULT_SITE_SETTINGS));
+        return applyDynamicDefaults(Object.assign({}, DEFAULT_SITE_SETTINGS))
     }
 
     if (!options.bypassCache && !findRecords) {
-        const cached = siteSettingsCache.get('settings');
-        if (cached !== undefined) return cached;
+        const cached = siteSettingsCache.get('settings')
+        if (cached !== undefined) return cached
     }
 
-    const merged = Object.assign({}, DEFAULT_SITE_SETTINGS);
+    const merged = Object.assign({}, DEFAULT_SITE_SETTINGS)
     try {
-        const records = (findRecords
-            ? findRecords()
-            : $app.findRecordsByFilter(
-                POCKET_SITE_SETTINGS,
-                'name != ""',
-                'created',
-                100,
-                0
-            )) || [];
+        const records =
+            (findRecords
+                ? findRecords()
+                : $app.findRecordsByFilter(
+                      POCKET_SITE_SETTINGS,
+                      'name != ""',
+                      'created',
+                      100,
+                      0
+                  )) || []
         records.forEach((r) => {
-            const name = String(typeof r.getString === 'function' ? r.getString('name') : (r.name || '')).trim();
-            const value = String(typeof r.getString === 'function' ? r.getString('value') : (r.value ?? '')).trim();
+            const name = String(
+                typeof r.getString === 'function'
+                    ? r.getString('name')
+                    : r.name || ''
+            ).trim()
+            const value = String(
+                typeof r.getString === 'function'
+                    ? r.getString('value')
+                    : (r.value ?? '')
+            ).trim()
             if (name && value) {
-                merged[name] = value;
+                merged[name] = value
             }
-        });
+        })
         if (!findRecords) {
-            siteSettingsCache.set('settings', applyDynamicDefaults(merged));
+            siteSettingsCache.set('settings', applyDynamicDefaults(merged))
         }
     } catch (err) {
         try {
-            $app.logger().warn('Error querying site_settings', 'error', err);
+            $app.logger().warn('Error querying site_settings', 'error', err)
         } catch (_) {}
     }
-    return applyDynamicDefaults(merged);
+    return applyDynamicDefaults(merged)
 }
 
 module.exports = {
@@ -577,11 +639,7 @@ module.exports = {
     getLatestBlogUpdateDate,
     getSitemapPosts,
     POCKET_BLOGPOSTS,
-    getClimbingLogs,
-    POCKET_CLIMBING_POSTS,
-    isClimbingRecord,
     buildSearchFilter,
-    getCombinedHomepagePosts,
     getAdjacentPosts,
     getAdjacentLabels,
     getLensAlbumPosts,

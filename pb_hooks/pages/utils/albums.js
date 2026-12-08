@@ -1,12 +1,16 @@
 /**
  * Facade module re-exporting blog domain helpers (`viewModels.js`, `routeHandlers.js`, `format.js`, `analytics.js`, `seo.js`).
  */
-const format = require("./format.js");
-const analytics = require("./analytics.js");
-const seo = require("./seo.js");
-const viewModels = require("./viewModels.js");
-const routeHandlers = require("./routeHandlers.js");
-const { getAdjacentPosts, getNavbarLinks, getSiteSettings } = require("./pocket.js");
+const format = require('./format.js')
+const analytics = require('./analytics.js')
+const seo = require('./seo.js')
+const viewModels = require('./viewModels.js')
+const routeHandlers = require('./routeHandlers.js')
+const {
+    getAdjacentPosts,
+    getNavbarLinks,
+    getSiteSettings,
+} = require('./pocket.js')
 
 module.exports = Object.assign(
     {},
@@ -16,4 +20,4 @@ module.exports = Object.assign(
     viewModels,
     routeHandlers,
     { getAdjacentPosts, getNavbarLinks, getSiteSettings }
-);
+)

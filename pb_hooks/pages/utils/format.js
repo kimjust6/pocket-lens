@@ -1,10 +1,19 @@
-const {
-    DEFAULT_BASE_URL,
-    resolvePostType,
-    getPostTypeConfig,
-} = require("./constants.js");
+const { DEFAULT_BASE_URL, getPostTypeConfig } = require('./constants.js')
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+]
 
 /**
  * Format a Date as `Mon DD, YYYY`, returning `""` for invalid dates.
@@ -13,12 +22,12 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
  */
 function formatDateTime(date) {
     if (!(date instanceof Date) || Number.isNaN(date.getTime())) {
-        return "";
+        return ''
     }
-    const month = MONTHS[date.getMonth()];
-    const day = date.getDate().toString().padStart(2, "0");
-    const year = date.getFullYear();
-    return `${month} ${day}, ${year}`;
+    const month = MONTHS[date.getMonth()]
+    const day = date.getDate().toString().padStart(2, '0')
+    const year = date.getFullYear()
+    return `${month} ${day}, ${year}`
 }
 
 /**
@@ -28,12 +37,12 @@ function formatDateTime(date) {
  * @returns {string}
  */
 function getRecordString(record, field) {
-    if (!record) return "";
-    if (typeof record.getString === "function") {
-        return record.getString(field) || "";
+    if (!record) return ''
+    if (typeof record.getString === 'function') {
+        return record.getString(field) || ''
     }
-    const val = record[field];
-    return val == null ? "" : String(val);
+    const val = record[field]
+    return val == null ? '' : String(val)
 }
 
 /**
@@ -41,24 +50,28 @@ function getRecordString(record, field) {
  * @param {string} [overrideUrl]
  * @returns {string}
  */
-function getBaseUrl(overrideUrl = "") {
+function getBaseUrl(overrideUrl = '') {
     try {
-        if (typeof $app !== "undefined" && $app?.settings) {
-            const meta = $app.settings()?.meta;
-            const appUrl = meta?.appURL || meta?.appUrl;
+        if (typeof $app !== 'undefined' && $app?.settings) {
+            const meta = $app.settings()?.meta
+            const appUrl = meta?.appURL || meta?.appUrl
             if (appUrl) {
-                return appUrl.replace(/\/+$/, "");
+                return appUrl.replace(/\/+$/, '')
             }
         }
     } catch (err) {
-        if (typeof $app !== "undefined" && $app?.logger) {
-            $app.logger().error("Error getting appURL from settings", "error", err);
+        if (typeof $app !== 'undefined' && $app?.logger) {
+            $app.logger().error(
+                'Error getting appURL from settings',
+                'error',
+                err
+            )
         }
     }
-    if (overrideUrl && typeof overrideUrl === "string") {
-        return overrideUrl.replace(/\/+$/, "");
+    if (overrideUrl && typeof overrideUrl === 'string') {
+        return overrideUrl.replace(/\/+$/, '')
     }
-    return DEFAULT_BASE_URL;
+    return DEFAULT_BASE_URL
 }
 
 /**
@@ -67,16 +80,19 @@ function getBaseUrl(overrideUrl = "") {
  * @returns {string|null}
  */
 function getImageUrl(blog) {
-    if (!blog) return null;
+    if (!blog) return null
 
-    const coverImage = getRecordString(blog, "coverImage");
-    const collectionId = blog.collectionId || getRecordString(blog, "collectionId") || blog.collection?.()?.id;
-    const id = blog.id;
+    const coverImage = getRecordString(blog, 'coverImage')
+    const collectionId =
+        blog.collectionId ||
+        getRecordString(blog, 'collectionId') ||
+        blog.collection?.()?.id
+    const id = blog.id
 
     if (coverImage && collectionId && id) {
-        return `${getBaseUrl()}/api/files/${collectionId}/${id}/${coverImage}`;
+        return `${getBaseUrl()}/api/files/${collectionId}/${id}/${coverImage}`
     }
-    return null;
+    return null
 }
 
 /**
@@ -85,11 +101,11 @@ function getImageUrl(blog) {
  * @returns {string}
  */
 function slugifyTitle(title) {
-    if (!title) return "";
+    if (!title) return ''
     return title
-        .replace(/[^a-zA-Z0-9]+/g, "-")
-        .replace(/^-+|-+$/g, "")
-        .toLowerCase();
+        .replace(/[^a-zA-Z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .toLowerCase()
 }
 
 /**
@@ -100,9 +116,9 @@ function slugifyTitle(title) {
  * @returns {string}
  */
 function getPostUrl(id, title, isClimbing) {
-    const slug = slugifyTitle(title);
-    const { routePrefix } = getPostTypeConfig(isClimbing);
-    return `${routePrefix}/${encodeURIComponent(slug)}/${id}`;
+    const slug = slugifyTitle(title)
+    const { routePrefix } = getPostTypeConfig(isClimbing)
+    return `${routePrefix}/${encodeURIComponent(slug)}/${id}`
 }
 
 /**
@@ -112,8 +128,8 @@ function getPostUrl(id, title, isClimbing) {
  * @returns {string}
  */
 function getPostDateRaw(record, isClimbing) {
-    const { dateField } = getPostTypeConfig(isClimbing);
-    return record.getString(dateField) || record.getString("created");
+    const { dateField } = getPostTypeConfig(isClimbing)
+    return record.getString(dateField) || record.getString('created')
 }
 
 /**
@@ -122,12 +138,12 @@ function getPostDateRaw(record, isClimbing) {
  * @returns {string}
  */
 function escapeXml(value) {
-    return String(value ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&apos;");
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&apos;')
 }
 
 /**
@@ -136,7 +152,7 @@ function escapeXml(value) {
  * @returns {string}
  */
 function escapeCdata(value) {
-    return String(value ?? "").replace(/\]\]>/g, "]]]]><![CDATA[>");
+    return String(value ?? '').replace(/\]\]>/g, ']]]]><![CDATA[>')
 }
 
 /**
@@ -145,32 +161,32 @@ function escapeCdata(value) {
  * @returns {string}
  */
 function extractPreviewText(html) {
-    if (!html || typeof html !== "string") return "";
+    if (!html || typeof html !== 'string') return ''
 
-    let clean = html;
-    let prev = "";
+    let clean = html
+    let prev = ''
     while (clean !== prev) {
-        prev = clean;
-        clean = clean.replace(/^\s*<h[1-6][^>]*>[\s\S]*?<\/h[1-6]>/gi, "");
+        prev = clean
+        clean = clean.replace(/^\s*<h[1-6][^>]*>[\s\S]*?<\/h[1-6]>/gi, '')
         clean = clean.replace(
             /^\s*(?:<p[^>]*>\s*)?(?:<strong[^>]*>[\s\S]*?<\/strong>|<b[^>]*>[\s\S]*?<\/b>)\s*:?\s*/gi,
-            ""
-        );
+            ''
+        )
     }
 
-    clean = clean.replace(/<[^>]*>/g, "");
+    clean = clean.replace(/<[^>]*>/g, '')
 
     clean = clean
-        .replace(/&nbsp;/gi, " ")
-        .replace(/&#160;/g, " ")
-        .replace(/&amp;/gi, "&")
-        .replace(/&lt;/gi, "<")
-        .replace(/&gt;/gi, ">")
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/&#160;/g, ' ')
+        .replace(/&amp;/gi, '&')
+        .replace(/&lt;/gi, '<')
+        .replace(/&gt;/gi, '>')
         .replace(/&quot;/gi, '"')
         .replace(/&#39;/g, "'")
-        .replace(/&[a-z0-9#]+;/gi, " ");
+        .replace(/&[a-z0-9#]+;/gi, ' ')
 
-    return clean.replace(/\s+/g, " ").trim();
+    return clean.replace(/\s+/g, ' ').trim()
 }
 
 /**
@@ -180,25 +196,35 @@ function extractPreviewText(html) {
  * @returns {{ wordCount: number, readMinutes: number, readingTime: string }}
  */
 function getReadingStats(record, isClimbing, precomputedLeadText = null) {
-    const { contentFields } = getPostTypeConfig(isClimbing);
-    let cleanFull = "";
+    const { contentFields } = getPostTypeConfig(isClimbing)
+    let cleanFull = ''
     if (precomputedLeadText !== null) {
-        const extraFields = contentFields.slice(1);
+        const extraFields = contentFields.slice(1)
         const extraClean = extraFields.length
-            ? extractPreviewText(extraFields.map((field) => record.getString(field) || "").join(" "))
-            : "";
-        cleanFull = extraClean ? `${precomputedLeadText} ${extraClean}` : precomputedLeadText;
+            ? extractPreviewText(
+                  extraFields
+                      .map((field) => record.getString(field) || '')
+                      .join(' ')
+              )
+            : ''
+        cleanFull = extraClean
+            ? `${precomputedLeadText} ${extraClean}`
+            : precomputedLeadText
     } else {
-        const rawContent = contentFields.map((field) => record.getString(field) || "").join(" ");
-        cleanFull = extractPreviewText(rawContent);
+        const rawContent = contentFields
+            .map((field) => record.getString(field) || '')
+            .join(' ')
+        cleanFull = extractPreviewText(rawContent)
     }
-    const wordCount = cleanFull ? cleanFull.trim().split(/\s+/).filter(Boolean).length : 0;
-    const readMinutes = Math.max(1, Math.ceil(wordCount / 200));
+    const wordCount = cleanFull
+        ? cleanFull.trim().split(/\s+/).filter(Boolean).length
+        : 0
+    const readMinutes = Math.max(1, Math.ceil(wordCount / 200))
     return {
         wordCount,
         readMinutes,
         readingTime: `${readMinutes} min read`,
-    };
+    }
 }
 
 /**
@@ -207,9 +233,9 @@ function getReadingStats(record, isClimbing, precomputedLeadText = null) {
  * @returns {string|null}
  */
 function safeToIsoString(rawDate) {
-    if (!rawDate) return null;
-    const d = rawDate instanceof Date ? rawDate : new Date(rawDate);
-    return Number.isNaN(d.getTime()) ? null : d.toISOString();
+    if (!rawDate) return null
+    const d = rawDate instanceof Date ? rawDate : new Date(rawDate)
+    return Number.isNaN(d.getTime()) ? null : d.toISOString()
 }
 
 /**
@@ -218,14 +244,24 @@ function safeToIsoString(rawDate) {
  * @returns {string}
  */
 function sanitizeHtml(html) {
-    if (!html || typeof html !== "string") return "";
+    if (!html || typeof html !== 'string') return ''
     return html
-        .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
-        .replace(/<object\b[^>]*>[\s\S]*?<\/object>/gi, "")
-        .replace(/<embed\b[^>]*>/gi, "")
-        .replace(/<form\b[^>]*>[\s\S]*?<\/form>/gi, "")
-        .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-        .replace(/\b(href|src)\s*=\s*(?:"\s*(?:javascript|vbscript):[^"]*"|'\s*(?:javascript|vbscript):[^']*')/gi, '$1="#"');
+        .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
+        .replace(/<object\b[^>]*>[\s\S]*?<\/object>/gi, '')
+        .replace(/<embed\b[^>]*>/gi, '')
+        .replace(/<form\b[^>]*>[\s\S]*?<\/form>/gi, '')
+        .replace(/<svg\b[^>]*>[\s\S]*?<\/svg>/gi, '')
+        .replace(/<math\b[^>]*>[\s\S]*?<\/math>/gi, '')
+        .replace(
+            /<iframe\b(?![^>]*\bsrc=["']https:\/\/(?:www\.)?youtube(?:-nocookie)?\.com\/embed\/)[^>]*>[\s\S]*?<\/iframe>/gi,
+            ''
+        )
+        .replace(/\s+srcdoc\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+        .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+        .replace(
+            /\b(href|src)\s*=\s*(?:"\s*(?:javascript|vbscript|data):[^"]*"|'\s*(?:javascript|vbscript|data):[^']*'|[^\s>]*\b(?:javascript|vbscript|data):[^\s>]*)/gi,
+            '$1="#"'
+        )
 }
 
 /**
@@ -234,72 +270,84 @@ function sanitizeHtml(html) {
  * @returns {string}
  */
 function toNoCookie(s) {
-    if (!s || typeof s !== "string") return "";
+    if (!s || typeof s !== 'string') return ''
     return sanitizeHtml(s)
-        .replace(/https?:\/\/(www\.)?youtube\.com\/embed\//g, "https://www.youtube-nocookie.com/embed/")
+        .replace(
+            /https?:\/\/(www\.)?youtube\.com\/embed\//g,
+            'https://www.youtube-nocookie.com/embed/'
+        )
         .replace(/<iframe([^>]*?)>/gi, (match, attrs) => {
-            const isYT = /youtube(-nocookie)?\.com\/embed\//.test(match);
-            if (!isYT) return match;
+            const isYT = /youtube(-nocookie)?\.com\/embed\//.test(match)
+            if (!isYT) return match
 
-            let cleanAttrs = attrs.replace(/\s+sandbox="[^"]*"/gi, "");
-            cleanAttrs += ' sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"';
+            let cleanAttrs = attrs.replace(/\s+sandbox="[^"]*"/gi, '')
+            cleanAttrs +=
+                ' sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"'
 
-            const wMatch = cleanAttrs.match(/\bwidth=["']?(\d+)/i);
-            const hMatch = cleanAttrs.match(/\bheight=["']?(\d+)/i);
-            const width = wMatch ? parseInt(wMatch[1], 10) : null;
-            const height = hMatch ? parseInt(hMatch[1], 10) : null;
+            const wMatch = cleanAttrs.match(/\bwidth=["']?(\d+)/i)
+            const hMatch = cleanAttrs.match(/\bheight=["']?(\d+)/i)
+            const width = wMatch ? parseInt(wMatch[1], 10) : null
+            const height = hMatch ? parseInt(hMatch[1], 10) : null
 
-            let isVertical = false;
-            let aspectRatio = "16 / 9";
+            let isVertical = false
+            let aspectRatio = '16 / 9'
             if (width && height && height > width) {
-                isVertical = true;
-                aspectRatio = `${width} / ${height}`;
+                isVertical = true
+                aspectRatio = `${width} / ${height}`
             } else if (width && height) {
-                aspectRatio = `${width} / ${height}`;
+                aspectRatio = `${width} / ${height}`
             }
 
             if (!/\btitle=/i.test(cleanAttrs)) {
-                cleanAttrs = ' title="YouTube video player"' + cleanAttrs;
+                cleanAttrs = ' title="YouTube video player"' + cleanAttrs
             }
             if (!/\ballow=/i.test(cleanAttrs)) {
                 cleanAttrs +=
-                    ' allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"';
+                    ' allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"'
             }
             if (!/\ballowfullscreen\b/i.test(cleanAttrs)) {
-                cleanAttrs += " allowfullscreen";
+                cleanAttrs += ' allowfullscreen'
             }
             if (!/\bloading=/i.test(cleanAttrs)) {
-                cleanAttrs += ' loading="lazy"';
+                cleanAttrs += ' loading="lazy"'
             }
 
-            const styleMatch = cleanAttrs.match(/\bstyle=["']([^"']*)["']/i);
-            let styleContent = styleMatch ? styleMatch[1].trim() : "";
-            if (styleContent && !styleContent.endsWith(";")) styleContent += ";";
+            const styleMatch = cleanAttrs.match(/\bstyle=["']([^"']*)["']/i)
+            let styleContent = styleMatch ? styleMatch[1].trim() : ''
+            if (styleContent && !styleContent.endsWith(';')) styleContent += ';'
 
             styleContent = styleContent
-                .replace(/(?:^|;)\s*display:[^;]+;?/gi, ";")
-                .replace(/(?:^|;)\s*margin-left:[^;]+;?/gi, ";")
-                .replace(/(?:^|;)\s*margin-right:[^;]+;?/gi, ";")
-                .replace(/(?:^|;)\s*max-width:[^;]+;?/gi, ";")
-                .replace(/(?:^|;)\s*width:[^;]+;?/gi, ";")
-                .replace(/(?:^|;)\s*height:[^;]+;?/gi, ";")
-                .replace(/(?:^|;)\s*aspect-ratio:[^;]+;?/gi, ";")
-                .replace(/;+/g, ";")
-                .trim();
-            if (styleContent.startsWith(";")) styleContent = styleContent.slice(1).trim();
+                .replace(/(?:^|;)\s*display:[^;]+;?/gi, ';')
+                .replace(/(?:^|;)\s*margin-left:[^;]+;?/gi, ';')
+                .replace(/(?:^|;)\s*margin-right:[^;]+;?/gi, ';')
+                .replace(/(?:^|;)\s*max-width:[^;]+;?/gi, ';')
+                .replace(/(?:^|;)\s*width:[^;]+;?/gi, ';')
+                .replace(/(?:^|;)\s*height:[^;]+;?/gi, ';')
+                .replace(/(?:^|;)\s*aspect-ratio:[^;]+;?/gi, ';')
+                .replace(/;+/g, ';')
+                .trim()
+            if (styleContent.startsWith(';'))
+                styleContent = styleContent.slice(1).trim()
 
-            const maxWidthVal = isVertical ? `min(100%, ${width || 400}px)` : "100%";
-            const responsiveStyles = `max-width: ${maxWidthVal}; width: 100%; height: auto; aspect-ratio: ${aspectRatio}; display: block; margin-left: auto; margin-right: auto;`;
-            const finalStyle = styleContent ? `${styleContent} ${responsiveStyles}` : responsiveStyles;
+            const maxWidthVal = isVertical
+                ? `min(100%, ${width || 400}px)`
+                : '100%'
+            const responsiveStyles = `max-width: ${maxWidthVal}; width: 100%; height: auto; aspect-ratio: ${aspectRatio}; display: block; margin-left: auto; margin-right: auto;`
+            const finalStyle = styleContent
+                ? `${styleContent} ${responsiveStyles}`
+                : responsiveStyles
 
             if (styleMatch) {
-                cleanAttrs = cleanAttrs.replace(/\bstyle=["'][^"']*["']/i, `style="${finalStyle}"`);
+                cleanAttrs = cleanAttrs.replace(
+                    /\bstyle=["'][^"']*["']/i,
+                    `style="${finalStyle}"`
+                )
             } else {
-                cleanAttrs += ` style="${finalStyle}"`;
+                cleanAttrs += ` style="${finalStyle}"`
             }
 
-            return `<iframe${cleanAttrs}>`;
-        });
+            return `<iframe${cleanAttrs}>`
+        })
 }
 
 /**
@@ -309,55 +357,38 @@ function toNoCookie(s) {
  * @param {boolean} [includeLocation=false]
  * @returns {string[]}
  */
-function extractPostTags(record, itemIsClimbing, includeLocation = false) {
-    if (!record) return [];
-    if (itemIsClimbing) {
-        const fields = includeLocation
-            ? ["climbType", "grade", "style", "location"]
-            : ["climbType", "grade", "style"];
-        return fields
-            .map((f) => record.getString(f))
-            .map((v) => (v ? v.trim() : ""))
-            .filter(Boolean);
-    }
-    const blogTags = record.getString("tags");
-    if (!blogTags) return [];
+function extractPostTags(record) {
+    if (!record) return []
+    const blogTags = record.getString('tags')
+    if (!blogTags) return []
     return blogTags
-        .split(";")
+        .split(';')
         .map((t) => t.trim())
-        .filter(Boolean);
+        .filter(Boolean)
 }
 
 /**
- * Extract structured tag/attribute badges from a blog post or climbing log record.
+ * Extract structured tag/attribute badges from an album record.
  * @param {Object} record
- * @param {boolean} itemIsClimbing
- * @param {boolean} includeLocation
- * @returns {Array<{text: string, query: string, isLocation?: boolean}>}
+ * @returns {Array<{text: string, query: string}>}
  */
-function extractPostBadges(record, itemIsClimbing, includeLocation = false) {
-    const location = itemIsClimbing && includeLocation ? record.getString("location")?.trim() : "";
-    return extractPostTags(record, itemIsClimbing, includeLocation).map((tag) => {
-        if (location && tag === location) {
-            return { text: tag, query: tag, isLocation: true };
-        }
-        return { text: tag, query: tag };
-    });
+function extractPostBadges(record) {
+    return extractPostTags(record).map((tag) => ({ text: tag, query: tag }))
 }
 
 /**
- * Resolve a thumbnail or full-size image URL for a post record.
+ * Resolve a thumbnail or full-size image URL for an album record.
  * @param {Object} record
- * @param {boolean} itemIsClimbing
+ * @param {boolean} _unused
  * @param {string} thumbSpec
  * @returns {string|null}
  */
-function resolvePostImage(record, itemIsClimbing, thumbSpec) {
-    const rawImg = getImageUrl(record);
+function resolvePostImage(record, _unused, thumbSpec) {
+    const rawImg = getImageUrl(record)
     if (rawImg) {
-        return `${rawImg}?thumb=${thumbSpec}`;
+        return `${rawImg}?thumb=${thumbSpec}`
     }
-    return itemIsClimbing ? "/background.webp" : null;
+    return null
 }
 
 /**
@@ -366,9 +397,9 @@ function resolvePostImage(record, itemIsClimbing, thumbSpec) {
  * @returns {string|null}
  */
 function resolvePostImageSrcset(record) {
-    const rawImg = getImageUrl(record);
-    if (!rawImg) return null;
-    return `${rawImg}?thumb=350x0 350w, ${rawImg}?thumb=800x0 800w, ${rawImg}?thumb=1000x0 1000w`;
+    const rawImg = getImageUrl(record)
+    if (!rawImg) return null
+    return `${rawImg}?thumb=350x0 350w, ${rawImg}?thumb=800x0 800w, ${rawImg}?thumb=1000x0 1000w`
 }
 
 /**
@@ -377,19 +408,13 @@ function resolvePostImageSrcset(record) {
  * @param {boolean|string} [typeOrBool]
  * @returns {Object|null}
  */
-function normalizePostRecord(record, typeOrBool) {
-    if (!record) return null;
-    const postType = resolvePostType(
-        typeOrBool !== undefined
-            ? typeOrBool
-            : record.collectionName === "climbing_posts" ||
-              record.collection?.name === "climbing_posts" ||
-              (typeof record.getString === "function" && !!record.getString("climbType"))
-    );
-    const isClimbing = postType === "climbing";
-    const title = record.getString("title") || "";
-    const dateRaw = getPostDateRaw(record, isClimbing);
-    const updatedRaw = record.getString("updated") || "";
+function normalizePostRecord(record) {
+    if (!record) return null
+    const postType = 'blog'
+    const isClimbing = false
+    const title = record.getString('title') || ''
+    const dateRaw = getPostDateRaw(record, false)
+    const updatedRaw = record.getString('updated') || ''
 
     return {
         id: record.id,
@@ -399,14 +424,14 @@ function normalizePostRecord(record, typeOrBool) {
         slug: slugifyTitle(title),
         dateRaw,
         updatedRaw,
-        leadContent: record.getString(isClimbing ? "content" : "description") || "",
-        secondaryContent: !isClimbing ? record.getString("content") || "" : "",
-        description: !isClimbing ? record.getString("description") || "" : "",
-        content: record.getString("content") || "",
-        coverImageAlt: record.getString("coverImageAlt") || title || null,
-        location: isClimbing ? record.getString("location") || null : null,
+        leadContent: record.getString('description') || '',
+        secondaryContent: record.getString('content') || '',
+        description: record.getString('description') || '',
+        content: record.getString('content') || '',
+        coverImageAlt: record.getString('coverImageAlt') || title || null,
+        location: isClimbing ? record.getString('location') || null : null,
         rawRecord: record,
-    };
+    }
 }
 
 module.exports = {
@@ -429,4 +454,4 @@ module.exports = {
     resolvePostImage,
     resolvePostImageSrcset,
     normalizePostRecord,
-};
+}

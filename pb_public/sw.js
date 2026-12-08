@@ -1,7 +1,7 @@
 // Frame Portfolio Service Worker - Static Asset & Image Caching Only (HTML/Theme is never cached)
-const CACHE_VERSION = 'v14';
-const STATIC_CACHE = `frame-static-${CACHE_VERSION}`;
-const IMAGES_CACHE = `frame-images-${CACHE_VERSION}`;
+const CACHE_VERSION = 'v14'
+const STATIC_CACHE = `frame-static-${CACHE_VERSION}`
+const IMAGES_CACHE = `frame-images-${CACHE_VERSION}`
 
 const PRECACHE_ASSETS = [
     '/app.css',
@@ -10,58 +10,68 @@ const PRECACHE_ASSETS = [
     '/icons/favicon-32x32.png',
     '/icons/favicon-16x16.png',
     '/icons/apple-touch-icon.png',
-    '/icons/icon-192.png'
-];
+    '/icons/icon-192.png',
+]
 
 // Install: Pre-cache core static assets
 self.addEventListener('install', (event) => {
     event.waitUntil(
-        caches.open(STATIC_CACHE).then((cache) => {
-            return cache.addAll(PRECACHE_ASSETS).catch((err) => {
-                console.warn('Pre-cache error during install:', err);
-            });
-        }).then(() => self.skipWaiting())
-    );
-});
+        caches
+            .open(STATIC_CACHE)
+            .then((cache) => {
+                return cache.addAll(PRECACHE_ASSETS).catch((err) => {
+                    console.warn('Pre-cache error during install:', err)
+                })
+            })
+            .then(() => self.skipWaiting())
+    )
+})
 
 // Activate: Clean up all previous cache versions (including any old page caches)
 self.addEventListener('activate', (event) => {
-    const currentCaches = [STATIC_CACHE, IMAGES_CACHE];
+    const currentCaches = [STATIC_CACHE, IMAGES_CACHE]
     event.waitUntil(
-        caches.keys().then((keys) => {
-            return Promise.all(
-                keys.map((key) => {
-                    if (!currentCaches.includes(key)) {
-                        return caches.delete(key);
-                    }
-                })
-            );
-        }).then(() => self.clients.claim())
-    );
-});
+        caches
+            .keys()
+            .then((keys) => {
+                return Promise.all(
+                    keys.map((key) => {
+                        if (!currentCaches.includes(key)) {
+                            return caches.delete(key)
+                        }
+                    })
+                )
+            })
+            .then(() => self.clients.claim())
+    )
+})
 
 // Fetch: Only cache immutable static assets and images. Never intercept or cache HTML pages.
 self.addEventListener('fetch', (event) => {
-    const request = event.request;
-    const url = new URL(request.url);
+    const request = event.request
+    const url = new URL(request.url)
 
     // Only handle same-origin GET requests
     if (request.method !== 'GET' || url.origin !== self.location.origin) {
-        return;
+        return
     }
 
     // Never cache or intercept HTML documents, navigations, or server-rendered pages
-    if (request.mode === 'navigate' || request.headers.get('accept')?.includes('text/html')) {
-        return; // Pass through directly to network
+    if (
+        request.mode === 'navigate' ||
+        request.headers.get('accept')?.includes('text/html')
+    ) {
+        return // Pass through directly to network
     }
 
     // Bypass analytics, auth, and JSON API routes (allow /api/files/ for images)
     if (
         url.pathname.startsWith('/_/') ||
-        (url.pathname.startsWith('/api/') && !url.pathname.startsWith('/api/files/')) ||
+        (url.pathname.startsWith('/api/') &&
+            !url.pathname.startsWith('/api/files/')) ||
         url.pathname.includes('/auth-')
     ) {
-        return;
+        return
     }
 
     // 1. Mutable Static Assets (CSS, JS) -> Stale-While-Revalidate so deploys update cleanly
@@ -71,17 +81,27 @@ self.addEventListener('fetch', (event) => {
                 return cache.match(request).then((cached) => {
                     const networkFetch = fetch(request)
                         .then((networkResponse) => {
-                            if (networkResponse && networkResponse.status === 200) {
-                                cache.put(request, networkResponse.clone());
+                            if (
+                                networkResponse &&
+                                networkResponse.status === 200
+                            ) {
+                                cache.put(request, networkResponse.clone())
                             }
-                            return networkResponse;
+                            return networkResponse
                         })
-                        .catch(() => cached || new Response('Offline', { status: 503, statusText: 'Service Unavailable' }));
-                    return cached || networkFetch;
-                });
+                        .catch(
+                            () =>
+                                cached ||
+                                new Response('Offline', {
+                                    status: 503,
+                                    statusText: 'Service Unavailable',
+                                })
+                        )
+                    return cached || networkFetch
+                })
             })
-        );
-        return;
+        )
+        return
     }
 
     // 2. Immutable Static Assets (Fonts, Icons, Manifest) -> Cache-First
@@ -93,17 +113,19 @@ self.addEventListener('fetch', (event) => {
     ) {
         event.respondWith(
             caches.match(request).then((cached) => {
-                if (cached) return cached;
+                if (cached) return cached
                 return fetch(request).then((networkResponse) => {
                     if (networkResponse && networkResponse.status === 200) {
-                        const responseClone = networkResponse.clone();
-                        caches.open(STATIC_CACHE).then((cache) => cache.put(request, responseClone));
+                        const responseClone = networkResponse.clone()
+                        caches
+                            .open(STATIC_CACHE)
+                            .then((cache) => cache.put(request, responseClone))
                     }
-                    return networkResponse;
-                });
+                    return networkResponse
+                })
             })
-        );
-        return;
+        )
+        return
     }
 
     // 2. Images (PocketBase /api/files/* and media) -> Cache-First with Runtime Caching
@@ -116,16 +138,18 @@ self.addEventListener('fetch', (event) => {
     ) {
         event.respondWith(
             caches.match(request).then((cached) => {
-                if (cached) return cached;
+                if (cached) return cached
                 return fetch(request).then((networkResponse) => {
                     if (networkResponse && networkResponse.status === 200) {
-                        const responseClone = networkResponse.clone();
-                        caches.open(IMAGES_CACHE).then((cache) => cache.put(request, responseClone));
+                        const responseClone = networkResponse.clone()
+                        caches
+                            .open(IMAGES_CACHE)
+                            .then((cache) => cache.put(request, responseClone))
                     }
-                    return networkResponse;
-                });
+                    return networkResponse
+                })
             })
-        );
-        return;
+        )
+        return
     }
-});
+})

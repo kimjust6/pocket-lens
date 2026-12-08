@@ -1,4 +1,4 @@
-const { SITE_NAME, AUTHOR_NAME, STATIC_PAGES } = require("./constants.js");
+const { SITE_NAME, AUTHOR_NAME, STATIC_PAGES } = require('./constants.js')
 const {
     getRecordString,
     getBaseUrl,
@@ -11,16 +11,19 @@ const {
     escapeXml,
     escapeCdata,
     safeToIsoString,
-} = require("./format.js");
-const { getAllPosts, getSiteSettings } = require("./pocket.js");
+} = require('./format.js')
+const { getAllPosts, getSiteSettings } = require('./pocket.js')
 
 function formatSitemapIsoDate(rawDate) {
-    return (safeToIsoString(rawDate) || new Date().toISOString()).replace(/\.\d{3}Z$/, "Z");
+    return (safeToIsoString(rawDate) || new Date().toISOString()).replace(
+        /\.\d{3}Z$/,
+        'Z'
+    )
 }
 
 function logFeedError(message, err) {
-    if (typeof $app !== "undefined" && $app?.logger) {
-        $app.logger().error(message, "error", err);
+    if (typeof $app !== 'undefined' && $app?.logger) {
+        $app.logger().error(message, 'error', err)
     }
 }
 
@@ -30,59 +33,71 @@ function logFeedError(message, err) {
  * @returns {string}
  */
 function buildRssFeedXml(options = {}) {
-    const site = options.siteSettings || getSiteSettings();
-    const siteName = site.site_title || SITE_NAME;
-    const authorName = site.author_name || AUTHOR_NAME;
-    const baseUrl = getBaseUrl(site.base_url);
-    const fetchPosts = options.getPosts || (() => getAllPosts("blog", "-manualPublishDate,-updated"));
+    const site = options.siteSettings || getSiteSettings()
+    const siteName = site.site_title || SITE_NAME
+    const authorName = site.author_name || AUTHOR_NAME
+    const baseUrl = getBaseUrl(site.base_url)
+    const fetchPosts =
+        options.getPosts ||
+        (() => getAllPosts('blog', '-manualPublishDate,-updated'))
 
-    let posts = [];
+    let posts = []
     try {
         posts = (fetchPosts() || []).map((p) => ({
             record: p,
             date: new Date(getPostDateRaw(p, false) || Date.now()),
-        }));
+        }))
     } catch (err) {
-        logFeedError("Error loading albums for RSS", err);
+        logFeedError('Error loading albums for RSS', err)
     }
 
-    posts.sort((a, b) => b.date.getTime() - a.date.getTime());
+    posts.sort((a, b) => b.date.getTime() - a.date.getTime())
 
-    const feedTitle = siteName;
-    const feedLink = `${baseUrl}/`;
-    const selfLink = `${baseUrl}/rss.xml`;
-    const buildDate = new Date().toUTCString();
-    const description = site.site_description || `${feedTitle} — Visual stories and photography albums by ${authorName}.`;
+    const feedTitle = siteName
+    const feedLink = `${baseUrl}/`
+    const selfLink = `${baseUrl}/rss.xml`
+    const buildDate = new Date().toUTCString()
+    const description =
+        site.site_description ||
+        `${feedTitle} — Visual stories and photography albums by ${authorName}.`
 
     const items = posts
         .map(({ record: post, date }) => {
-            const pubDate = date.toUTCString();
-            const title = getRecordString(post, "title") || "Untitled";
-            const postLink = `${baseUrl}${getPostUrl(post.id, title, false)}`;
+            const pubDate = date.toUTCString()
+            const title = getRecordString(post, 'title') || 'Untitled'
+            const postLink = `${baseUrl}${getPostUrl(post.id, title, false)}`
 
-            const rawPreviewContent = getRecordString(post, "description") || getRecordString(post, "content");
-            const rawFullContent = getRecordString(post, "content") || getRecordString(post, "description");
-            const preview = extractPreviewText(rawPreviewContent);
-            const postDesc = preview.substring(0, 300) + (preview.length > 300 ? "..." : "");
-            const fullContent = toNoCookie(rawFullContent);
-            const imgUrl = getImageUrl(post);
+            const rawPreviewContent =
+                getRecordString(post, 'description') ||
+                getRecordString(post, 'content')
+            const rawFullContent =
+                getRecordString(post, 'content') ||
+                getRecordString(post, 'description')
+            const preview = extractPreviewText(rawPreviewContent)
+            const postDesc =
+                preview.substring(0, 300) + (preview.length > 300 ? '...' : '')
+            const fullContent = toNoCookie(rawFullContent)
+            const imgUrl = getImageUrl(post)
 
-            const tags = ["Photography", ...extractPostTags(post, false)];
+            const tags = ['Photography', ...extractPostTags(post, false)]
             const categoriesXml = tags
-                .map((t) => `      <category><![CDATA[${escapeCdata(t)}]]></category>`)
-                .join("\n");
+                .map(
+                    (t) =>
+                        `      <category><![CDATA[${escapeCdata(t)}]]></category>`
+                )
+                .join('\n')
 
-            let mediaXml = "";
+            let mediaXml = ''
             if (imgUrl) {
-                const mime = imgUrl.endsWith(".webp")
-                    ? "image/webp"
-                    : imgUrl.endsWith(".png")
-                        ? "image/png"
-                        : "image/jpeg";
+                const mime = imgUrl.endsWith('.webp')
+                    ? 'image/webp'
+                    : imgUrl.endsWith('.png')
+                      ? 'image/png'
+                      : 'image/jpeg'
                 mediaXml = `
       <media:content url="${escapeXml(imgUrl)}" medium="image" />
       <media:thumbnail url="${escapeXml(imgUrl)}" />
-      <enclosure url="${escapeXml(imgUrl)}" type="${escapeXml(mime)}" length="0" />`;
+      <enclosure url="${escapeXml(imgUrl)}" type="${escapeXml(mime)}" length="0" />`
             }
 
             return `
@@ -95,9 +110,9 @@ function buildRssFeedXml(options = {}) {
 ${categoriesXml}
       <description><![CDATA[${escapeCdata(postDesc)}]]></description>
       <content:encoded><![CDATA[${escapeCdata(fullContent)}]]></content:encoded>${mediaXml}
-    </item>`;
+    </item>`
         })
-        .join("");
+        .join('')
 
     return `<?xml version="1.0" encoding="UTF-8" ?>
 <rss version="2.0"
@@ -121,7 +136,7 @@ ${categoriesXml}
     <atom:link href="${escapeXml(selfLink)}" rel="self" type="application/rss+xml" />
 ${items}
   </channel>
-</rss>`;
+</rss>`
 }
 
 /**
@@ -130,73 +145,86 @@ ${items}
  * @returns {string}
  */
 function buildSitemapXml(sitemapData = {}) {
-    const postsBlog = sitemapData.blogposts || [];
-    const siteBaseUrl = sitemapData.baseUrl || getBaseUrl();
+    const postsBlog = sitemapData.blogposts || []
+    const siteBaseUrl = sitemapData.baseUrl || getBaseUrl()
 
     const latestBlogUpdate =
         postsBlog.length > 0
-            ? formatSitemapIsoDate(getRecordString(postsBlog[0], "updated") || getRecordString(postsBlog[0], "created"))
-            : formatSitemapIsoDate();
+            ? formatSitemapIsoDate(
+                  getRecordString(postsBlog[0], 'updated') ||
+                      getRecordString(postsBlog[0], 'created')
+              )
+            : formatSitemapIsoDate()
 
     const staticPages = [
-        { loc: `${siteBaseUrl}/`, lastmod: latestBlogUpdate, priority: "1.00", changefreq: "weekly" },
+        {
+            loc: `${siteBaseUrl}/`,
+            lastmod: latestBlogUpdate,
+            priority: '1.00',
+            changefreq: 'weekly',
+        },
         ...Object.keys(STATIC_PAGES).map((key) => ({
             loc: `${siteBaseUrl}${STATIC_PAGES[key].path}`,
             lastmod: latestBlogUpdate,
-            priority: key === "faq" ? "0.60" : "0.30",
-            changefreq: key === "faq" ? "monthly" : "yearly",
+            priority: key === 'faq' ? '0.60' : '0.30',
+            changefreq: key === 'faq' ? 'monthly' : 'yearly',
         })),
-    ];
+    ]
 
     const renderUrl = ({ loc, lastmod, changefreq, priority, image }) => {
         let xml = `  <url>
     <loc>${escapeXml(loc)}</loc>
     <lastmod>${escapeXml(lastmod)}</lastmod>
     <changefreq>${escapeXml(changefreq)}</changefreq>
-    <priority>${escapeXml(priority)}</priority>`;
+    <priority>${escapeXml(priority)}</priority>`
         if (image && image.loc) {
             xml += `
     <image:image>
-      <image:loc>${escapeXml(image.loc)}</image:loc>`;
+      <image:loc>${escapeXml(image.loc)}</image:loc>`
             if (image.title) {
                 xml += `
-      <image:title>${escapeXml(image.title)}</image:title>`;
+      <image:title>${escapeXml(image.title)}</image:title>`
             }
             if (image.caption) {
                 xml += `
-      <image:caption>${escapeXml(image.caption)}</image:caption>`;
+      <image:caption>${escapeXml(image.caption)}</image:caption>`
             }
             xml += `
-    </image:image>`;
+    </image:image>`
         }
-        xml += `\n  </url>`;
-        return xml;
-    };
+        xml += `\n  </url>`
+        return xml
+    }
 
-    const xmlStaticPages = staticPages.map(renderUrl).join("\n");
+    const xmlStaticPages = staticPages.map(renderUrl).join('\n')
     const xmlBlogposts = postsBlog
         .filter((post) => post && post.id)
         .map((post) => {
-            const imgUrl = getImageUrl(post);
-            const postTitle = getRecordString(post, "title") || "Untitled";
-            const coverAlt = getRecordString(post, "coverImageAlt") || postTitle;
+            const imgUrl = getImageUrl(post)
+            const postTitle = getRecordString(post, 'title') || 'Untitled'
+            const coverAlt = getRecordString(post, 'coverImageAlt') || postTitle
             return renderUrl({
                 loc: `${siteBaseUrl}${getPostUrl(post.id, postTitle, false)}`,
-                lastmod: formatSitemapIsoDate(getRecordString(post, "updated") || getRecordString(post, "created")),
-                changefreq: "weekly",
-                priority: "0.80",
-                image: imgUrl ? { loc: imgUrl, title: postTitle, caption: coverAlt } : null,
-            });
+                lastmod: formatSitemapIsoDate(
+                    getRecordString(post, 'updated') ||
+                        getRecordString(post, 'created')
+                ),
+                changefreq: 'weekly',
+                priority: '0.80',
+                image: imgUrl
+                    ? { loc: imgUrl, title: postTitle, caption: coverAlt }
+                    : null,
+            })
         })
-        .join("\n");
+        .join('\n')
 
-    const sections = [xmlStaticPages, xmlBlogposts].filter(Boolean).join("\n");
+    const sections = [xmlStaticPages, xmlBlogposts].filter(Boolean).join('\n')
 
     return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
 ${sections}
-</urlset>`;
+</urlset>`
 }
 
 /**
@@ -205,8 +233,8 @@ ${sections}
  * @returns {string}
  */
 function buildSitemapIndexXml(indexData = {}) {
-    const siteBaseUrl = indexData.baseUrl || getBaseUrl();
-    const latestUpdate = formatSitemapIsoDate(indexData.latestUpdateRaw);
+    const siteBaseUrl = indexData.baseUrl || getBaseUrl()
+    const latestUpdate = formatSitemapIsoDate(indexData.latestUpdateRaw)
 
     return `<?xml version="1.0" encoding="UTF-8"?>
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -214,7 +242,7 @@ function buildSitemapIndexXml(indexData = {}) {
     <loc>${escapeXml(siteBaseUrl)}/sitemap.xml</loc>
     <lastmod>${escapeXml(latestUpdate)}</lastmod>
   </sitemap>
-</sitemapindex>`;
+</sitemapindex>`
 }
 
 module.exports = {
@@ -222,4 +250,4 @@ module.exports = {
     buildRssFeedXml,
     buildSitemapXml,
     buildSitemapIndexXml,
-};
+}

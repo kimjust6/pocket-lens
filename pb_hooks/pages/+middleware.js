@@ -8,37 +8,47 @@ const {
     SITE_NAVIGATION,
     SITE_SOCIALS,
     DEFAULT_SITE_SETTINGS,
-} = require('./utils/constants.js');
-const { getBaseUrl, getNavbarLinks, getSiteSettings } = require('./utils/albums.js');
+} = require('./utils/constants.js')
+const {
+    getBaseUrl,
+    getNavbarLinks,
+    getSiteSettings,
+} = require('./utils/albums.js')
 
 /** @type {import('pocketpages').MiddlewareLoaderFunc} */
 module.exports = function (api) {
-    let cookieValue = 'dark';
+    let cookieValue = 'dark'
     try {
         // api.request.cookies is a function in the JS bridge
-        const cookiesMap = api.request.cookies();
+        const cookiesMap = api.request.cookies()
 
         if (cookiesMap && cookiesMap.theme) {
-            cookieValue = cookiesMap.theme.value || cookiesMap.theme;
+            cookieValue = cookiesMap.theme.value || cookiesMap.theme
         }
     } catch (e) {
         if (typeof $app !== 'undefined' && $app.logger) {
-            $app.logger().warn('Error reading cookies', 'error', e);
+            $app.logger().warn('Error reading cookies', 'error', e)
         }
     }
 
-    let pathname = '/';
+    let pathname = '/'
     try {
         if (api.request?.url?.pathname) {
-            pathname = api.request.url.pathname;
+            pathname = api.request.url.pathname
         }
     } catch (_) {}
 
     try {
         if (api.response?.header) {
-            api.response.header('Cache-Control', 'no-cache, private, must-revalidate');
-            api.response.header('Vary', 'Cookie');
-            api.response.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+            api.response.header(
+                'Cache-Control',
+                'no-cache, private, must-revalidate'
+            )
+            api.response.header('Vary', 'Cookie')
+            api.response.header(
+                'Permissions-Policy',
+                'camera=(), microphone=(), geolocation=()'
+            )
             api.response.header(
                 'Content-Security-Policy',
                 [
@@ -53,30 +63,33 @@ module.exports = function (api) {
                     "font-src 'self' data:",
                     "worker-src 'self' blob:",
                 ].join('; ')
-            );
+            )
         }
     } catch (_) {}
 
-    const site = getSiteSettings();
-    const resolvedSiteName = site.site_title || SITE_NAME;
-    const resolvedSiteDesc = site.site_description || SITE_DESCRIPTION;
-    const resolvedAuthorName = site.author_name || AUTHOR_NAME;
-    const resolvedAuthorUrl = site.author_url || AUTHOR_URL;
-    const resolvedTwitter = site.twitter_handle || TWITTER_HANDLE;
-    const resolvedGaId = site.ga_measurement_id || GA_MEASUREMENT_ID;
-    const resolvedLocale = site.og_locale || 'en_CA';
-    const baseUrl = getBaseUrl(site.base_url);
-    const pageUrl = pathname === '/' ? `${baseUrl}/` : `${baseUrl}${pathname}`;
-    const ogImgSetting = site.og_image || '/og-image.png';
-    const defaultOgImage = /^https?:\/\//i.test(ogImgSetting) ? ogImgSetting : `${baseUrl}${ogImgSetting.startsWith('/') ? '' : '/'}${ogImgSetting}`;
+    const site = getSiteSettings()
+    const resolvedSiteName = site.site_title || SITE_NAME
+    const resolvedSiteDesc = site.site_description || SITE_DESCRIPTION
+    const resolvedAuthorName = site.author_name || AUTHOR_NAME
+    const resolvedAuthorUrl = site.author_url || AUTHOR_URL
+    const resolvedTwitter = site.twitter_handle || TWITTER_HANDLE
+    const resolvedGaId = site.ga_measurement_id || GA_MEASUREMENT_ID
+    const resolvedLocale = site.og_locale || 'en_CA'
+    const baseUrl = getBaseUrl(site.base_url)
+    const pageUrl = pathname === '/' ? `${baseUrl}/` : `${baseUrl}${pathname}`
+    const ogImgSetting = site.og_image || '/og-image.png'
+    const defaultOgImage = /^https?:\/\//i.test(ogImgSetting)
+        ? ogImgSetting
+        : `${baseUrl}${ogImgSetting.startsWith('/') ? '' : '/'}${ogImgSetting}`
 
     return {
         currentPath: pathname,
         baseUrl,
         siteName: resolvedSiteName,
         navbarTitle: site.navbar_title || DEFAULT_SITE_SETTINGS.navbar_title,
-        navbarSubtitle: site.navbar_subtitle || DEFAULT_SITE_SETTINGS.navbar_subtitle,
-        footerText: site.footer_text || "",
+        navbarSubtitle:
+            site.navbar_subtitle || DEFAULT_SITE_SETTINGS.navbar_subtitle,
+        footerText: site.footer_text || '',
         siteDescription: resolvedSiteDesc,
         authorName: resolvedAuthorName,
         authorUrl: resolvedAuthorUrl,
@@ -86,7 +99,11 @@ module.exports = function (api) {
             { name: 'title', content: resolvedSiteName },
             { name: 'description', content: resolvedSiteDesc },
             { name: 'url', content: pageUrl },
-            { name: 'robots', content: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1' },
+            {
+                name: 'robots',
+                content:
+                    'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+            },
 
             // Open Graph metadata
             { name: 'og:title', content: resolvedSiteName },
@@ -119,6 +136,6 @@ module.exports = function (api) {
         ],
         theme: cookieValue,
         navigation: SITE_NAVIGATION,
-        socials: (typeof $app !== 'undefined' ? getNavbarLinks() : SITE_SOCIALS),
-    };
-};
+        socials: typeof $app !== 'undefined' ? getNavbarLinks() : SITE_SOCIALS,
+    }
+}

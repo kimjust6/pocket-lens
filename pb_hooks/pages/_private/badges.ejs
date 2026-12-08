@@ -6,28 +6,28 @@
 %>
 <div class="<%= wrapCls %>">
     <% list.forEach(function(badge) { %>
-        <%
-            const badgeHref = '/?query=' + encodeURIComponent(badge.query || badge.text);
-            const locationIconHtml = badge.isLocation
-                ? include('icon.ejs', { name: 'location', iconClass: 'h-3.5 w-3.5 mr-1 inline-block transition-transform duration-200' })
-                : '';
-        %>
-        <% if (nestedInLink) { %>
-            <span
-                role="button"
-                tabindex="0"
-                onclick="event.preventDefault(); event.stopPropagation(); window.location.href='<%= badgeHref %>';"
-                onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();window.location.href='<%= badgeHref %>';}"
-                class="badge tag-pill <%= sizeCls %>">
-                <%- locationIconHtml %><%= badge.text %>
-            </span>
-        <% } else { %>
-            <a href="<%= badgeHref %>" class="no-underline" rel="tag">
-                <span class="badge tag-pill <%= sizeCls %> group">
-                    <%- locationIconHtml %><%= badge.text %>
-                </span>
-            </a>
-        <% } %>
+    <!-- prettier-ignore -->
+    <%
+        const badgeHref = '/?query=' + encodeURIComponent(badge.query || badge.text);
+        const locationIconHtml = badge.isLocation
+            ? include('icon.ejs', { name: 'location', iconClass: 'h-3.5 w-3.5 mr-1 inline-block transition-transform duration-200' })
+            : '';
+    %>
+    <% if (nestedInLink) { %>
+    <span
+        role="button"
+        tabindex="0"
+        data-badge-href="<%= badgeHref %>"
+        class="badge tag-pill <%= sizeCls %>"
+    >
+        <%- locationIconHtml %><%= badge.text %>
+    </span>
+    <% } else { %>
+    <a href="<%= badgeHref %>" class="no-underline" rel="tag">
+        <span class="badge tag-pill <%= sizeCls %> group">
+            <%- locationIconHtml %><%= badge.text %>
+        </span>
+    </a>
+    <% } %>
     <% }); %>
 </div>
-

@@ -12,7 +12,9 @@ module.exports = function (api) {
             `${__hooks}/pages/utils/statusResponderPlugin.js`,
         ],
         debug:
-            (typeof $app !== 'undefined' && typeof $app.isDev === 'function' && $app.isDev()) ||
+            (typeof $app !== 'undefined' &&
+                typeof $app.isDev === 'function' &&
+                $app.isDev()) ||
             (typeof process !== 'undefined' && process?.env?.DEBUG === 'true'),
     }
 }

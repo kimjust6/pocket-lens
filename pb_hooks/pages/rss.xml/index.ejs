@@ -1,6 +1,9 @@
 <script server>
-  const { buildRssFeedXml } = require(`${__hooks}/pages/utils/feeds.js`)
-  response.header('Content-Type', 'application/xml; charset=utf-8')
-  response.header('Cache-Control', 'public, max-age=1800, stale-while-revalidate=86400')
-  response.write(buildRssFeedXml())
+    const { buildRssFeedXml } = require(`${__hooks}/pages/utils/feeds.js`)
+    response.header('Content-Type', 'application/xml; charset=utf-8')
+    response.header(
+        'Cache-Control',
+        'public, max-age=1800, stale-while-revalidate=86400'
+    )
+    response.write(buildRssFeedXml())
 </script>

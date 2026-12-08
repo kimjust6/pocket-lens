@@ -4,20 +4,21 @@ Frank's portfolio built with **PocketPages** (PocketBase), **Vue.js**, and **Dai
 
 ## Features
 
-*   **PocketPages Backend**: fast and simple backend with PocketBase.
-*   **Modern UI**: Clean, responsive design using [DaisyUI](https://daisyui.com/) and [Tailwind CSS](https://tailwindcss.com/).
-*   **Server-Side Rendering**: Fast pages using EJS templates.
-*   **Zen Mode**: A dedicated minimalist page.
-*   **Custom Integrations**: Includes Discord webhook integration.
+- **PocketPages Backend**: fast and simple backend with PocketBase.
+- **Modern UI**: Clean, responsive design using [DaisyUI](https://daisyui.com/) and [Tailwind CSS](https://tailwindcss.com/).
+- **Server-Side Rendering**: Fast pages using EJS templates.
+- **Zen Mode**: A dedicated minimalist page.
+- **Custom Integrations**: Includes Discord webhook integration.
 
 ## Prerequisites
 
-*   [Node.js](https://nodejs.org/) (Latest LTS)
-*   [PocketBase](https://pocketbase.io/)
+- [Node.js](https://nodejs.org/) (Latest LTS)
+- [PocketBase](https://pocketbase.io/)
 
 ## Installation
 
 1.  Clone the repository:
+
     ```bash
     git clone https://github.com/kimjust6/pocket-lens-blog.git
     cd pocket-lens-blog
@@ -48,11 +49,11 @@ npm run push
 
 ## Project Structure
 
-*   `pb_hooks/`: Server-side logic and pages.
-    *   `pages/`: Route handlers (EJS).
-        *   `(navbarLayout)/`: Main pages with navigation.
-        *   `_private/`: Partials and internal logic.
-*   `pb_data/`: Database files.
+- `pb_hooks/`: Server-side logic and pages.
+    - `pages/`: Route handlers (EJS).
+        - `(navbarLayout)/`: Main pages with navigation.
+        - `_private/`: Partials and internal logic.
+- `pb_data/`: Database files.
 
 ## Author
 

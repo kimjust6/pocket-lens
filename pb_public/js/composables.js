@@ -1,148 +1,165 @@
-(function (global) {
-    'use strict';
+;(function (global) {
+    'use strict'
 
-    if (typeof Vue === 'undefined') return;
+    if (typeof Vue === 'undefined') return
 
-    const { ref, onBeforeUnmount, nextTick } = Vue;
+    const { ref, onBeforeUnmount, nextTick } = Vue
 
     /**
      * Manage an AbortController for async route/data fetches and abort on unmount.
      */
     function useAbortableAsync() {
-        let activeController = null;
+        let activeController = null
 
         function abort() {
             if (activeController) {
-                activeController.abort();
-                activeController = null;
+                activeController.abort()
+                activeController = null
             }
         }
 
         function createSignal() {
-            abort();
-            activeController = new AbortController();
-            return activeController;
+            abort()
+            activeController = new AbortController()
+            return activeController
         }
 
         function release(controller) {
             if (activeController === controller) {
-                activeController = null;
+                activeController = null
             }
         }
 
-        onBeforeUnmount(abort);
+        onBeforeUnmount(abort)
 
-        return { abort, createSignal, release };
+        return { abort, createSignal, release }
     }
 
     /**
      * Manage an IntersectionObserver for infinite scroll triggers.
      */
-    function useInfiniteScroll(triggerRef, { isEnabled, isLoading, onLoadMore }) {
-        let observer = null;
+    function useInfiniteScroll(
+        triggerRef,
+        { isEnabled, isLoading, onLoadMore }
+    ) {
+        let observer = null
 
         function disconnect() {
             if (observer) {
-                observer.disconnect();
-                observer = null;
+                observer.disconnect()
+                observer = null
             }
         }
 
         function setup() {
-            disconnect();
-            if (!isEnabled()) return;
+            disconnect()
+            if (!isEnabled()) return
 
             observer = new IntersectionObserver(
                 (entries) => {
-                    if (entries[0] && entries[0].isIntersecting && isEnabled() && !isLoading()) {
-                        onLoadMore();
+                    if (
+                        entries[0] &&
+                        entries[0].isIntersecting &&
+                        isEnabled() &&
+                        !isLoading()
+                    ) {
+                        onLoadMore()
                     }
                 },
                 { threshold: 0.1, rootMargin: '0px' }
-            );
+            )
 
             nextTick(() => {
                 if (triggerRef.value && observer) {
-                    observer.observe(triggerRef.value);
+                    observer.observe(triggerRef.value)
                 }
-            });
+            })
         }
 
-        onBeforeUnmount(disconnect);
+        onBeforeUnmount(disconnect)
 
-        return { setup, disconnect };
+        return { setup, disconnect }
     }
 
     /**
      * Manage a debounced search timer with clean cancellation on submit/clear/unmount.
      */
     function useDebouncedSearch(onTrigger, delayMs = 500) {
-        let timer = null;
+        let timer = null
 
         function cancel() {
             if (timer) {
-                clearTimeout(timer);
-                timer = null;
+                clearTimeout(timer)
+                timer = null
             }
         }
 
         function schedule(value) {
-            cancel();
+            cancel()
             timer = setTimeout(() => {
-                timer = null;
-                onTrigger(value);
-            }, delayMs);
+                timer = null
+                onTrigger(value)
+            }, delayMs)
         }
 
-        onBeforeUnmount(cancel);
+        onBeforeUnmount(cancel)
 
-        return { schedule, cancel };
+        return { schedule, cancel }
     }
 
     /**
      * Manage a unified SSR-hydrate -> prefetch -> abortable-fetch route loading waterfall.
      */
     function useRouteLoader() {
-        const loading = ref(false);
-        const fetchError = ref(false);
-        const { abort, createSignal, release } = useAbortableAsync();
+        const loading = ref(false)
+        const fetchError = ref(false)
+        const { abort, createSignal, release } = useAbortableAsync()
 
-        async function runLoad({ onBefore, tryHydrate, tryPrefetch, fetchRemote, onSuccess, onError }) {
-            if (typeof onBefore === 'function') onBefore();
-            abort();
-            fetchError.value = false;
+        async function runLoad({
+            onBefore,
+            tryHydrate,
+            tryPrefetch,
+            fetchRemote,
+            onSuccess,
+            onError,
+        }) {
+            if (typeof onBefore === 'function') onBefore()
+            abort()
+            fetchError.value = false
 
-            const hydrated = typeof tryHydrate === 'function' ? tryHydrate() : null;
+            const hydrated =
+                typeof tryHydrate === 'function' ? tryHydrate() : null
             if (hydrated) {
-                loading.value = false;
-                return hydrated;
+                loading.value = false
+                return hydrated
             }
 
-            const prefetched = typeof tryPrefetch === 'function' ? tryPrefetch() : null;
+            const prefetched =
+                typeof tryPrefetch === 'function' ? tryPrefetch() : null
             if (prefetched) {
-                loading.value = false;
-                return prefetched;
+                loading.value = false
+                return prefetched
             }
 
-            loading.value = true;
-            const controller = createSignal();
+            loading.value = true
+            const controller = createSignal()
             try {
-                const result = await fetchRemote(controller.signal);
-                if (controller.signal.aborted) return null;
-                if (typeof onSuccess === 'function') onSuccess(result);
-                return result;
+                const result = await fetchRemote(controller.signal)
+                if (controller.signal.aborted) return null
+                if (typeof onSuccess === 'function') onSuccess(result)
+                return result
             } catch (err) {
                 if (err && err.name !== 'AbortError') {
-                    console.error('Error loading route data:', err);
-                    fetchError.value = true;
-                    if (typeof onError === 'function') onError(err);
+                    console.error('Error loading route data:', err)
+                    fetchError.value = true
+                    if (typeof onError === 'function') onError(err)
                 }
-                return null;
+                return null
             } finally {
                 if (!controller.signal.aborted) {
-                    loading.value = false;
+                    loading.value = false
                 }
-                release(controller);
+                release(controller)
             }
         }
 
@@ -150,11 +167,11 @@
             loading,
             fetchError,
             abort: () => {
-                abort();
-                loading.value = false;
+                abort()
+                loading.value = false
             },
             runLoad,
-        };
+        }
     }
 
     global.BlogComposables = {
@@ -162,5 +179,5 @@
         useRouteLoader,
         useInfiniteScroll,
         useDebouncedSearch,
-    };
-})(typeof window !== 'undefined' ? window : globalThis);
+    }
+})(typeof window !== 'undefined' ? window : globalThis)

@@ -1,5 +1,5 @@
-const { describe, it } = require("node:test");
-const assert = require("node:assert/strict");
+const { describe, it } = require('node:test')
+const assert = require('node:assert/strict')
 
 const {
     formatDateTime,
@@ -11,186 +11,294 @@ const {
     escapeCdata,
     extractPreviewText,
     toNoCookie,
-} = require("../pb_hooks/pages/utils/format.js");
-const { sanitizeSearchTerm, trackGAEvent } = require("../pb_hooks/pages/utils/analytics.js");
-const { ICON_DEFS, renderIconSvg } = require("../pb_hooks/pages/utils/icons.js");
-const { applyStaticPageMetadata, buildJsonLdGraph } = require("../pb_hooks/pages/utils/seo.js");
-const { constantTimeEqual, decodeHttpBody, getHttpJson } = require("../pb_hooks/pages/utils/http.js");
-const { getConfigValue, buildSearchFilter } = require("../pb_hooks/pages/utils/pocket.js");
+} = require('../pb_hooks/pages/utils/format.js')
+const {
+    sanitizeSearchTerm,
+    trackGAEvent,
+} = require('../pb_hooks/pages/utils/analytics.js')
+const { ICON_DEFS, renderIconSvg } = require('../pb_hooks/pages/utils/icons.js')
+const {
+    applyStaticPageMetadata,
+    buildJsonLdGraph,
+} = require('../pb_hooks/pages/utils/seo.js')
+const {
+    decodeHttpBody,
+    isSafeExternalUrl,
+} = require('../pb_hooks/pages/utils/http.js')
+const {
+    getConfigValue,
+    buildSearchFilter,
+    createTtlCache,
+} = require('../pb_hooks/pages/utils/pocket.js')
 
-describe("format helpers", () => {
-    it("formats valid dates and returns empty string for invalid dates", () => {
-        assert.equal(formatDateTime(new Date(2026, 0, 5)), "Jan 05, 2026");
-        assert.equal(formatDateTime(new Date("not-a-date")), "");
-    });
+describe('format helpers', () => {
+    it('formats valid dates and returns empty string for invalid dates', () => {
+        assert.equal(formatDateTime(new Date(2026, 0, 5)), 'Jan 05, 2026')
+        assert.equal(formatDateTime(new Date('not-a-date')), '')
+    })
 
-    it("slugifies titles and builds canonical post URLs", () => {
-        assert.equal(slugifyTitle("Hello, World! 2026"), "hello-world-2026");
-        assert.equal(getPostUrl("abc123", "Hello, World!", false), "/albums/hello-world/abc123");
-        assert.equal(getPostUrl("xyz789", "V5 Project", true), "/climbing/v5-project/xyz789");
-    });
+    it('slugifies titles and builds canonical post URLs', () => {
+        assert.equal(slugifyTitle('Hello, World! 2026'), 'hello-world-2026')
+        assert.equal(
+            getPostUrl('abc123', 'Hello, World!', false),
+            '/albums/hello-world/abc123'
+        )
+    })
 
-    it("escapes XML and CDATA safely", () => {
-        assert.equal(escapeXml(`<a href="x&y">'test'</a>`), "&lt;a href=&quot;x&amp;y&quot;&gt;&apos;test&apos;&lt;/a&gt;");
-        assert.equal(escapeCdata("foo]]>bar"), "foo]]]]><![CDATA[>bar");
-    });
+    it('escapes XML and CDATA safely', () => {
+        assert.equal(
+            escapeXml(`<a href="x&y">'test'</a>`),
+            '&lt;a href=&quot;x&amp;y&quot;&gt;&apos;test&apos;&lt;/a&gt;'
+        )
+        assert.equal(escapeCdata('foo]]>bar'), 'foo]]]]><![CDATA[>bar')
+    })
 
-    it("extracts preview text without leading headings or HTML tags", () => {
-        const html = "<h2>Intro</h2><p><strong>Note:</strong> Hello &amp; welcome&nbsp;world.</p>";
-        assert.equal(extractPreviewText(html), "Hello & welcome world.");
-    });
+    it('extracts preview text without leading headings or HTML tags', () => {
+        const html =
+            '<h2>Intro</h2><p><strong>Note:</strong> Hello &amp; welcome&nbsp;world.</p>'
+        assert.equal(extractPreviewText(html), 'Hello & welcome world.')
+    })
 
-    it("rewrites YouTube iframes to youtube-nocookie with responsive styles", () => {
-        const out = toNoCookie('<iframe width="560" height="315" src="https://www.youtube.com/embed/abc"></iframe>');
-        assert.match(out, /https:\/\/www\.youtube-nocookie\.com\/embed\/abc/);
-        assert.match(out, /aspect-ratio: 560 \/ 315/);
-        assert.match(out, /loading="lazy"/);
-        assert.match(out, /sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"/);
-    });
+    it('rewrites YouTube iframes to youtube-nocookie with responsive styles', () => {
+        const out = toNoCookie(
+            '<iframe width="560" height="315" src="https://www.youtube.com/embed/abc"></iframe>'
+        )
+        assert.match(out, /https:\/\/www\.youtube-nocookie\.com\/embed\/abc/)
+        assert.match(out, /aspect-ratio: 560 \/ 315/)
+        assert.match(out, /loading="lazy"/)
+        assert.match(
+            out,
+            /sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"/
+        )
+    })
 
-    it("safely converts valid dates to ISO and returns null for invalid dates", () => {
-        assert.equal(safeToIsoString("2026-11-24T12:00:00Z"), "2026-11-24T12:00:00.000Z");
-        assert.equal(safeToIsoString("not-a-date"), null);
-        assert.equal(safeToIsoString(""), null);
-    });
+    it('safely converts valid dates to ISO and returns null for invalid dates', () => {
+        assert.equal(
+            safeToIsoString('2026-11-24T12:00:00Z'),
+            '2026-11-24T12:00:00.000Z'
+        )
+        assert.equal(safeToIsoString('not-a-date'), null)
+        assert.equal(safeToIsoString(''), null)
+    })
 
-    it("sanitizes dangerous HTML tags, event handlers, and javascript URIs while keeping safe content", () => {
-        const dirty = '<p onclick="alert(1)">Hello</p><script>evil()</script><a href="javascript:alert(2)">bad</a><pre><code>const x = 1;</code></pre>';
-        const clean = sanitizeHtml(dirty);
-        assert.ok(!clean.includes("<script"));
-        assert.ok(!clean.includes("onclick="));
-        assert.ok(!clean.includes("javascript:"));
-        assert.ok(clean.includes("<p>Hello</p>"));
-        assert.ok(clean.includes("<pre><code>const x = 1;</code></pre>"));
-    });
-});
+    it('sanitizes dangerous HTML tags, event handlers, and javascript URIs while keeping safe content', () => {
+        const dirty =
+            '<p onclick="alert(1)">Hello</p><script>evil()</script><a href="javascript:alert(2)">bad</a><pre><code>const x = 1;</code></pre>'
+        const clean = sanitizeHtml(dirty)
+        assert.ok(!clean.includes('<script'))
+        assert.ok(!clean.includes('onclick='))
+        assert.ok(!clean.includes('javascript:'))
+        assert.ok(clean.includes('<p>Hello</p>'))
+        assert.ok(clean.includes('<pre><code>const x = 1;</code></pre>'))
+    })
+})
 
-describe("analytics & privacy helpers", () => {
-    it("sanitizes search terms and drops sensitive inputs", () => {
-        assert.equal(sanitizeSearchTerm("<b>bouldering</b> v4"), "bouldering v4");
-        assert.equal(sanitizeSearchTerm("user@example.com"), "");
-        assert.equal(sanitizeSearchTerm("https://evil.test/token"), "");
-        assert.equal(sanitizeSearchTerm("my password here"), "");
-    });
+describe('analytics & privacy helpers', () => {
+    it('sanitizes search terms and drops sensitive inputs', () => {
+        assert.equal(
+            sanitizeSearchTerm('<b>bouldering</b> v4'),
+            'bouldering v4'
+        )
+        assert.equal(sanitizeSearchTerm('user@example.com'), '')
+        assert.equal(sanitizeSearchTerm('https://evil.test/token'), '')
+        assert.equal(sanitizeSearchTerm('my password here'), '')
+    })
 
-    it("enforces privacy flags in trackGAEvent via injected httpSend", () => {
-        let sent = null;
-        trackGAEvent(
-            "search",
-            { search_term: "vue" },
-            null,
-            {
-                getSecret: () => "ga-secret",
-                httpSend: (opts) => {
-                    sent = JSON.parse(opts.body);
-                },
-            }
-        );
-        assert.equal(sent.events[0].name, "search");
-        assert.equal(sent.events[0].params.anonymize_ip, true);
-        assert.equal(sent.events[0].params.allow_google_signals, false);
-    });
+    it('enforces privacy flags in trackGAEvent via injected httpSend', () => {
+        let sent = null
+        trackGAEvent('search', { search_term: 'vue' }, null, {
+            getSecret: () => 'ga-secret',
+            httpSend: (opts) => {
+                sent = JSON.parse(opts.body)
+            },
+        })
+        assert.equal(sent.events[0].name, 'search')
+        assert.equal(sent.events[0].params.anonymize_ip, true)
+        assert.equal(sent.events[0].params.allow_google_signals, false)
+    })
 
-    it("renders shared SVG icons cleanly from ICON_DEFS", () => {
-        assert.ok(ICON_DEFS.sun && ICON_DEFS.moon);
-        const svg = renderIconSvg("sun", { svgId: "theme-icon-sun", iconClass: "h-5 w-5" });
-        assert.match(svg, /^<svg id="theme-icon-sun"/);
-        assert.match(svg, /class="h-5 w-5"/);
-        assert.equal(renderIconSvg("nonexistent"), "");
-    });
-});
+    it('renders shared SVG icons cleanly from ICON_DEFS', () => {
+        assert.ok(ICON_DEFS.sun && ICON_DEFS.moon)
+        const svg = renderIconSvg('sun', {
+            svgId: 'theme-icon-sun',
+            iconClass: 'h-5 w-5',
+        })
+        assert.match(svg, /^<svg id="theme-icon-sun"/)
+        assert.match(svg, /class="h-5 w-5"/)
+        assert.equal(renderIconSvg('nonexistent'), '')
+    })
+})
 
-describe("seo helpers", () => {
-    it("applies static page metadata and robots noindex on notfound", () => {
-        const meta = [];
-        applyStaticPageMetadata(meta, "faq");
-        assert.ok(meta.some((m) => m.name === "title" && m.content.includes("Frequently Asked Questions")));
+describe('seo helpers', () => {
+    it('applies static page metadata and robots noindex on notfound', () => {
+        const meta = []
+        applyStaticPageMetadata(meta, 'faq')
+        assert.ok(
+            meta.some(
+                (m) =>
+                    m.name === 'title' &&
+                    m.content.includes('Frequently Asked Questions')
+            )
+        )
 
-        const nfMeta = [];
-        applyStaticPageMetadata(nfMeta, "notfound");
-        assert.equal(nfMeta.find((m) => m.name === "robots")?.content, "noindex, nofollow");
-    });
+        const nfMeta = []
+        applyStaticPageMetadata(nfMeta, 'notfound')
+        assert.equal(
+            nfMeta.find((m) => m.name === 'robots')?.content,
+            'noindex, nofollow'
+        )
+    })
 
-    it("builds JSON-LD graph with WebSite, Person, BreadcrumbList, and BlogPosting", () => {
+    it('builds JSON-LD graph with WebSite, Person, BreadcrumbList, and BlogPosting', () => {
         const graph = buildJsonLdGraph({
-            baseUrl: "https://myblog.jkim.win",
-            currentPath: "/climbing/v5-send/123",
-            siteName: "Frame",
-            siteDescription: "Notes",
-            authorName: "Frank Huang",
-            authorUrl: "https://www.jkim.win",
-            socials: [{ url: "https://www.jkim.win" }],
+            baseUrl: 'https://myblog.jkim.win',
+            currentPath: '/climbing/v5-send/123',
+            siteName: 'Frame',
+            siteDescription: 'Notes',
+            authorName: 'Frank Huang',
+            authorUrl: 'https://www.jkim.win',
+            socials: [{ url: 'https://www.jkim.win' }],
             metadata: [
-                { name: "og:type", content: "article" },
-                { name: "og:title", content: "V5 Send" },
-                { name: "og:url", content: "https://myblog.jkim.win/climbing/v5-send/123" },
-                { name: "article:word_count", content: "400" },
+                { name: 'og:type', content: 'article' },
+                { name: 'og:title', content: 'V5 Send' },
+                {
+                    name: 'og:url',
+                    content: 'https://myblog.jkim.win/climbing/v5-send/123',
+                },
+                { name: 'article:word_count', content: '400' },
             ],
-        });
-        assert.equal(graph["@context"], "https://schema.org");
-        const types = graph["@graph"].map((n) => n["@type"]);
-        assert.deepEqual(types, ["WebSite", "Person", "BreadcrumbList", "BlogPosting"]);
-        assert.equal(graph["@graph"][3].wordCount, 400);
+        })
+        assert.equal(graph['@context'], 'https://schema.org')
+        const types = graph['@graph'].map((n) => n['@type'])
+        assert.deepEqual(types, [
+            'WebSite',
+            'Person',
+            'BreadcrumbList',
+            'BlogPosting',
+        ])
+        assert.equal(graph['@graph'][3].wordCount, 400)
 
-        assert.equal(buildJsonLdGraph({ metadata: [{ name: "robots", content: "noindex, nofollow" }] }), null);
-    });
+        assert.equal(
+            buildJsonLdGraph({
+                metadata: [{ name: 'robots', content: 'noindex, nofollow' }],
+            }),
+            null
+        )
+    })
 
-    it("builds FAQPage and ImageGallery JSON-LD for /faq and /", () => {
+    it('builds FAQPage and ImageGallery JSON-LD for /faq and /', () => {
         const faqGraph = buildJsonLdGraph({
-            baseUrl: "https://lens.pockethost.io",
-            currentPath: "/faq",
-            metadata: [{ name: "title", content: "FAQ" }],
-        });
-        const faqNode = faqGraph["@graph"].find((n) => n["@type"] === "FAQPage");
-        assert.ok(faqNode);
-        assert.ok(Array.isArray(faqNode.mainEntity) && faqNode.mainEntity.length > 0);
-        const breadcrumbNode = faqGraph["@graph"].find((n) => n["@type"] === "BreadcrumbList");
-        assert.ok(breadcrumbNode);
-        assert.equal(typeof breadcrumbNode.itemListElement[1].name, "string");
-        assert.ok(breadcrumbNode.itemListElement[1].name.length > 0);
+            baseUrl: 'https://lens.pockethost.io',
+            currentPath: '/faq',
+            metadata: [{ name: 'title', content: 'FAQ' }],
+        })
+        const faqNode = faqGraph['@graph'].find((n) => n['@type'] === 'FAQPage')
+        assert.ok(faqNode)
+        assert.ok(
+            Array.isArray(faqNode.mainEntity) && faqNode.mainEntity.length > 0
+        )
+        const breadcrumbNode = faqGraph['@graph'].find(
+            (n) => n['@type'] === 'BreadcrumbList'
+        )
+        assert.ok(breadcrumbNode)
+        assert.equal(typeof breadcrumbNode.itemListElement[1].name, 'string')
+        assert.ok(breadcrumbNode.itemListElement[1].name.length > 0)
 
         const homeGraph = buildJsonLdGraph({
-            baseUrl: "https://lens.pockethost.io",
-            currentPath: "/",
-            metadata: [{ name: "title", content: "Frame" }],
+            baseUrl: 'https://lens.pockethost.io',
+            currentPath: '/',
+            metadata: [{ name: 'title', content: 'Frame' }],
             initialRouteData: {
-                type: "lens-gallery",
-                items: [{ title: "Alps", postUrl: "/albums/alps/1", fullUrl: "https://example.com/1.jpg" }],
+                type: 'lens-gallery',
+                items: [
+                    {
+                        title: 'Alps',
+                        postUrl: '/albums/alps/1',
+                        fullUrl: 'https://example.com/1.jpg',
+                    },
+                ],
             },
-        });
-        const galleryNode = homeGraph["@graph"].find((n) => n["@type"] === "ImageGallery");
-        assert.ok(galleryNode);
-        assert.equal(galleryNode.mainEntity["@type"], "ItemList");
-        assert.equal(galleryNode.mainEntity.itemListElement[0].url, "https://lens.pockethost.io/albums/alps/1");
-    });
-});
+        })
+        const galleryNode = homeGraph['@graph'].find(
+            (n) => n['@type'] === 'ImageGallery'
+        )
+        assert.ok(galleryNode)
+        assert.equal(galleryNode.mainEntity['@type'], 'ItemList')
+        assert.equal(
+            galleryNode.mainEntity.itemListElement[0].url,
+            'https://lens.pockethost.io/albums/alps/1'
+        )
+    })
+})
 
-describe("http & config helpers", () => {
-    it("compares strings in constant time", () => {
-        assert.equal(constantTimeEqual("secret123", "secret123"), true);
-        assert.equal(constantTimeEqual("secret123", "secret124"), false);
-        assert.equal(constantTimeEqual("short", "longer"), false);
-    });
+describe('http & config helpers', () => {
+    it('decodes byte arrays', () => {
+        const bytes = Array.from(Buffer.from('{"ok":true}', 'utf8'))
+        assert.equal(decodeHttpBody(bytes), '{"ok":true}')
+    })
 
-    it("decodes byte arrays and parses HTTP JSON", () => {
-        const bytes = Array.from(Buffer.from('{"ok":true}', "utf8"));
-        assert.equal(decodeHttpBody(bytes), '{"ok":true}');
-        assert.deepEqual(getHttpJson({ body: bytes }), { ok: true });
-    });
+    it('reads config values from process.env', () => {
+        process.env.TEST_POCKET_BLOG_CFG = '  hello-cfg  '
+        assert.equal(getConfigValue('TEST_POCKET_BLOG_CFG', ''), 'hello-cfg')
+        delete process.env.TEST_POCKET_BLOG_CFG
+    })
 
-    it("reads config values from process.env", () => {
-        process.env.TEST_POCKET_BLOG_CFG = "  hello-cfg  ";
-        assert.equal(getConfigValue("TEST_POCKET_BLOG_CFG", ""), "hello-cfg");
-        delete process.env.TEST_POCKET_BLOG_CFG;
-    });
+    it('builds matching PocketBase and SQL search filters and escapes LIKE wildcards', () => {
+        const filter = buildSearchFilter(['title', 'tags'], 'pocketbase vue')
+        assert.equal(
+            filter.filterClause,
+            '((title ~ {:qw_0} || tags ~ {:qw_0}) && (title ~ {:qw_1} || tags ~ {:qw_1}))'
+        )
+        assert.deepEqual(filter.filterParams, {
+            qw_0: 'pocketbase',
+            qw_1: 'vue',
+        })
 
-    it("builds matching PocketBase and SQL search filters and escapes LIKE wildcards", () => {
-        const filter = buildSearchFilter(["title", "tags"], "pocketbase vue");
-        assert.equal(filter.filterClause, "((title ~ {:qw_0} || tags ~ {:qw_0}) && (title ~ {:qw_1} || tags ~ {:qw_1}))");
-        assert.deepEqual(filter.filterParams, { qw_0: "pocketbase", qw_1: "vue" });
+        const wildcardFilter = buildSearchFilter(['title'], '100%_test')
+        assert.equal(
+            wildcardFilter.sqlCondition.params.query,
+            '%100\\%\\_test%'
+        )
+        assert.match(wildcardFilter.sqlCondition.expr, /ESCAPE '\\'/)
+    })
 
-        const wildcardFilter = buildSearchFilter(["title"], "100%_test");
-        assert.equal(wildcardFilter.sqlCondition.params.query, "%100\\%\\_test%");
-        assert.match(wildcardFilter.sqlCondition.expr, /ESCAPE '\\'/);
-    });
-});
+    it('validates external URLs against SSRF targets', () => {
+        assert.equal(isSafeExternalUrl('https://photos.app.goo.gl/abc'), true)
+        assert.equal(
+            isSafeExternalUrl('https://lh3.googleusercontent.com/pw/123'),
+            true
+        )
+        assert.equal(isSafeExternalUrl('http://127.0.0.1:8090/api'), false)
+        assert.equal(isSafeExternalUrl('http://localhost/admin'), false)
+        assert.equal(
+            isSafeExternalUrl('http://169.254.169.254/latest/meta-data'),
+            false
+        )
+        assert.equal(isSafeExternalUrl('http://10.0.0.1/secret'), false)
+        assert.equal(isSafeExternalUrl('http://192.168.1.1/'), false)
+        assert.equal(isSafeExternalUrl('http://[::1]/'), false)
+        assert.equal(isSafeExternalUrl('https://user:pass@example.com/'), false)
+        assert.equal(isSafeExternalUrl('file:///etc/passwd'), false)
+    })
+
+    it('bounds createTtlCache size and evicts oldest entries', () => {
+        const cache = createTtlCache(60000, 2)
+        cache.set('a', 1)
+        cache.set('b', 2)
+        cache.set('c', 3)
+        assert.equal(cache.get('a'), undefined)
+        assert.equal(cache.get('b'), 2)
+        assert.equal(cache.get('c'), 3)
+    })
+
+    it('strips svg, math, srcdoc, non-YouTube iframes, and data URIs in sanitizeHtml', () => {
+        const dirty =
+            '<p>Hi</p><svg onload="alert(1)"><script>x</script></svg><iframe src="https://evil.com" srcdoc="<script>1</script>"></iframe><a href="data:text/html,hi">x</a>'
+        const clean = sanitizeHtml(dirty)
+        assert.equal(clean.includes('<svg'), false)
+        assert.equal(clean.includes('evil.com'), false)
+        assert.equal(clean.includes('srcdoc'), false)
+        assert.equal(clean.includes('data:text/html'), false)
+        assert.match(clean, /<p>Hi<\/p>/)
+    })
+})
