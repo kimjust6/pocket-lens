@@ -28,9 +28,10 @@
     </div>
     <% } %>
 
+    <% const homeHref = data.albumView?.id ? `/?album=${encodeURIComponent(data.albumView.id)}` : '/'; %>
     <div class="flex-1 flex items-center min-w-0">
         <a
-            href="/"
+            href="<%= homeHref %>"
             class="group flex items-center gap-2.5 sm:gap-3 min-w-0 max-w-full leading-tight font-semibold tracking-tight hover:text-accent transition-colors duration-200 no-underline text-base-content"
             aria-current="<%= data.currentPath === '/' ? 'page' : 'false' %>"
         >
@@ -67,9 +68,10 @@
     >
         <% data.socials.forEach(function(social) { %>
         <% const isBlankTarget = social.target ? social.target === '_blank' : !(social.url && social.url.startsWith('/')); %>
+        <% const socialHref = social.url === '/' && !isBlankTarget ? homeHref : social.url; %>
         <li>
             <a
-                href="<%= social.url %>"
+                href="<%= socialHref %>"
                 target="<%= isBlankTarget ? '_blank' : '_self' %>"
                 rel="<%= isBlankTarget ? 'noopener noreferrer' : '' %>"
                 aria-label="<%= social.name %>"

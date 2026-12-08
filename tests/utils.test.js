@@ -24,6 +24,7 @@ const {
 const {
     decodeHttpBody,
     isSafeExternalUrl,
+    extractDownloadFilename,
 } = require('../pb_hooks/pages/utils/http.js')
 const {
     getConfigValue,
@@ -599,5 +600,44 @@ describe('http & config helpers', () => {
             accessToken: 'acc-1',
             refreshToken: 'ref-1',
         })
+    })
+
+    it('extracts original download filenames from Content-Disposition or fallback URL', () => {
+        assert.equal(
+            extractDownloadFilename({
+                'Content-Disposition': ['attachment; filename="DSC_0123.JPG"'],
+            }),
+            'DSC_0123.JPG'
+        )
+        assert.equal(
+            extractDownloadFilename({
+                'content-disposition': [
+                    'attachment; filename="fallback.jpg"; filename*=UTF-8\'\'Half%20Dome%20Sunrise.jpg',
+                ],
+            }),
+            'Half Dome Sunrise.jpg'
+        )
+        assert.equal(
+            extractDownloadFilename(
+                {},
+                'https://example.com/photos/IMG_9876.png?size=full'
+            ),
+            'IMG_9876.png'
+        )
+        assert.equal(
+            extractDownloadFilename({
+                'Content-Disposition': [
+                    'attachment; filename="../../evil.jpg"',
+                ],
+            }),
+            'evil.jpg'
+        )
+        assert.equal(
+            extractDownloadFilename(
+                {},
+                'https://lh3.googleusercontent.com/abc=d'
+            ),
+            ''
+        )
     })
 })

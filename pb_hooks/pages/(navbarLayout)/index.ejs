@@ -170,7 +170,7 @@
     </div>
 
     <aside
-        class="flex flex-1 min-h-0 w-full flex-col border-t border-base-content/10 bg-base-200 md:flex-none md:shrink-0 md:h-full md:w-[19rem] lg:w-[22.5rem] xl:w-[25rem] md:border-t-0 md:border-l overflow-y-auto overscroll-contain"
+        class="flex flex-1 min-h-0 w-full flex-col border-t border-base-content/10 bg-base-200 md:flex-none md:shrink-0 md:h-full md:w-[22rem] lg:w-[26rem] xl:w-[30rem] 2xl:w-[34rem] md:border-t-0 md:border-l overflow-y-auto overscroll-contain"
         aria-label="Album thumbnails"
     >
         <% if (lensAlbums.length) { %>
@@ -180,7 +180,7 @@
             <h2
                 class="text-center text-sm sm:text-base font-semibold uppercase tracking-[0.2em] text-accent m-0"
             >
-                Photos
+                <%= initialQuery ? 'Search Results' : 'Photos' %>
             </h2>
             <div class="relative">
                 <label for="album-search-input" class="sr-only"
@@ -201,7 +201,34 @@
                     value="<%= initialQuery %>"
                     class="input input-sm input-bordered w-full rounded-full bg-base-100 pl-9 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-accent [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
                 />
+                <% if (initialQuery) { %>
+                <a
+                    href="/"
+                    aria-label="Clear album search"
+                    class="group absolute right-1.5 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded-full text-base-content/60 hover:bg-base-content/10 hover:text-base-content transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                    <%- include('icon.ejs', { name: 'close', iconClass: 'h-3.5 w-3.5 pointer-events-none transition-transform duration-200 group-hover:rotate-90' }) %>
+                </a>
+                <% } %>
             </div>
+            <% if (initialQuery) { %>
+            <div
+                class="flex items-center justify-between gap-2 px-0.5 text-xs text-base-content/70"
+            >
+                <span class="truncate">
+                    Results for
+                    <span class="font-semibold text-accent"
+                        >&ldquo;<%= initialQuery %>&rdquo;</span
+                    >
+                </span>
+                <span
+                    class="shrink-0 tabular-nums font-medium text-base-content/60"
+                >
+                    <%= visibleAlbums.length %>
+                    <%= visibleAlbums.length === 1 ? 'album' : 'albums' %>
+                </span>
+            </div>
+            <% } %>
         </div>
         <% if (visibleAlbums.length) { %>
         <div
@@ -264,7 +291,7 @@
                     >
                     <% if (item.formattedDate) { %>
                     <span
-                        class="block text-[10px] text-white/75 leading-tight mt-0.5"
+                        class="block text-[11px] text-white/75 leading-tight mt-0.5"
                         ><%= item.formattedDate %></span
                     >
                     <% } %>

@@ -87,7 +87,9 @@ routerAdd('GET', '/api/album-photo', (e) => {
     const { fetchAlbumImages } = require(
         `${__hooks}/pages/utils/albumScraper.js`
     )
-    const { isSafeExternalUrl } = require(`${__hooks}/pages/utils/http.js`)
+    const { isSafeExternalUrl, extractDownloadFilename } = require(
+        `${__hooks}/pages/utils/http.js`
+    )
     const MAX_ALBUM_PHOTO_BYTES = 50 * 1024 * 1024
     let post = null
     try {
@@ -119,6 +121,7 @@ routerAdd('GET', '/api/album-photo', (e) => {
         return e.json(404, { error: 'Photo not found' })
     }
 
+    let usedUrl = targetUrl
     let res = null
     try {
         res = $http.send({ url: targetUrl, method: 'GET', timeout: 30 })
@@ -141,6 +144,7 @@ routerAdd('GET', '/api/album-photo', (e) => {
         fallbackUrl !== targetUrl &&
         isSafeExternalUrl(fallbackUrl)
     ) {
+        usedUrl = fallbackUrl
         try {
             res = $http.send({ url: fallbackUrl, method: 'GET', timeout: 30 })
         } catch (err) {
@@ -167,6 +171,15 @@ routerAdd('GET', '/api/album-photo', (e) => {
         res.headers?.['content-type']?.[0] ||
         res.headers?.['Content-Type']?.[0] ||
         'image/jpeg'
+    const resolvedFilename = extractDownloadFilename(res.headers, usedUrl)
+    if (resolvedFilename) {
+        e.response
+            .header()
+            .set(
+                'Content-Disposition',
+                `attachment; filename="${resolvedFilename}"`
+            )
+    }
     e.response.header().set('Cache-Control', 'public, max-age=3600')
     return e.blob(200, contentType, res.body)
 })

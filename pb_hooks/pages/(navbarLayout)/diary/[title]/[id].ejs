@@ -47,18 +47,25 @@
 <%- include('pagenotfound.ejs') %>
 <% } else { %>
 <article
-    class="bg-base-200 py-8 sm:py-10 px-4 sm:px-6 flex-1 flex flex-col items-center justify-start"
+    class="mx-auto w-full max-w-4xl 2xl:max-w-5xl px-4 sm:px-6 py-8 sm:py-12 flex-1 flex flex-col"
 >
-    <div class="max-w-4xl 2xl:max-w-5xl flex flex-col w-full gap-0">
-        <% if (diaryView.prevPost || diaryView.nextPost) { %>
-        <nav
-            aria-label="Adjacent Diary Entries"
-            class="w-full mb-4 flex items-center justify-between gap-2 flex-wrap"
+    <nav
+        aria-label="Diary Entry Navigation"
+        class="not-prose w-full mb-5 flex items-center justify-between gap-2.5 flex-wrap"
+    >
+        <a
+            href="/diary"
+            class="btn btn-ghost bg-transparent hover:bg-base-content/10 border border-base-content/15 text-base-content hover:text-primary btn-sm gap-2 rounded-full transition-all duration-200 active:scale-[0.98]"
         >
+            <%- include('icon.ejs', { name: 'back' }) %>
+            <span>All diary entries</span>
+        </a>
+        <% if (diaryView.prevPost || diaryView.nextPost) { %>
+        <div class="flex items-center gap-2 flex-wrap ml-auto">
             <% if (diaryView.nextPost) { %>
             <a
                 href="<%= diaryView.nextPost.link %>"
-                class="inline-flex items-center gap-2 rounded-full bg-transparent hover:bg-base-content/10 border border-base-content/15 px-3.5 py-1.5 text-xs sm:text-sm no-underline transition-all duration-200 active:scale-[0.98] group max-w-full sm:max-w-[48%]"
+                class="inline-flex items-center gap-2 rounded-full bg-transparent hover:bg-base-content/10 border border-base-content/15 px-3.5 py-1.5 text-xs sm:text-sm no-underline transition-all duration-200 active:scale-[0.98] group max-w-[14rem] sm:max-w-[18rem]"
             >
                 <%- include('icon.ejs', { name: 'back', iconClass: 'shrink-0 text-accent' }) %>
                 <span
@@ -74,7 +81,7 @@
             <% if (diaryView.prevPost) { %>
             <a
                 href="<%= diaryView.prevPost.link %>"
-                class="inline-flex items-center gap-2 rounded-full bg-transparent hover:bg-base-content/10 border border-base-content/15 px-3.5 py-1.5 text-xs sm:text-sm no-underline transition-all duration-200 active:scale-[0.98] group max-w-full sm:max-w-[48%] ml-auto"
+                class="inline-flex items-center gap-2 rounded-full bg-transparent hover:bg-base-content/10 border border-base-content/15 px-3.5 py-1.5 text-xs sm:text-sm no-underline transition-all duration-200 active:scale-[0.98] group max-w-[14rem] sm:max-w-[18rem]"
             >
                 <span
                     class="font-medium text-base-content group-hover:text-primary transition-colors duration-200 truncate"
@@ -87,70 +94,79 @@
                 <%- include('icon.ejs', { name: 'next', iconClass: 'shrink-0 text-accent' }) %>
             </a>
             <% } %>
-        </nav>
+        </div>
+        <% } %>
+    </nav>
+
+    <div
+        class="w-full glass-surface border border-base-content/10 shadow-sm rounded-2xl p-6 sm:p-10"
+    >
+        <header class="border-b border-base-content/10 pb-6 mb-8">
+            <div
+                class="flex flex-wrap items-center gap-2 text-xs font-medium uppercase tracking-wider text-base-content/55 tabular-nums mb-3"
+            >
+                <% if (diaryView.formattedDate) { %>
+                <span><%= diaryView.formattedDate %></span>
+                <% } %>
+                <% if (diaryView.formattedDate && diaryView.readingTime) { %>
+                <span aria-hidden="true">·</span>
+                <% } %>
+                <% if (diaryView.readingTime) { %>
+                <span><%= diaryView.readingTime %></span>
+                <% } %>
+            </div>
+            <h1
+                class="text-3xl sm:text-4xl font-bold tracking-tight text-primary dark:text-accent leading-tight m-0"
+            >
+                <%= diaryView.title %>
+            </h1>
+            <% if (diaryView.tags && diaryView.tags.length) { %>
+            <div class="mt-4 flex flex-wrap gap-2">
+                <% diaryView.tags.forEach((tag) => { %>
+                <a
+                    href="/diary?query=<%= encodeURIComponent(tag) %>"
+                    class="badge tag-pill no-underline"
+                    ><%= tag %></a
+                >
+                <% }) %>
+            </div>
+            <% } %>
+        </header>
+
+        <% if (diaryView.coverImageUrl) { %>
+        <figure class="mb-8 not-prose">
+            <div
+                class="overflow-hidden rounded-2xl shadow-md ring-1 ring-base-content/10 bg-base-300/60"
+            >
+                <img
+                    src="<%= diaryView.coverImageUrl %>"
+                    alt="<%= diaryView.coverImageAlt || diaryView.title %>"
+                    loading="lazy"
+                    decoding="async"
+                    class="w-full max-h-[30rem] object-cover"
+                />
+            </div>
+            <% if (diaryView.coverImageAlt && diaryView.coverImageAlt !== diaryView.title) { %>
+            <figcaption
+                class="mt-2.5 text-center text-xs sm:text-sm italic text-base-content/60"
+            >
+                <%= diaryView.coverImageAlt %>
+            </figcaption>
+            <% } %>
+        </figure>
         <% } %>
 
+        <% if (diaryView.content) { %>
         <div
-            class="w-full bg-base-100 rounded-2xl p-6 sm:p-10 shadow-sm ring-1 ring-base-content/10"
+            class="prose max-w-none text-base-content leading-relaxed prose-headings:text-primary dark:prose-headings:text-accent prose-headings:tracking-tight prose-a:text-accent prose-a:no-underline hover:prose-a:underline prose-strong:text-base-content prose-blockquote:border-accent/50 prose-blockquote:text-base-content/80 prose-img:rounded-xl prose-hr:my-7"
         >
-            <a
-                href="/diary"
-                class="inline-flex items-center gap-1.5 text-xs font-medium text-base-content/60 hover:text-accent no-underline mb-4"
-            >
-                <%- include('icon.ejs', { name: 'back', iconClass: 'h-3.5 w-3.5' }) %>
-                <span>All diary entries</span>
-            </a>
-
-            <header class="mb-6">
-                <div
-                    class="flex flex-wrap items-center gap-2 text-xs text-base-content/60 mb-2"
-                >
-                    <% if (diaryView.formattedDate) { %>
-                    <span><%= diaryView.formattedDate %></span>
-                    <% } %>
-                    <% if (diaryView.formattedDate && diaryView.readingTime) { %>
-                    <span>·</span>
-                    <% } %>
-                    <% if (diaryView.readingTime) { %>
-                    <span><%= diaryView.readingTime %></span>
-                    <% } %>
-                </div>
-                <h1 class="text-3xl sm:text-4xl font-bold text-accent m-0">
-                    <%= diaryView.title %>
-                </h1>
-                <% if (diaryView.tags && diaryView.tags.length) { %>
-                <div class="mt-4 flex flex-wrap gap-2">
-                    <% diaryView.tags.forEach((tag) => { %>
-                    <a
-                        href="/diary?query=<%= encodeURIComponent(tag) %>"
-                        class="badge tag-pill no-underline"
-                        ><%= tag %></a
-                    >
-                    <% }) %>
-                </div>
-                <% } %>
-            </header>
-
-            <% if (diaryView.coverImageUrl) { %>
-            <img
-                src="<%= diaryView.coverImageUrl %>"
-                alt="<%= diaryView.coverImageAlt || diaryView.title %>"
-                loading="lazy"
-                decoding="async"
-                class="mb-8 w-full max-h-[28rem] rounded-xl object-cover"
-            />
-            <% } %>
-
-            <% if (diaryView.content) { %>
-            <div class="prose max-w-none text-base-content">
-                <%- diaryView.content %>
-            </div>
-            <% } else if (diaryView.description) { %>
-            <p class="text-base leading-relaxed text-base-content/85">
-                <%= diaryView.description %>
-            </p>
-            <% } %>
+            <%- diaryView.content %>
         </div>
+        <% } else if (diaryView.description) { %>
+        <p class="text-base leading-relaxed text-base-content/85 m-0">
+            <%= diaryView.description %>
+        </p>
+        <% } %>
     </div>
 </article>
 <% } %>

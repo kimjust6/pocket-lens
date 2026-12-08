@@ -130,7 +130,80 @@ function isSafeExternalUrl(rawUrl) {
     return true
 }
 
+/**
+ * Sanitize a candidate download filename so it contains no path separators or control characters.
+ * @param {string} rawName
+ * @returns {string}
+ */
+function sanitizeDownloadFilename(rawName) {
+    if (typeof rawName !== 'string') return ''
+    const base = rawName.split(/[\\/]/).pop() || ''
+    const clean = base
+        .replace(/[\x00-\x1f\x7f"]/g, '')
+        .replace(/^\.+/, '')
+        .trim()
+    if (!clean || clean === '.' || clean === '..') return ''
+    return clean
+}
+
+/**
+ * Extract an original filename from HTTP response headers (`Content-Disposition`) or a fallback URL.
+ * @param {Object} headers
+ * @param {string} [fallbackUrl]
+ * @returns {string}
+ */
+function extractDownloadFilename(headers, fallbackUrl = '') {
+    if (headers && typeof headers === 'object') {
+        const key = Object.keys(headers).find(
+            (k) => k.toLowerCase() === 'content-disposition'
+        )
+        const rawHeader = key ? headers[key] : ''
+        const disposition = Array.isArray(rawHeader)
+            ? String(rawHeader[0] || '')
+            : String(rawHeader || '')
+
+        const utf8Match = disposition.match(
+            /filename\*=(?:UTF-8''|utf-8'')([^;\r\n]+)/i
+        )
+        if (utf8Match) {
+            try {
+                const decoded = decodeURIComponent(
+                    utf8Match[1].trim().replace(/^["']|["']$/g, '')
+                )
+                const clean = sanitizeDownloadFilename(decoded)
+                if (clean) return clean
+            } catch (_) {}
+        }
+
+        const plainMatch = disposition.match(/filename="?([^";\r\n]+)"?/i)
+        if (plainMatch) {
+            const clean = sanitizeDownloadFilename(plainMatch[1])
+            if (clean) return clean
+        }
+    }
+
+    if (typeof fallbackUrl === 'string' && fallbackUrl) {
+        const withoutQuery = fallbackUrl.split(/[?#]/)[0] || ''
+        const segment = withoutQuery.split('/').pop() || ''
+        if (/\.[a-z0-9]{2,5}$/i.test(segment)) {
+            try {
+                const clean = sanitizeDownloadFilename(
+                    decodeURIComponent(segment)
+                )
+                if (clean) return clean
+            } catch (_) {
+                const clean = sanitizeDownloadFilename(segment)
+                if (clean) return clean
+            }
+        }
+    }
+
+    return ''
+}
+
 module.exports = {
     decodeHttpBody,
     isSafeExternalUrl,
+    sanitizeDownloadFilename,
+    extractDownloadFilename,
 }

@@ -130,6 +130,19 @@
         return !(social && social.url && social.url.startsWith('/'))
     }
 
+    function getHomeLocation(route) {
+        if (
+            (route?.name === 'album-detail' ||
+                route?.name === 'album-legacy') &&
+            route?.params?.id
+        ) {
+            const nextQuery = Object.assign({}, route.query || {})
+            nextQuery.album = String(route.params.id)
+            return { path: '/', query: nextQuery }
+        }
+        return { path: '/' }
+    }
+
     const SiteNavbar = {
         name: 'SiteNavbar',
         components: { AppIcon },
@@ -142,6 +155,11 @@
             drawerOpen: { type: Boolean, default: false },
         },
         emits: ['toggle-theme'],
+        computed: {
+            homeLocation() {
+                return getHomeLocation(this.$route)
+            },
+        },
         methods: { isSocialBlankTarget },
         template: `
             <nav class="navbar glass-surface w-full fixed bottom-0 lg:bottom-auto lg:top-0 left-0 right-0 z-40 border-t border-base-content/10 lg:border-t-0 lg:border-b px-2 sm:px-6 gap-1 sm:gap-2 navbar-persistent"
@@ -165,7 +183,7 @@
                     </label>
                 </div>
                 <div class="flex-1 flex items-center min-w-0">
-                    <router-link to="/"
+                    <router-link :to="homeLocation"
                         class="group flex items-center gap-2.5 sm:gap-3 min-w-0 max-w-full leading-tight font-semibold tracking-tight hover:text-accent transition-colors duration-200 no-underline text-base-content"
                         :aria-current="$route.path === '/' ? 'page' : null">
                         <span
@@ -188,7 +206,14 @@
                 </div>
                 <ul v-if="socials && socials.length" class="hidden lg:flex flex-none items-center gap-4 lg:gap-5 pl-3 ml-1 border-l border-base-content/10 mr-2 sm:mr-3">
                     <li v-for="social in socials" :key="social.name + ':' + social.url">
-                        <a :href="social.url"
+                        <router-link v-if="social.url === '/' && !isSocialBlankTarget(social)"
+                            :to="homeLocation"
+                            :aria-label="social.name"
+                            :title="social.name"
+                            class="flex items-center text-base-content/65 hover:text-accent transition-colors duration-200 no-underline text-xs sm:text-sm font-medium">
+                            <span>{{ social.name }}</span>
+                        </router-link>
+                        <a v-else :href="social.url"
                             :target="isSocialBlankTarget(social) ? '_blank' : '_self'"
                             :rel="isSocialBlankTarget(social) ? 'noopener noreferrer' : null"
                             :aria-label="social.name"
@@ -219,13 +244,18 @@
             navbarTitle: { type: String, default: "Through Frank's Frame" },
         },
         emits: ['close'],
+        computed: {
+            homeLocation() {
+                return getHomeLocation(this.$route)
+            },
+        },
         methods: { isSocialBlankTarget },
         template: `
             <div class="drawer-side z-50">
                 <label for="my-drawer-3" aria-label="Close sidebar navigation" class="drawer-overlay"></label>
                 <nav aria-label="Mobile Navigation" class="min-h-full w-64 max-w-[75vw] bg-base-200/95 backdrop-blur-xl border-r border-base-content/10 p-4 flex flex-col gap-3">
                     <div class="flex items-center justify-between pb-3 border-b border-base-content/10">
-                        <router-link to="/" @click="$emit('close')" class="flex items-center gap-2.5 text-sm font-semibold text-base-content no-underline">
+                        <router-link :to="homeLocation" @click="$emit('close')" class="flex items-center gap-2.5 text-sm font-semibold text-base-content no-underline">
                             <img
                                 src="/images/signature.png"
                                 alt=""
@@ -256,7 +286,13 @@
                     </div>
                     <ul v-if="socials && socials.length" class="menu p-0 gap-1">
                         <li v-for="social in socials" :key="social.name + ':' + social.url">
-                            <a :href="social.url"
+                            <router-link v-if="social.url === '/' && !isSocialBlankTarget(social)"
+                                :to="homeLocation"
+                                @click="$emit('close')"
+                                class="rounded-xl text-base-content/80 hover:bg-base-content/5">
+                                {{ social.name }}
+                            </router-link>
+                            <a v-else :href="social.url"
                                 :target="isSocialBlankTarget(social) ? '_blank' : '_self'"
                                 :rel="isSocialBlankTarget(social) ? 'noopener noreferrer' : null"
                                 @click="$emit('close')"
@@ -855,58 +891,66 @@
                 <p class="text-base mb-4">Unable to load diary entry.</p>
                 <button type="button" @click="loadEntry" class="btn btn-primary btn-sm">Retry</button>
             </div>
-            <article v-else-if="entry" class="bg-base-200 py-8 sm:py-10 px-4 sm:px-6 flex-1 flex flex-col items-center justify-start">
-                <div class="max-w-4xl 2xl:max-w-5xl flex flex-col w-full gap-0">
-                    <nav v-if="entry.prevPost || entry.nextPost" aria-label="Adjacent Diary Entries" class="w-full mb-4 flex items-center justify-between gap-2 flex-wrap">
+            <article v-else-if="entry" class="mx-auto w-full max-w-4xl 2xl:max-w-5xl px-4 sm:px-6 py-8 sm:py-12 flex-1 flex flex-col">
+                <nav aria-label="Diary Entry Navigation" class="not-prose w-full mb-5 flex items-center justify-between gap-2.5 flex-wrap">
+                    <router-link to="/diary" class="btn btn-ghost bg-transparent hover:bg-base-content/10 border border-base-content/15 text-base-content hover:text-primary btn-sm gap-2 rounded-full transition-all duration-200 active:scale-[0.98]">
+                        <app-icon name="back" />
+                        <span>All diary entries</span>
+                    </router-link>
+                    <div v-if="entry.prevPost || entry.nextPost" class="flex items-center gap-2 flex-wrap ml-auto">
                         <router-link v-if="entry.nextPost" :to="entry.nextPost.link"
-                            class="inline-flex items-center gap-2 rounded-full bg-transparent hover:bg-base-content/10 border border-base-content/15 px-3.5 py-1.5 text-xs sm:text-sm no-underline transition-all duration-200 active:scale-[0.98] group max-w-full sm:max-w-[48%]">
+                            class="inline-flex items-center gap-2 rounded-full bg-transparent hover:bg-base-content/10 border border-base-content/15 px-3.5 py-1.5 text-xs sm:text-sm no-underline transition-all duration-200 active:scale-[0.98] group max-w-[14rem] sm:max-w-[18rem]">
                             <app-icon name="back" icon-class="shrink-0 text-accent" />
                             <span class="text-[11px] font-semibold uppercase tracking-wider text-accent shrink-0">Newer</span>
                             <span class="font-medium text-base-content group-hover:text-primary transition-colors duration-200 truncate">{{ entry.nextPost.title }}</span>
                         </router-link>
                         <router-link v-if="entry.prevPost" :to="entry.prevPost.link"
-                            class="inline-flex items-center gap-2 rounded-full bg-transparent hover:bg-base-content/10 border border-base-content/15 px-3.5 py-1.5 text-xs sm:text-sm no-underline transition-all duration-200 active:scale-[0.98] group max-w-full sm:max-w-[48%] ml-auto">
+                            class="inline-flex items-center gap-2 rounded-full bg-transparent hover:bg-base-content/10 border border-base-content/15 px-3.5 py-1.5 text-xs sm:text-sm no-underline transition-all duration-200 active:scale-[0.98] group max-w-[14rem] sm:max-w-[18rem]">
                             <span class="font-medium text-base-content group-hover:text-primary transition-colors duration-200 truncate">{{ entry.prevPost.title }}</span>
                             <span class="text-[11px] font-semibold uppercase tracking-wider text-accent shrink-0">Older</span>
                             <app-icon name="next" icon-class="shrink-0 text-accent" />
                         </router-link>
-                    </nav>
-
-                    <div class="w-full bg-base-100 rounded-2xl p-6 sm:p-10 shadow-sm ring-1 ring-base-content/10">
-                        <router-link to="/diary" class="inline-flex items-center gap-1.5 text-xs font-medium text-base-content/60 hover:text-accent no-underline mb-4">
-                            <app-icon name="back" icon-class="h-3.5 w-3.5" />
-                            <span>All diary entries</span>
-                        </router-link>
-
-                        <header class="mb-6">
-                            <div class="flex flex-wrap items-center gap-2 text-xs text-base-content/60 mb-2">
-                                <span v-if="entry.formattedDate">{{ entry.formattedDate }}</span>
-                                <span v-if="entry.formattedDate && entry.readingTime">·</span>
-                                <span v-if="entry.readingTime">{{ entry.readingTime }}</span>
-                            </div>
-                            <h1 class="text-3xl sm:text-4xl font-bold text-accent m-0">{{ entry.title }}</h1>
-                            <div v-if="entry.tags && entry.tags.length" class="mt-4 flex flex-wrap gap-2">
-                                <router-link
-                                    v-for="tag in entry.tags"
-                                    :key="tag"
-                                    :to="{ path: '/diary', query: { query: tag } }"
-                                    class="badge tag-pill no-underline"
-                                >{{ tag }}</router-link>
-                            </div>
-                        </header>
-
-                        <img
-                            v-if="entry.coverImageUrl"
-                            :src="entry.coverImageUrl"
-                            :alt="entry.coverImageAlt || entry.title"
-                            loading="lazy"
-                            decoding="async"
-                            class="mb-8 w-full max-h-[28rem] rounded-xl object-cover"
-                        />
-
-                        <div v-if="entry.content" class="prose max-w-none text-base-content" v-html="entry.content"></div>
-                        <p v-else-if="entry.description" class="text-base leading-relaxed text-base-content/85">{{ entry.description }}</p>
                     </div>
+                </nav>
+
+                <div class="w-full glass-surface border border-base-content/10 shadow-sm rounded-2xl p-6 sm:p-10">
+                    <header class="border-b border-base-content/10 pb-6 mb-8">
+                        <div class="flex flex-wrap items-center gap-2 text-xs font-medium uppercase tracking-wider text-base-content/55 tabular-nums mb-3">
+                            <span v-if="entry.formattedDate">{{ entry.formattedDate }}</span>
+                            <span v-if="entry.formattedDate && entry.readingTime" aria-hidden="true">·</span>
+                            <span v-if="entry.readingTime">{{ entry.readingTime }}</span>
+                        </div>
+                        <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-primary dark:text-accent leading-tight m-0">{{ entry.title }}</h1>
+                        <div v-if="entry.tags && entry.tags.length" class="mt-4 flex flex-wrap gap-2">
+                            <router-link
+                                v-for="tag in entry.tags"
+                                :key="tag"
+                                :to="{ path: '/diary', query: { query: tag } }"
+                                class="badge tag-pill no-underline"
+                            >{{ tag }}</router-link>
+                        </div>
+                    </header>
+
+                    <figure v-if="entry.coverImageUrl" class="mb-8 not-prose">
+                        <div class="overflow-hidden rounded-2xl shadow-md ring-1 ring-base-content/10 bg-base-300/60">
+                            <img
+                                :src="entry.coverImageUrl"
+                                :alt="entry.coverImageAlt || entry.title"
+                                loading="lazy"
+                                decoding="async"
+                                class="w-full max-h-[30rem] object-cover"
+                            />
+                        </div>
+                        <figcaption
+                            v-if="entry.coverImageAlt && entry.coverImageAlt !== entry.title"
+                            class="mt-2.5 text-center text-xs sm:text-sm italic text-base-content/60"
+                        >
+                            {{ entry.coverImageAlt }}
+                        </figcaption>
+                    </figure>
+
+                    <div v-if="entry.content" class="prose max-w-none text-base-content leading-relaxed prose-headings:text-primary dark:prose-headings:text-accent prose-headings:tracking-tight prose-a:text-accent prose-a:no-underline hover:prose-a:underline prose-strong:text-base-content prose-blockquote:border-accent/50 prose-blockquote:text-base-content/80 prose-img:rounded-xl prose-hr:my-7" v-html="entry.content"></div>
+                    <p v-else-if="entry.description" class="text-base leading-relaxed text-base-content/85 m-0">{{ entry.description }}</p>
                 </div>
             </article>
         `,
@@ -1197,6 +1241,9 @@
                 typeof route?.query?.query === 'string' ? route.query.query : ''
             const searchQuery = ref(initialQuery)
             const debouncedQuery = ref(initialQuery)
+            const activeSearchQuery = computed(() =>
+                debouncedQuery.value.trim()
+            )
             const { schedule: scheduleSearch, cancel: cancelSearch } =
                 window.AlbumComposables.useDebouncedSearch(
                     (val) => applyDebouncedQuery(val),
@@ -1767,6 +1814,7 @@
                 allItems,
                 items,
                 searchQuery,
+                activeSearchQuery,
                 searchInputRef,
                 currentIndex,
                 photoIndex,
@@ -1910,11 +1958,11 @@
 
                 <aside
                     v-show="sidebarOpen"
-                    class="flex flex-1 min-h-0 w-full flex-col border-t border-base-content/10 bg-base-200 md:flex-none md:shrink-0 md:h-full md:w-[19rem] lg:w-[22.5rem] xl:w-[25rem] md:border-t-0 md:border-l overflow-y-auto overscroll-contain"
+                    class="flex flex-1 min-h-0 w-full flex-col border-t border-base-content/10 bg-base-200 md:flex-none md:shrink-0 md:h-full md:w-[22rem] lg:w-[26rem] xl:w-[30rem] 2xl:w-[34rem] md:border-t-0 md:border-l overflow-y-auto overscroll-contain"
                     aria-label="Album thumbnails"
                 >
                     <div v-if="allItems.length" class="sticky top-0 z-20 border-b border-base-content/10 bg-base-200/95 px-3 pt-3 pb-2.5 backdrop-blur-md space-y-2">
-                        <h2 class="text-center text-sm sm:text-base font-semibold uppercase tracking-[0.2em] text-accent m-0">Photos</h2>
+                        <h2 class="text-center text-sm sm:text-base font-semibold uppercase tracking-[0.2em] text-accent m-0">{{ activeSearchQuery ? 'Search Results' : 'Photos' }}</h2>
                         <div class="relative">
                             <label for="album-search-input" class="sr-only">Search albums</label>
                             <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-base-content/50">
@@ -1941,6 +1989,17 @@
                             >
                                 <app-icon name="close" icon-class="h-3.5 w-3.5 pointer-events-none transition-transform duration-200 group-hover:rotate-90" />
                             </button>
+                        </div>
+                        <div
+                            v-if="activeSearchQuery"
+                            class="flex items-center justify-between gap-2 px-0.5 text-xs text-base-content/70"
+                        >
+                            <span class="truncate">
+                                Results for <span class="font-semibold text-accent">&ldquo;{{ activeSearchQuery }}&rdquo;</span>
+                            </span>
+                            <span class="shrink-0 tabular-nums font-medium text-base-content/60">
+                                {{ items.length }} {{ items.length === 1 ? 'album' : 'albums' }}
+                            </span>
                         </div>
                     </div>
                     <div v-if="items.length" class="grid grid-cols-2 gap-2 p-2.5 flex-1 content-start" role="list" aria-label="Album thumbnails">
@@ -1979,7 +2038,7 @@
                                 class="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-2.5 pt-6 pb-2 text-left"
                             >
                                 <span class="block text-xs font-semibold text-white leading-tight line-clamp-1 drop-shadow-sm">{{ item.title }}</span>
-                                <span v-if="item.formattedDate" class="block text-[10px] text-white/75 leading-tight mt-0.5">{{ item.formattedDate }}</span>
+                                <span v-if="item.formattedDate" class="block text-[11px] text-white/75 leading-tight mt-0.5">{{ item.formattedDate }}</span>
                             </span>
                             <span
                                 class="pointer-events-none absolute inset-0 rounded-xl transition-all duration-200"

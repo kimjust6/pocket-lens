@@ -396,6 +396,53 @@
                     resetTurnstileChallenge()
                 }
 
+                function parseDownloadFilename(res, index) {
+                    const disposition =
+                        res.headers?.get?.('content-disposition') || ''
+                    const utf8Match = disposition.match(
+                        /filename\*=(?:UTF-8''|utf-8'')([^;\r\n]+)/i
+                    )
+                    if (utf8Match) {
+                        try {
+                            const decoded = decodeURIComponent(
+                                utf8Match[1].trim().replace(/^["']|["']$/g, '')
+                            )
+                            const clean = decoded
+                                .split(/[\\/]/)
+                                .pop()
+                                ?.replace(/[\x00-\x1f\x7f"]/g, '')
+                                .trim()
+                            if (clean) return clean
+                        } catch (_) {}
+                    }
+                    const plainMatch = disposition.match(
+                        /filename="?([^";\r\n]+)"?/i
+                    )
+                    if (plainMatch) {
+                        const clean = plainMatch[1]
+                            .split(/[\\/]/)
+                            .pop()
+                            ?.replace(/[\x00-\x1f\x7f"]/g, '')
+                            .trim()
+                        if (clean) return clean
+                    }
+                    const ct = (
+                        res.headers?.get?.('content-type') || ''
+                    ).toLowerCase()
+                    const ext = ct.includes('png')
+                        ? 'png'
+                        : ct.includes('webp')
+                          ? 'webp'
+                          : ct.includes('gif')
+                            ? 'gif'
+                            : ct.includes('heic')
+                              ? 'heic'
+                              : ct.includes('avif')
+                                ? 'avif'
+                                : 'jpg'
+                    return `photo-${String(index + 1).padStart(2, '0')}.${ext}`
+                }
+
                 async function startAlbumDownload(downloadToken = '') {
                     const albumId = post.value?.id
                     const albumTitle = post.value?.title
@@ -411,6 +458,7 @@
                     downloadProgress.value = `0 / ${images.length}`
                     try {
                         const files = []
+                        const usedNames = new Set()
                         const tokenParam = downloadToken
                             ? `&downloadToken=${encodeURIComponent(downloadToken)}`
                             : ''
@@ -426,9 +474,26 @@
                                     `Failed to fetch photo ${i + 1}`
                                 )
                             const buf = await res.arrayBuffer()
-                            const num = String(i + 1).padStart(2, '0')
+                            let fileName = parseDownloadFilename(res, i)
+                            if (usedNames.has(fileName)) {
+                                const dotIdx = fileName.lastIndexOf('.')
+                                const base =
+                                    dotIdx > 0
+                                        ? fileName.slice(0, dotIdx)
+                                        : fileName
+                                const ext =
+                                    dotIdx > 0 ? fileName.slice(dotIdx) : ''
+                                let counter = 2
+                                while (
+                                    usedNames.has(`${base} (${counter})${ext}`)
+                                ) {
+                                    counter++
+                                }
+                                fileName = `${base} (${counter})${ext}`
+                            }
+                            usedNames.add(fileName)
                             files.push({
-                                name: `photo-${num}.jpg`,
+                                name: fileName,
                                 data: new Uint8Array(buf),
                             })
                         }
@@ -771,10 +836,6 @@
                     preloadLightboxAdjacent(nextIdx)
                 }
 
-                function photoFilename(idx) {
-                    return `${slugifyAlbumTitle(post.value?.title)}-${String(idx + 1).padStart(2, '0')}.jpg`
-                }
-
                 let lightboxRetryTimer = null
 
                 function clearLightboxRetryTimer() {
@@ -982,7 +1043,6 @@
                     nextLightbox,
                     onLightboxTouchStart,
                     onLightboxTouchEnd,
-                    photoFilename,
                     visibleAlbumImages,
                     albumMasonryColumns,
                     hasMoreAlbumImages,
@@ -1223,7 +1283,7 @@
                                         </button>
                                         <a
                                             :href="'/api/album-photo?id=' + encodeURIComponent(post.id) + '&index=' + idx"
-                                            :download="photoFilename(idx)"
+                                            download
                                             @click.stop
                                             title="Download photo"
                                             aria-label="Download photo"
@@ -1271,7 +1331,7 @@
                                 <div class="absolute top-4 right-4 z-20 flex items-center gap-2">
                                     <a
                                         :href="'/api/album-photo?id=' + encodeURIComponent(post.id) + '&index=' + lightboxIndex"
-                                        :download="photoFilename(lightboxIndex)"
+                                        download
                                         class="btn btn-sm gap-1.5 rounded-full border-white/20 bg-black/70 text-white backdrop-blur-md hover:bg-black"
                                     >
                                         <app-icon name="download" icon-class="h-3.5 w-3.5" />
