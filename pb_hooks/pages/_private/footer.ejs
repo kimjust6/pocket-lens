@@ -1,8 +1,8 @@
 <!-- Footer -->
-<footer class="glass-surface border-t border-base-content/10 pb-16 lg:pb-0">
+<footer class="glass-surface border-t border-base-content/10 pb-20 lg:pb-0">
     <!-- Bottom Bar -->
     <div
-        class="pt-5 pb-6 lg:py-10 border-base-300 text-center text-sm text-base-content flex flex-col items-center justify-center px-6 sm:px-14 gap-3 lg:gap-4"
+        class="pt-7 pb-8 lg:py-10 border-base-300 text-center text-sm text-base-content flex flex-col items-center justify-center px-6 sm:px-14 gap-3.5 lg:gap-4"
     >
         <!-- Social Media -->
         <nav aria-label="Social media links">
@@ -16,7 +16,7 @@
                         href="<%= social.url %>"
                         target="<%= isBlankTarget ? '_blank' : '_self' %>"
                         rel="<%= isBlankTarget ? 'noopener noreferrer' : '' %>"
-                        class="font-medium text-base-content hover:text-secondary transition-colors duration-200 no-underline"
+                        class="font-medium text-base-content/80 hover:text-accent transition-colors duration-200 no-underline"
                     >
                         <%= social.name %>
                         <% if (isBlankTarget) { %>
@@ -31,11 +31,11 @@
                         target="_blank"
                         rel="noopener alternate"
                         type="application/rss+xml"
-                        class="font-medium text-base-content hover:text-secondary transition-colors duration-200 no-underline inline-flex items-center gap-1.5"
+                        class="font-medium text-base-content/80 hover:text-accent transition-colors duration-200 no-underline inline-flex items-center gap-1.5"
                         title="Subscribe via RSS"
                     >
                         <!-- prettier-ignore -->
-                        <%- include('icon.ejs', { name: 'rss', iconClass: 'w-4 h-4 inline-block text-secondary' }) %>
+                        <%- include('icon.ejs', { name: 'rss', iconClass: 'w-4 h-4 inline-block text-accent' }) %>
                         RSS
                         <span class="sr-only">(RSS Feed)</span>
                     </a>
@@ -51,7 +51,7 @@
             decoding="async"
             class="h-10 sm:h-12 w-auto object-contain dark:invert opacity-75"
         />
-        <p class="opacity-60">
+        <p class="text-xs text-base-content/55 m-0">
             <%= data.footerText || `© ${new Date().getFullYear()} Frank H. All
             rights reserved.` %>
         </p>

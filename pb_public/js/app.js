@@ -64,6 +64,7 @@
         const {
             createApp,
             ref,
+            reactive,
             shallowRef,
             computed,
             watch,
@@ -259,6 +260,11 @@
                 const ALBUM_INITIAL_BATCH = 24
                 const ALBUM_LOAD_STEP = 18
                 const lightboxIndex = ref(null)
+                const lightboxImgLoading = ref(false)
+                const lightboxRetryCount = ref(0)
+                const lightboxImgRef = ref(null)
+                const coverImgLoaded = ref(false)
+                const loadedAlbumImages = reactive({})
                 const activeMorphIndex = ref(null)
                 const visibleAlbumCount = ref(ALBUM_INITIAL_BATCH)
                 const loadMoreSentinelRef = ref(null)
@@ -767,6 +773,83 @@
                     return `${slugifyAlbumTitle(post.value?.title)}-${String(idx + 1).padStart(2, '0')}.jpg`
                 }
 
+                let lightboxRetryTimer = null
+
+                function clearLightboxRetryTimer() {
+                    if (lightboxRetryTimer) {
+                        clearTimeout(lightboxRetryTimer)
+                        lightboxRetryTimer = null
+                    }
+                }
+
+                function onLightboxImgLoad() {
+                    clearLightboxRetryTimer()
+                    lightboxImgLoading.value = false
+                }
+
+                function onLightboxImgError() {
+                    clearLightboxRetryTimer()
+                    if (!isDetailActive || lightboxIndex.value === null) return
+                    lightboxImgLoading.value = true
+                    const delay = Math.min(
+                        4000,
+                        Math.round(
+                            500 * Math.pow(1.5, lightboxRetryCount.value)
+                        )
+                    )
+                    lightboxRetryTimer = setTimeout(() => {
+                        lightboxRetryTimer = null
+                        if (!isDetailActive || lightboxIndex.value === null)
+                            return
+                        lightboxRetryCount.value += 1
+                    }, delay)
+                }
+
+                watch(lightboxIndex, (idx) => {
+                    clearLightboxRetryTimer()
+                    lightboxRetryCount.value = 0
+                    if (idx === null) {
+                        lightboxImgLoading.value = false
+                        return
+                    }
+                    lightboxImgLoading.value = true
+                    nextTick(() => {
+                        const el = lightboxImgRef.value
+                        if (el && el.complete && el.naturalWidth > 0) {
+                            lightboxImgLoading.value = false
+                        }
+                    })
+                })
+
+                let lbTouchStartX = null
+                let lbTouchStartY = null
+
+                function onLightboxTouchStart(e) {
+                    if (!e.touches || e.touches.length !== 1) return
+                    lbTouchStartX = e.touches[0].clientX
+                    lbTouchStartY = e.touches[0].clientY
+                }
+
+                function onLightboxTouchEnd(e) {
+                    if (
+                        lbTouchStartX === null ||
+                        !e.changedTouches ||
+                        !e.changedTouches.length
+                    )
+                        return
+                    const dx = e.changedTouches[0].clientX - lbTouchStartX
+                    const dy = e.changedTouches[0].clientY - lbTouchStartY
+                    lbTouchStartX = null
+                    lbTouchStartY = null
+                    if (
+                        Math.abs(dx) > 48 &&
+                        Math.abs(dx) > Math.abs(dy) * 1.3
+                    ) {
+                        if (dx < 0) nextLightbox()
+                        else prevLightbox()
+                    }
+                }
+
                 function onLightboxKeyDown(e) {
                     if (showTurnstileChallenge.value) return
                     if (lightboxIndex.value === null) return
@@ -791,6 +874,7 @@
 
                 onBeforeUnmount(() => {
                     isDetailActive = false
+                    clearLightboxRetryTimer()
                     cancelDownload()
                     window.removeEventListener('resize', updateAlbumColumnCount)
                     window.removeEventListener('keydown', onLightboxKeyDown)
@@ -804,6 +888,10 @@
                         cancelDownload()
                         lightboxIndex.value = null
                         activeMorphIndex.value = null
+                        coverImgLoaded.value = false
+                        Object.keys(loadedAlbumImages).forEach(
+                            (k) => delete loadedAlbumImages[k]
+                        )
                         downloadError.value = ''
                         setBodyScrollLock(false)
                         visibleAlbumCount.value = ALBUM_INITIAL_BATCH
@@ -878,11 +966,20 @@
                     loadPost,
                     goBack,
                     lightboxIndex,
+                    lightboxImgLoading,
+                    lightboxRetryCount,
+                    lightboxImgRef,
+                    coverImgLoaded,
+                    loadedAlbumImages,
+                    onLightboxImgLoad,
+                    onLightboxImgError,
                     activeMorphIndex,
                     openLightbox,
                     closeLightbox,
                     prevLightbox,
                     nextLightbox,
+                    onLightboxTouchStart,
+                    onLightboxTouchEnd,
                     photoFilename,
                     visibleAlbumImages,
                     albumMasonryColumns,
@@ -908,11 +1005,40 @@
             template: `
                 <not-found-view v-if="notFound" :site-name="siteName" />
                 <route-error-view v-else-if="fetchError" @retry="loadPost" />
-                <div v-else-if="loading && !post" class="bg-base-200 py-24 flex-1 flex justify-center items-start">
-                    <span class="loading loading-spinner loading-lg text-accent" role="status" aria-label="Loading post"></span>
+                <div v-else-if="loading && !post" class="bg-base-200 py-8 sm:py-10 px-4 sm:px-6 flex-1 flex flex-col items-center justify-start" role="status" aria-label="Loading album">
+                    <div class="max-w-4xl 2xl:max-w-6xl flex flex-col w-full gap-6 animate-pulse">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="h-8 w-36 rounded-full bg-base-300/80"></div>
+                            <div class="h-8 w-36 rounded-full bg-base-300/80"></div>
+                        </div>
+                        <div class="w-full aspect-video max-h-96 2xl:max-h-[30rem] rounded-2xl bg-base-300/80"></div>
+                        <div class="flex flex-col items-center gap-3 pb-6 border-b border-base-content/10">
+                            <div class="h-10 w-64 sm:w-80 rounded-xl bg-base-300/80"></div>
+                            <div class="flex gap-2">
+                                <div class="h-7 w-20 rounded-full bg-base-300/70"></div>
+                                <div class="h-7 w-24 rounded-full bg-base-300/70"></div>
+                                <div class="h-7 w-16 rounded-full bg-base-300/70"></div>
+                            </div>
+                            <div class="flex justify-between items-center w-full mt-2">
+                                <div class="flex gap-2">
+                                    <div class="h-8 w-20 rounded-full bg-base-300/70"></div>
+                                    <div class="h-8 w-32 rounded-full bg-base-300/70"></div>
+                                </div>
+                                <div class="h-4 w-28 rounded bg-base-300/70"></div>
+                            </div>
+                        </div>
+                        <div class="space-y-2.5 px-4 sm:px-8">
+                            <div class="h-4 w-full rounded bg-base-300/70"></div>
+                            <div class="h-4 w-5/6 rounded bg-base-300/70"></div>
+                            <div class="h-4 w-2/3 rounded bg-base-300/70"></div>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                            <div v-for="n in 6" :key="n" class="aspect-[3/4] rounded-xl bg-base-300/80"></div>
+                        </div>
+                    </div>
                 </div>
-                <article v-else-if="post" class="hero bg-base-200 py-8 flex-1 flex flex-col items-center justify-start">
-                    <div class="hero-content max-w-4xl 2xl:max-w-6xl flex flex-col w-full gap-0">
+                <article v-else-if="post" class="bg-base-200 py-8 sm:py-10 px-4 sm:px-6 flex-1 flex flex-col items-center justify-start">
+                    <div class="max-w-4xl 2xl:max-w-6xl flex flex-col w-full gap-0">
                         <adjacent-posts-nav
                             :prev-post="post.prevPost"
                             :next-post="post.nextPost"
@@ -921,12 +1047,17 @@
                             :is-climbing="!!post.isClimbing"
                         />
 
-                        <img v-if="post.imageUrl" :src="post.imageUrl"
-                            :srcset="post.imageSrcset || null"
-                            :sizes="post.imageSrcset ? detailSizes : null"
-                            class="rounded-xl shadow-lg w-full h-auto max-h-96 2xl:max-h-[30rem] object-cover m-0 mb-6 album-image-transition"
-                            :style="'--album-image-id: album-image-' + post.id + '; aspect-ratio: 16/9;'"
-                            :alt="post.coverImageAlt || post.title" width="896" height="504" fetchpriority="high" decoding="async" />
+                        <div v-if="post.imageUrl" class="relative w-full mb-6 rounded-2xl overflow-hidden bg-base-300/70 shadow-lg ring-1 ring-base-content/10" style="aspect-ratio: 16/9;">
+                            <div v-if="!coverImgLoaded" class="skeleton absolute inset-0 rounded-2xl pointer-events-none"></div>
+                            <img :src="post.imageUrl"
+                                :srcset="post.imageSrcset || null"
+                                :sizes="post.imageSrcset ? detailSizes : null"
+                                @load="coverImgLoaded = true"
+                                @error="coverImgLoaded = true"
+                                class="relative w-full h-full max-h-96 2xl:max-h-[30rem] object-cover m-0 album-image-transition"
+                                :style="'--album-image-id: album-image-' + post.id + '; aspect-ratio: 16/9;'"
+                                :alt="post.coverImageAlt || post.title" width="896" height="504" fetchpriority="high" decoding="async" />
+                        </div>
 
                         <div class="w-full pt-4 pb-6 border-b border-base-content/10 flex flex-col gap-4">
                             <h1 class="w-fit mx-auto text-4xl md:text-5xl font-bold text-accent leading-tight album-title-transition text-center mb-1"
@@ -955,9 +1086,10 @@
                                         type="button"
                                         :disabled="downloadingAll"
                                         @click="downloadAllPhotos"
-                                        class="btn btn-accent btn-sm gap-2 rounded-full transition-all duration-200 shadow-sm"
+                                        class="btn btn-accent btn-sm gap-2 rounded-full transition-all duration-200 shadow-sm tabular-nums"
                                     >
                                         <span v-if="downloadingAll" class="loading loading-spinner loading-xs"></span>
+                                        <app-icon v-else name="download" icon-class="h-3.5 w-3.5" />
                                         {{ downloadingAll ? 'Downloading ' + downloadProgress : 'Download All (' + post.albumImages.length + ')' }}
                                     </button>
                                     <button
@@ -969,7 +1101,7 @@
                                         Cancel
                                     </button>
                                 </div>
-                                <div class="not-prose text-right flex flex-col items-end gap-1 text-xs font-bold text-base-content/70">
+                                <div class="not-prose text-right flex flex-col items-end gap-1 text-xs font-medium text-base-content/65 tabular-nums">
                                     <div>
                                         {{ post.dateLabel }}:
                                         <time v-if="post.dateIso" :datetime="post.dateIso"><strong class="album-date-transition inline-block" :style="'--album-date-id: album-date-' + post.id">{{ post.formattedDate }}</strong></time>
@@ -1051,7 +1183,7 @@
 
                         <prose-content :content="post.cleanContent" />
 
-                        <section v-if="post.albumImages && post.albumImages.length" class="not-prose w-full px-4 sm:px-6 pb-8" aria-label="Album photos">
+                        <section v-if="post.albumImages && post.albumImages.length" class="not-prose w-full pb-8" aria-label="Album photos">
                             <div class="flex items-start gap-3">
                                 <div
                                     v-for="(colItems, colIdx) in albumMasonryColumns"
@@ -1061,9 +1193,14 @@
                                     <div
                                         v-for="{ img, idx } in colItems"
                                         :key="img.thumbUrl || idx"
-                                        v-memo="[img.thumbUrl, activeMorphIndex === idx && lightboxIndex === null]"
-                                        class="group relative overflow-hidden rounded-xl bg-base-300 shadow-sm"
+                                        v-memo="[img.thumbUrl, !!loadedAlbumImages[idx], activeMorphIndex === idx && lightboxIndex === null]"
+                                        class="group relative overflow-hidden rounded-xl bg-base-300/70 ring-1 ring-base-content/5 shadow-sm hover:shadow-md transition-shadow duration-200"
+                                        :class="{ 'min-h-[10rem]': !loadedAlbumImages[idx] }"
                                     >
+                                        <div
+                                            v-if="!loadedAlbumImages[idx]"
+                                            class="skeleton absolute inset-0 rounded-xl pointer-events-none"
+                                        ></div>
                                         <button
                                             type="button"
                                             @click="openLightbox(idx)"
@@ -1076,8 +1213,10 @@
                                                 referrerpolicy="no-referrer"
                                                 loading="lazy"
                                                 decoding="async"
+                                                @load="loadedAlbumImages[idx] = true"
+                                                @error="loadedAlbumImages[idx] = true"
                                                 :style="activeMorphIndex === idx && lightboxIndex === null ? { viewTransitionName: 'lightbox-photo' } : (!post.imageUrl && idx === 0 ? { '--album-image-id': 'album-image-' + post.id } : null)"
-                                                :class="['block w-full h-auto transition-transform duration-300 group-hover:scale-[1.03]', { 'album-image-transition': !post.imageUrl && idx === 0 }]"
+                                                :class="['relative block w-full h-auto transition-transform duration-300 group-hover:scale-[1.03]', { 'album-image-transition': !post.imageUrl && idx === 0 }]"
                                             />
                                         </button>
                                         <a
@@ -1086,9 +1225,9 @@
                                             @click.stop
                                             title="Download photo"
                                             aria-label="Download photo"
-                                            class="btn btn-circle btn-xs absolute bottom-2 right-2 border-white/20 bg-black/60 text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100 hover:bg-black"
+                                            class="btn btn-circle btn-xs absolute bottom-2 right-2 border-white/20 bg-black/60 text-white backdrop-blur-sm opacity-90 sm:opacity-0 transition-opacity duration-200 sm:group-hover:opacity-100 hover:bg-black"
                                         >
-                                            ↓
+                                            <app-icon name="download" icon-class="h-3.5 w-3.5" />
                                         </a>
                                     </div>
                                 </div>
@@ -1110,8 +1249,10 @@
                                 aria-modal="true"
                                 :aria-label="post.title + ' photo viewer'"
                                 style="view-transition-name: lightbox-overlay;"
-                                class="not-prose fixed inset-0 z-[100] flex h-screen w-screen items-center justify-center bg-black"
+                                class="not-prose fixed inset-0 z-[100] flex h-screen w-screen items-center justify-center bg-black/95"
                                 @click.self="closeLightbox"
+                                @touchstart.passive="onLightboxTouchStart"
+                                @touchend.passive="onLightboxTouchEnd"
                             >
                                 <button
                                     type="button"
@@ -1122,16 +1263,17 @@
                                     <app-icon name="back" />
                                     Back
                                 </button>
-                                <div class="pointer-events-none absolute top-4 left-1/2 z-20 -translate-x-1/2 rounded-full bg-black/70 px-3 py-1 text-xs font-medium tracking-wider text-white/90 backdrop-blur-md">
+                                <div class="pointer-events-none absolute top-4 left-1/2 z-20 -translate-x-1/2 rounded-full bg-black/70 px-3 py-1 text-xs font-medium tracking-wider text-white/90 backdrop-blur-md tabular-nums">
                                     {{ lightboxIndex + 1 }} / {{ post.albumImages.length }}
                                 </div>
                                 <div class="absolute top-4 right-4 z-20 flex items-center gap-2">
                                     <a
                                         :href="'/api/album-photo?id=' + encodeURIComponent(post.id) + '&index=' + lightboxIndex"
                                         :download="photoFilename(lightboxIndex)"
-                                        class="btn btn-sm rounded-full border-white/20 bg-black/70 text-white backdrop-blur-md hover:bg-black"
+                                        class="btn btn-sm gap-1.5 rounded-full border-white/20 bg-black/70 text-white backdrop-blur-md hover:bg-black"
                                     >
-                                        Download
+                                        <app-icon name="download" icon-class="h-3.5 w-3.5" />
+                                        <span class="hidden sm:inline">Download</span>
                                     </a>
                                     <button
                                         type="button"
@@ -1152,10 +1294,25 @@
                                 >
                                     <app-icon name="chevron-left" icon-class="h-5 w-5" />
                                 </button>
+                                <div
+                                    v-if="lightboxImgLoading"
+                                    class="pointer-events-none absolute inset-0 z-10 flex items-center justify-center px-6"
+                                    role="status"
+                                    aria-label="Loading photo"
+                                >
+                                    <div class="flex w-full max-w-2xl aspect-[3/2] items-center justify-center rounded-2xl bg-white/5 ring-1 ring-white/10 animate-pulse">
+                                        <span class="loading loading-spinner loading-md text-white/75"></span>
+                                    </div>
+                                </div>
                                 <img
+                                    v-show="!lightboxImgLoading"
+                                    ref="lightboxImgRef"
+                                    :key="lightboxIndex + '-' + lightboxRetryCount"
                                     :src="post.albumImages[lightboxIndex].fullUrl"
                                     :alt="post.title + ' photo ' + (lightboxIndex + 1)"
                                     referrerpolicy="no-referrer"
+                                    @load="onLightboxImgLoad"
+                                    @error="onLightboxImgError"
                                     style="view-transition-name: lightbox-photo;"
                                     class="max-h-full max-w-full w-auto h-auto object-contain select-none"
                                 />
@@ -1931,7 +2088,7 @@
                             <router-view :key="$route.name || $route.path"></router-view>
                         </main>
                     </div>
-                    <site-sidebar :navigation="navigation" :socials="socials" @close="drawerOpen = false" />
+                    <site-sidebar :navigation="navigation" :socials="socials" :navbar-title="navbarTitle" @close="drawerOpen = false" />
                 </div>
                 <site-footer v-if="!isFooterHiddenRoute($route.name)" :socials="socials" :current-year="currentYear" :footer-text="footerText" />
             `,

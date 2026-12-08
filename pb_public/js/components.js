@@ -183,29 +183,29 @@
                         </span>
                     </router-link>
                 </div>
-                <div class="hidden flex-none lg:flex items-center gap-6 px-2 text-sm">
+                <div class="hidden flex-none lg:flex items-center gap-1.5 px-2 text-sm">
                     <router-link v-for="item in navigation" :key="item.url" :to="item.url"
-                        class="font-medium hover:text-secondary transition-colors duration-200 no-underline text-base-content"
-                        active-class="text-accent"
+                        class="px-3 py-1.5 rounded-full font-medium transition-all duration-200 no-underline"
+                        :class="$route.path.startsWith(item.url) ? 'bg-accent/15 text-accent font-semibold' : 'text-base-content/80 hover:text-base-content hover:bg-base-content/5'"
                         :aria-current="$route.path.startsWith(item.url) ? 'page' : null">
                         {{ item.title }}
                     </router-link>
                 </div>
-                <ul v-if="socials && socials.length" class="hidden lg:flex flex-none items-center gap-4 lg:gap-5 mr-2 sm:mr-3">
+                <ul v-if="socials && socials.length" class="hidden lg:flex flex-none items-center gap-4 lg:gap-5 pl-3 ml-1 border-l border-base-content/10 mr-2 sm:mr-3">
                     <li v-for="social in socials" :key="social.name + ':' + social.url">
                         <a :href="social.url"
                             :target="isSocialBlankTarget(social) ? '_blank' : '_self'"
                             :rel="isSocialBlankTarget(social) ? 'noopener noreferrer' : null"
                             :aria-label="social.name"
                             :title="social.name"
-                            class="flex items-center text-base-content/75 hover:text-accent transition-colors duration-200 no-underline text-xs sm:text-sm font-medium">
+                            class="flex items-center text-base-content/65 hover:text-accent transition-colors duration-200 no-underline text-xs sm:text-sm font-medium">
                             <span>{{ social.name }}</span>
                         </a>
                     </li>
                 </ul>
                 <div class="flex-none">
                     <button @click="$emit('toggle-theme')" type="button"
-                        class="flex items-center justify-center group cursor-pointer bg-transparent p-2 rounded-xl border border-transparent hover:border-accent/50 transition-all duration-200"
+                        class="flex items-center justify-center group cursor-pointer bg-transparent hover:bg-base-content/5 p-2 rounded-full border border-transparent hover:border-accent/40 transition-all duration-200"
                         aria-label="Toggle theme">
                         <app-icon name="sun" svg-id="theme-icon-sun" v-show="currentTheme === 'dark'" />
                         <app-icon name="moon" svg-id="theme-icon-moon" v-show="currentTheme === 'nord'" />
@@ -217,30 +217,55 @@
 
     const SiteSidebar = {
         name: 'SiteSidebar',
+        components: { AppIcon },
         props: {
             navigation: { type: Array, default: () => [] },
             socials: { type: Array, default: () => [] },
+            navbarTitle: { type: String, default: "Through Frank's Frame" },
         },
         emits: ['close'],
         methods: { isSocialBlankTarget },
         template: `
             <div class="drawer-side z-50">
                 <label for="my-drawer-3" aria-label="Close sidebar navigation" class="drawer-overlay"></label>
-                <nav aria-label="Mobile Navigation" class="min-h-full w-56 max-w-[70vw] bg-base-200/95 backdrop-blur-md p-3 flex flex-col gap-2">
-                    <ul v-if="navigation && navigation.length" class="menu p-0">
+                <nav aria-label="Mobile Navigation" class="min-h-full w-64 max-w-[75vw] bg-base-200/95 backdrop-blur-xl border-r border-base-content/10 p-4 flex flex-col gap-3">
+                    <div class="flex items-center justify-between pb-3 border-b border-base-content/10">
+                        <router-link to="/" @click="$emit('close')" class="flex items-center gap-2.5 text-sm font-semibold text-base-content no-underline">
+                            <img
+                                src="/images/signature.png"
+                                alt=""
+                                aria-hidden="true"
+                                width="32"
+                                height="27"
+                                class="h-6 w-auto object-contain dark:invert opacity-90"
+                            />
+                            <span class="truncate">{{ navbarTitle }}</span>
+                        </router-link>
+                        <label for="my-drawer-3" aria-label="Close menu" class="btn btn-ghost btn-xs btn-circle text-base-content/60 hover:text-base-content">
+                            <app-icon name="close" icon-class="h-4 w-4" />
+                        </label>
+                    </div>
+                    <ul v-if="navigation && navigation.length" class="menu p-0 gap-1">
                         <li v-for="item in navigation" :key="item.url">
-                            <router-link :to="item.url" @click="$emit('close')">
+                            <router-link :to="item.url" @click="$emit('close')"
+                                class="rounded-xl font-medium"
+                                :class="$route.path.startsWith(item.url) ? 'bg-accent/15 text-accent font-semibold' : 'text-base-content/85 hover:bg-base-content/5'"
+                                :aria-current="$route.path.startsWith(item.url) ? 'page' : null">
                                 {{ item.title }}
                             </router-link>
                         </li>
                     </ul>
-                    <div v-if="navigation && navigation.length && socials && socials.length" class="divider my-1"></div>
-                    <ul v-if="socials && socials.length" class="menu p-0">
+                    <div v-if="navigation && navigation.length && socials && socials.length" class="divider my-0.5 opacity-50"></div>
+                    <div v-if="socials && socials.length" class="px-3 text-[11px] font-semibold uppercase tracking-wider text-base-content/45">
+                        Connect
+                    </div>
+                    <ul v-if="socials && socials.length" class="menu p-0 gap-1">
                         <li v-for="social in socials" :key="social.name + ':' + social.url">
                             <a :href="social.url"
                                 :target="isSocialBlankTarget(social) ? '_blank' : '_self'"
                                 :rel="isSocialBlankTarget(social) ? 'noopener noreferrer' : null"
-                                @click="$emit('close')">
+                                @click="$emit('close')"
+                                class="rounded-xl text-base-content/80 hover:bg-base-content/5">
                                 {{ social.name }}
                             </a>
                         </li>
@@ -260,24 +285,24 @@
         },
         methods: { isSocialBlankTarget },
         template: `
-            <footer class="glass-surface border-t border-base-content/10 pb-16 lg:pb-0">
-                <div class="pt-5 pb-6 lg:py-10 border-base-300 text-center text-sm text-base-content flex flex-col items-center justify-center px-6 sm:px-14 gap-3 lg:gap-4">
+            <footer class="glass-surface border-t border-base-content/10 pb-20 lg:pb-0">
+                <div class="pt-7 pb-8 lg:py-10 border-base-300 text-center text-sm text-base-content flex flex-col items-center justify-center px-6 sm:px-14 gap-3.5 lg:gap-4">
                     <nav aria-label="Social media links">
                         <ul class="text-base-content text-sm flex gap-6 flex-row flex-wrap justify-center items-center">
                             <li v-for="social in socials" :key="social.name">
                                 <a :href="social.url"
                                     :target="isSocialBlankTarget(social) ? '_blank' : '_self'"
                                     :rel="isSocialBlankTarget(social) ? 'noopener noreferrer' : null"
-                                    class="font-medium text-base-content hover:text-secondary transition-colors duration-200 no-underline">
+                                    class="font-medium text-base-content/80 hover:text-accent transition-colors duration-200 no-underline">
                                     {{ social.name }}
                                     <span v-if="isSocialBlankTarget(social)" class="sr-only">(opens in a new tab)</span>
                                 </a>
                             </li>
                             <li>
                                 <a href="/rss.xml" target="_blank" rel="noopener alternate" type="application/rss+xml"
-                                    class="font-medium text-base-content hover:text-secondary transition-colors duration-200 no-underline inline-flex items-center gap-1.5"
+                                    class="font-medium text-base-content/80 hover:text-accent transition-colors duration-200 no-underline inline-flex items-center gap-1.5"
                                     title="Subscribe via RSS">
-                                    <app-icon name="rss" icon-class="w-4 h-4 inline-block text-secondary" />
+                                    <app-icon name="rss" icon-class="w-4 h-4 inline-block text-accent" />
                                     RSS
                                     <span class="sr-only">(RSS Feed)</span>
                                 </a>
@@ -293,7 +318,7 @@
                         decoding="async"
                         class="h-10 sm:h-12 w-auto object-contain dark:invert opacity-75"
                     />
-                    <p class="opacity-60">{{ footerText || ('© ' + currentYear + ' Frank H. All rights reserved.') }}</p>
+                    <p class="text-xs text-base-content/55 m-0">{{ footerText || ('© ' + currentYear + ' Frank H. All rights reserved.') }}</p>
                 </div>
             </footer>
         `,
@@ -314,12 +339,15 @@
             return {}
         },
         template: `
-            <section class="flex min-h-[calc(100vh-12rem)] flex-col items-center justify-center bg-base-200 px-6 py-16 text-center">
-                <h1 class="mb-4 text-5xl font-bold text-accent">404 - Page Not Found</h1>
-                <p class="mb-6 text-lg text-base-content">
-                    Oops! The page you're looking for doesn't exist.
+            <section class="not-prose flex min-h-[calc(100vh-12rem)] flex-1 flex-col items-center justify-center bg-base-200 px-6 py-16 text-center">
+                <span class="badge badge-outline border-accent/40 text-accent text-xs font-semibold uppercase tracking-widest mb-4">
+                    404
+                </span>
+                <h1 class="mb-3 text-3xl sm:text-5xl font-bold tracking-tight text-base-content">Page Not Found</h1>
+                <p class="mb-7 max-w-md text-base text-base-content/70">
+                    The page you're looking for doesn't exist or may have moved.
                 </p>
-                <router-link to="/" class="btn btn-accent">Go Back to Home</router-link>
+                <router-link to="/" class="btn btn-accent btn-sm sm:btn-md rounded-full px-6">Go Back to Home</router-link>
             </section>
         `,
     }
@@ -352,21 +380,23 @@
             return {}
         },
         template: `
-            <div class="mx-auto max-w-4xl px-4 py-12">
-                <h1 v-if="heading" class="text-3xl font-bold mb-6 text-accent">{{ heading }}</h1>
+            <div class="mx-auto w-full max-w-4xl px-4 sm:px-6 py-10 sm:py-12">
+                <header v-if="heading" class="mb-8 border-b border-base-content/10 pb-5">
+                    <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-accent m-0">{{ heading }}</h1>
+                </header>
                 <img
                     v-if="coverImageUrl"
                     :src="coverImageUrl"
                     :alt="coverImageAlt || heading"
                     loading="lazy"
                     decoding="async"
-                    class="mb-8 w-full max-h-96 rounded-2xl object-cover shadow-md"
+                    class="mb-8 w-full max-h-96 rounded-2xl object-cover shadow-md ring-1 ring-base-content/10"
                 />
                 <div v-if="content" class="prose max-w-none text-base-content" v-html="content"></div>
-                <div v-else class="space-y-6 text-base-content">
-                    <section v-for="sec in sections" :key="sec.title">
-                        <h2 class="text-xl font-semibold text-secondary mb-2">{{ sec.title }}</h2>
-                        <p class="leading-relaxed">{{ sec.body }}</p>
+                <div v-else class="space-y-4 text-base-content">
+                    <section v-for="sec in sections" :key="sec.title" class="glass-card rounded-2xl p-5 sm:p-6">
+                        <h2 class="text-lg sm:text-xl font-semibold text-primary dark:text-accent mt-0 mb-2">{{ sec.title }}</h2>
+                        <p class="leading-relaxed text-base-content/85 m-0">{{ sec.body }}</p>
                     </section>
                 </div>
             </div>
@@ -553,11 +583,18 @@
                 </header>
 
                 <div v-if="loading" class="space-y-6">
-                    <div v-for="n in 3" :key="n" class="h-40 rounded-2xl bg-base-200 animate-pulse"></div>
+                    <div v-for="n in 3" :key="n" class="flex flex-col sm:flex-row rounded-2xl border border-base-content/10 bg-base-200/60 overflow-hidden animate-pulse">
+                        <div class="sm:w-56 shrink-0 h-36 sm:h-40 bg-base-300/70"></div>
+                        <div class="flex-1 p-5 sm:p-6 space-y-3">
+                            <div class="h-3 w-28 rounded bg-base-300/80"></div>
+                            <div class="h-5 w-2/3 rounded bg-base-300/80"></div>
+                            <div class="h-3.5 w-full rounded bg-base-300/60"></div>
+                        </div>
+                    </div>
                 </div>
                 <div v-else-if="fetchError" class="rounded-2xl border border-base-content/10 bg-base-200/50 p-10 text-center">
                     <p class="text-base font-medium text-base-content/80 mb-4">Unable to load diary entries.</p>
-                    <button type="button" @click="loadDiaries" class="btn btn-primary btn-sm">Retry</button>
+                    <button type="button" @click="loadDiaries" class="btn btn-primary btn-sm rounded-full">Retry</button>
                 </div>
                 <div v-else-if="items.length" class="space-y-6">
                     <article
@@ -583,7 +620,7 @@
                             </div>
                             <div class="flex-1 p-5 sm:p-6 flex flex-col justify-between">
                                 <div>
-                                    <div class="flex flex-wrap items-center gap-2 text-xs text-base-content/60 mb-1.5">
+                                    <div class="flex flex-wrap items-center gap-2 text-xs text-base-content/60 mb-1.5 tabular-nums">
                                         <span v-if="item.formattedDate">{{ item.formattedDate }}</span>
                                         <span v-if="item.formattedDate && item.readingTime">·</span>
                                         <span v-if="item.readingTime">{{ item.readingTime }}</span>
@@ -596,7 +633,15 @@
                                     </p>
                                 </div>
                                 <div v-if="item.tags && item.tags.length" class="mt-4 flex flex-wrap gap-1.5">
-                                    <span v-for="tag in item.tags" :key="tag" class="badge badge-sm tag-pill">{{ tag }}</span>
+                                    <span
+                                        v-for="tag in item.tags"
+                                        :key="tag"
+                                        role="button"
+                                        tabindex="0"
+                                        @click.prevent.stop="applySearchQuery(tag)"
+                                        @keydown.enter.prevent.stop="applySearchQuery(tag)"
+                                        class="badge badge-sm tag-pill"
+                                    >{{ tag }}</span>
                                 </div>
                             </div>
                         </router-link>
@@ -694,23 +739,24 @@
                 <p class="text-base mb-4">Unable to load diary entry.</p>
                 <button type="button" @click="loadEntry" class="btn btn-primary btn-sm">Retry</button>
             </div>
-            <article v-else-if="entry" class="hero bg-base-200 py-8 flex-1 flex flex-col items-center justify-start">
-                <div class="hero-content max-w-4xl 2xl:max-w-5xl flex flex-col w-full gap-0">
+            <article v-else-if="entry" class="bg-base-200 py-8 sm:py-10 px-4 sm:px-6 flex-1 flex flex-col items-center justify-start">
+                <div class="max-w-4xl 2xl:max-w-5xl flex flex-col w-full gap-0">
                     <nav v-if="entry.prevPost || entry.nextPost" aria-label="Adjacent Diary Entries" class="w-full mb-4 flex items-center justify-between gap-2 flex-wrap">
                         <router-link v-if="entry.nextPost" :to="entry.nextPost.link"
-                            class="inline-flex items-center gap-2 rounded-full bg-transparent hover:bg-base-content/10 border border-base-content/15 px-3.5 py-1.5 text-xs sm:text-sm no-underline transition-all duration-200 max-w-full sm:max-w-[48%]">
+                            class="inline-flex items-center gap-2 rounded-full bg-transparent hover:bg-base-content/10 border border-base-content/15 px-3.5 py-1.5 text-xs sm:text-sm no-underline transition-all duration-200 active:scale-[0.98] group max-w-full sm:max-w-[48%]">
                             <app-icon name="back" icon-class="shrink-0 text-accent" />
                             <span class="text-[11px] font-semibold uppercase tracking-wider text-accent shrink-0">Newer</span>
-                            <span class="font-medium text-base-content truncate">{{ entry.nextPost.title }}</span>
+                            <span class="font-medium text-base-content group-hover:text-primary transition-colors duration-200 truncate">{{ entry.nextPost.title }}</span>
                         </router-link>
                         <router-link v-if="entry.prevPost" :to="entry.prevPost.link"
-                            class="inline-flex items-center gap-2 rounded-full bg-transparent hover:bg-base-content/10 border border-base-content/15 px-3.5 py-1.5 text-xs sm:text-sm no-underline transition-all duration-200 max-w-full sm:max-w-[48%] ml-auto">
-                            <span class="font-medium text-base-content truncate">{{ entry.prevPost.title }}</span>
+                            class="inline-flex items-center gap-2 rounded-full bg-transparent hover:bg-base-content/10 border border-base-content/15 px-3.5 py-1.5 text-xs sm:text-sm no-underline transition-all duration-200 active:scale-[0.98] group max-w-full sm:max-w-[48%] ml-auto">
+                            <span class="font-medium text-base-content group-hover:text-primary transition-colors duration-200 truncate">{{ entry.prevPost.title }}</span>
                             <span class="text-[11px] font-semibold uppercase tracking-wider text-accent shrink-0">Older</span>
+                            <app-icon name="next" icon-class="shrink-0 text-accent" />
                         </router-link>
                     </nav>
 
-                    <div class="w-full bg-base-100 rounded-2xl p-6 sm:p-10 shadow-sm">
+                    <div class="w-full bg-base-100 rounded-2xl p-6 sm:p-10 shadow-sm ring-1 ring-base-content/10">
                         <router-link to="/diary" class="inline-flex items-center gap-1.5 text-xs font-medium text-base-content/60 hover:text-accent no-underline mb-4">
                             <app-icon name="back" icon-class="h-3.5 w-3.5" />
                             <span>All diary entries</span>
@@ -754,12 +800,12 @@
         name: 'RouteErrorView',
         emits: ['retry'],
         template: `
-            <section class="flex min-h-[calc(100vh-12rem)] flex-col items-center justify-center bg-base-200 px-6 py-16 text-center">
-                <h1 class="mb-4 text-4xl font-bold text-accent">Unable to load content</h1>
-                <p class="mb-6 text-lg text-base-content">
+            <section class="not-prose flex min-h-[calc(100vh-12rem)] flex-1 flex-col items-center justify-center bg-base-200 px-6 py-16 text-center">
+                <h1 class="mb-3 text-3xl sm:text-4xl font-bold tracking-tight text-accent">Unable to load content</h1>
+                <p class="mb-7 max-w-md text-base text-base-content/75">
                     Something went wrong while fetching this page. Please check your connection and try again.
                 </p>
-                <button type="button" @click="$emit('retry')" class="btn btn-primary">Retry</button>
+                <button type="button" @click="$emit('retry')" class="btn btn-primary rounded-full px-6">Retry</button>
             </section>
         `,
     }
@@ -1084,6 +1130,35 @@
             const albumPhotosMap = reactive({})
             let activeAlbumAbortController = null
             const sidebarOpen = ref(true)
+            const searchInputRef = ref(null)
+            const heroImgLoading = ref(false)
+            const heroImgRef = ref(null)
+            const loadedThumbs = reactive({})
+            let touchStartX = null
+            let touchStartY = null
+
+            function onHeroTouchStart(e) {
+                if (!e.touches || e.touches.length !== 1) return
+                touchStartX = e.touches[0].clientX
+                touchStartY = e.touches[0].clientY
+            }
+
+            function onHeroTouchEnd(e) {
+                if (
+                    touchStartX === null ||
+                    !e.changedTouches ||
+                    !e.changedTouches.length
+                )
+                    return
+                const dx = e.changedTouches[0].clientX - touchStartX
+                const dy = e.changedTouches[0].clientY - touchStartY
+                touchStartX = null
+                touchStartY = null
+                if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+                    if (dx < 0) nextPhoto()
+                    else prevPhoto()
+                }
+            }
 
             function syncUrlQuery(queryVal, albumId, photoIdx = 0) {
                 if (!route || !router) return
@@ -1290,6 +1365,24 @@
                     activeItem.value?.fullUrl ||
                     activeItem.value?.thumbUrl ||
                     ''
+            )
+
+            watch(
+                activePhotoUrl,
+                (url) => {
+                    if (!url) {
+                        heroImgLoading.value = false
+                        return
+                    }
+                    heroImgLoading.value = true
+                    nextTick(() => {
+                        const el = heroImgRef.value
+                        if (el && el.complete && el.naturalWidth > 0) {
+                            heroImgLoading.value = false
+                        }
+                    })
+                },
+                { immediate: true }
             )
             const activeAlbumLink = computed(() => {
                 const item = activeItem.value
@@ -1500,6 +1593,14 @@
                     e.target?.isContentEditable
                 )
                     return
+                if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+                    if (allItems.value.length && searchInputRef.value) {
+                        e.preventDefault()
+                        if (!sidebarOpen.value) sidebarOpen.value = true
+                        nextTick(() => searchInputRef.value?.focus())
+                    }
+                    return
+                }
                 if (e.key === 'ArrowRight') {
                     e.preventDefault()
                     nextPhoto()
@@ -1550,10 +1651,14 @@
                 allItems,
                 items,
                 searchQuery,
+                searchInputRef,
                 currentIndex,
                 photoIndex,
                 activePhotos,
                 activePhotoUrl,
+                heroImgLoading,
+                heroImgRef,
+                loadedThumbs,
                 activeAlbumLink,
                 sidebarOpen,
                 activeItem,
@@ -1565,6 +1670,8 @@
                 nextPhoto,
                 prevPhoto,
                 toggleSidebar,
+                onHeroTouchStart,
+                onHeroTouchEnd,
             }
         },
         template: `
@@ -1572,7 +1679,13 @@
                 <div
                     class="lens-hero-container relative w-full aspect-[4/3] sm:aspect-[16/10] max-h-[45dvh] shrink-0 md:aspect-auto md:max-h-none md:shrink md:flex-1 md:h-full md:min-h-0 bg-base-200 dark:bg-neutral overflow-hidden select-none"
                     :class="{ 'flex-1 aspect-auto max-h-none h-full': !sidebarOpen }"
+                    @touchstart.passive="onHeroTouchStart"
+                    @touchend.passive="onHeroTouchEnd"
                 >
+                    <div
+                        v-if="activePhotoUrl && heroImgLoading"
+                        class="skeleton pointer-events-none absolute inset-0 rounded-none"
+                    ></div>
                     <router-link
                         v-if="activeItem && activeAlbumLink"
                         :to="activeAlbumLink"
@@ -1582,10 +1695,13 @@
                     >
                         <img
                             v-if="activePhotoUrl"
+                            ref="heroImgRef"
                             :src="activePhotoUrl"
                             :alt="activeItem.title + (activePhotos.length > 1 ? ' (' + (photoIndex + 1) + '/' + activePhotos.length + ')' : '')"
                             referrerpolicy="no-referrer"
                             decoding="async"
+                            @load="heroImgLoading = false"
+                            @error="heroImgLoading = false"
                             :style="{ objectPosition: activeItem.position || 'center', '--album-image-id': 'album-image-' + activeItem.id }"
                             class="album-image-transition absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]"
                         />
@@ -1593,9 +1709,12 @@
                     </router-link>
                     <img
                         v-else-if="activeItem && activePhotoUrl"
+                        ref="heroImgRef"
                         :src="activePhotoUrl"
                         :alt="activeItem.title"
                         referrerpolicy="no-referrer"
+                        @load="heroImgLoading = false"
+                        @error="heroImgLoading = false"
                         :style="{ objectPosition: activeItem.position || 'center' }"
                         class="absolute inset-0 h-full w-full object-cover"
                     />
@@ -1655,13 +1774,19 @@
 
                     <div v-if="activeItem" class="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-base-100/95 via-base-100/70 to-transparent px-4 pt-12 pb-4 sm:px-8 sm:pt-20 sm:pb-8 text-base-content dark:text-white">
                         <div class="max-w-2xl select-none">
-                            <p v-if="activeItem.formattedDate || activePhotos.length > 1" class="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-base-content/70 dark:text-white/70 mb-0.5 sm:mb-1 dark:drop-shadow-sm">
+                            <p v-if="activeItem.formattedDate || activePhotos.length > 1" class="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-base-content/70 dark:text-white/70 mb-0.5 sm:mb-1 dark:drop-shadow-sm tabular-nums">
                                 <span v-if="activeItem.formattedDate" class="album-date-transition inline-block" :style="'--album-date-id: album-date-' + activeItem.id">{{ activeItem.formattedDate }}</span>
                                 <span v-if="activeItem.formattedDate && activePhotos.length > 1" class="mx-1.5 opacity-60">·</span>
                                 <span v-if="activePhotos.length > 1">Photo {{ photoIndex + 1 }} / {{ activePhotos.length }}</span>
                             </p>
-                            <h1 class="album-title-transition w-fit text-lg sm:text-2xl font-bold tracking-tight text-primary dark:text-accent dark:drop-shadow-sm"
-                                :style="'--album-title-id: album-title-' + activeItem.id">{{ activeItem.title }}</h1>
+                            <div class="flex items-center gap-2.5 flex-wrap">
+                                <h1 class="album-title-transition w-fit text-lg sm:text-2xl font-bold tracking-tight text-primary dark:text-accent dark:drop-shadow-sm"
+                                    :style="'--album-title-id: album-title-' + activeItem.id">{{ activeItem.title }}</h1>
+                                <span v-if="activeAlbumLink" class="hidden sm:inline-flex items-center gap-1 rounded-full bg-base-100/70 dark:bg-black/40 backdrop-blur-md border border-base-content/15 dark:border-white/15 px-2.5 py-0.5 text-[11px] font-medium text-base-content/80 dark:text-white/85">
+                                    <span>Open</span>
+                                    <app-icon name="next" icon-class="h-3 w-3" />
+                                </span>
+                            </div>
                             <p v-if="activeItem.description" class="mt-0.5 sm:mt-1 text-xs sm:text-base text-base-content/85 dark:text-white/85 dark:drop-shadow-sm line-clamp-2">{{ activeItem.description }}</p>
                         </div>
                     </div>
@@ -1679,6 +1804,7 @@
                                 <app-icon name="search" />
                             </span>
                             <input
+                                ref="searchInputRef"
                                 id="album-search-input"
                                 v-model="searchQuery"
                                 type="search"
@@ -1700,19 +1826,24 @@
                             </button>
                         </div>
                     </div>
-                    <div v-if="items.length" class="grid grid-cols-2 gap-0 flex-1 content-start" role="list" aria-label="Album thumbnails">
+                    <div v-if="items.length" class="grid grid-cols-2 gap-2 p-2.5 flex-1 content-start" role="list" aria-label="Album thumbnails">
                         <button
                             v-for="(item, idx) in items"
                             :key="item.id"
-                            v-memo="[item.id, idx === currentIndex]"
+                            v-memo="[item.id, idx === currentIndex, !!loadedThumbs[item.id]]"
                             type="button"
                             role="listitem"
                             @click="selectSlide(idx)"
                             :aria-label="'View ' + item.title"
                             :aria-current="idx === currentIndex ? 'true' : null"
                             :style="{ viewTransitionName: 'lens-thumb-' + item.id }"
-                            class="group relative aspect-[3/2] w-full overflow-hidden bg-base-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                            class="group relative aspect-[3/2] w-full overflow-hidden rounded-xl bg-base-300 transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                            :class="idx === currentIndex ? 'ring-2 ring-accent ring-offset-2 ring-offset-base-200 shadow-md' : 'hover:shadow-md'"
                         >
+                            <div
+                                v-if="item.thumbUrl && !loadedThumbs[item.id]"
+                                class="skeleton pointer-events-none absolute inset-0 rounded-xl"
+                            ></div>
                             <img
                                 v-if="item.thumbUrl"
                                 :src="item.thumbUrl"
@@ -1720,7 +1851,9 @@
                                 referrerpolicy="no-referrer"
                                 loading="lazy"
                                 decoding="async"
-                                class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                @load="loadedThumbs[item.id] = true"
+                                @error="loadedThumbs[item.id] = true"
+                                class="relative h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                             />
                             <div v-else class="flex h-full w-full items-center justify-center p-2 text-center text-xs font-medium text-base-content/70">
                                 {{ item.title }}
@@ -1732,8 +1865,8 @@
                                 <span v-if="item.formattedDate" class="block text-[10px] text-white/75 leading-tight mt-0.5">{{ item.formattedDate }}</span>
                             </span>
                             <span
-                                class="pointer-events-none absolute inset-0 transition-all duration-200"
-                                :class="idx === currentIndex ? 'ring-2 ring-inset ring-accent bg-accent/10' : 'bg-black/20 group-hover:bg-transparent'"
+                                class="pointer-events-none absolute inset-0 rounded-xl transition-all duration-200"
+                                :class="idx === currentIndex ? 'bg-accent/10' : 'bg-black/15 group-hover:bg-transparent'"
                             ></span>
                         </button>
                     </div>

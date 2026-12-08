@@ -2,13 +2,26 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+    html {
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        text-rendering: optimizeLegibility;
+    }
+
+    ::selection {
+        background-color: oklch(var(--a) / 0.25);
+        color: oklch(var(--bc));
+    }
+}
+
 @layer components {
     .glass-surface {
-        @apply dark:bg-base-300/70 bg-base-300/60 backdrop-blur-xl;
+        @apply dark:bg-base-300/75 bg-base-300/65 backdrop-blur-xl;
     }
 
     .glass-card {
-        @apply glass-surface hover:bg-base-300/70 dark:hover:bg-base-300/90 transition-all duration-300 border border-secondary/20 hover:border-secondary/50;
+        @apply glass-surface hover:bg-base-300/80 dark:hover:bg-base-300/90 transition-all duration-300 border border-base-content/10 hover:border-secondary/40 shadow-sm hover:shadow-md;
     }
 
     .glass-nav-btn {
@@ -27,7 +40,7 @@
     }
 
     .tag-pill {
-        @apply bg-base-100/60 backdrop-blur-md border border-accent/30 shadow-md text-base-content text-nowrap hover:bg-accent hover:text-accent-content hover:border-accent hover:shadow-lg hover:shadow-accent/30 hover:-translate-y-0.5 hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer z-10 relative;
+        @apply bg-base-100/70 backdrop-blur-md border border-accent/25 shadow-sm text-base-content text-nowrap hover:bg-accent hover:text-accent-content hover:border-accent hover:shadow-md hover:shadow-accent/25 hover:-translate-y-0.5 hover:scale-[1.03] active:scale-95 transition-all duration-200 cursor-pointer z-10 relative;
     }
 
     .location-pill {
@@ -222,6 +235,19 @@ html.vt-local-active .lens-hero-container .album-date-transition {
     z-index: 100;
 }
 
+::view-transition-old(lightbox-overlay) {
+    animation: vt-lightbox-out 0.18s ease-out forwards;
+}
+
+@keyframes vt-lightbox-out {
+    from {
+        opacity: 1;
+    }
+    to {
+        opacity: 0;
+    }
+}
+
 ::view-transition-group(lightbox-photo) {
     z-index: 110;
     animation-duration: 0.3s;
@@ -264,22 +290,13 @@ html.vt-local-active .lens-hero-container .album-date-transition {
     animation-fill-mode: both;
 }
 
-/* Crisp & Fast Root Page Transitions (No Vertical Shift) */
+/* Crisp & Fast Root Page Transitions (No Opacity Dip / Blink) */
 ::view-transition-old(root) {
-    animation: vt-page-out 0.15s ease-out forwards;
+    animation: none;
 }
 
 ::view-transition-new(root) {
-    animation: vt-page-in 0.2s ease-in forwards;
-}
-
-@keyframes vt-page-out {
-    from {
-        opacity: 1;
-    }
-    to {
-        opacity: 0;
-    }
+    animation: vt-page-in 0.18s ease-out both;
 }
 
 @keyframes vt-page-in {
@@ -453,6 +470,36 @@ iframe {
 
 .prose iframe {
     max-width: 100%;
+    border-radius: 0.75rem;
+}
+
+.prose a:not(.no-underline):not(.btn) {
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
+    text-decoration-color: oklch(var(--a) / 0.45);
+    transition:
+        text-decoration-color 0.2s ease,
+        color 0.2s ease;
+}
+
+.prose a:not(.no-underline):not(.btn):hover {
+    text-decoration-color: oklch(var(--a) / 1);
+}
+
+.prose blockquote {
+    border-left-width: 3px;
+    border-left-color: oklch(var(--a) / 0.6);
+    background-color: oklch(var(--b2) / 0.5);
+    padding: 0.75rem 1.25rem;
+    border-radius: 0 0.75rem 0.75rem 0;
+    font-style: normal;
+}
+
+.prose hr {
+    border-color: oklch(var(--bc) / 0.1);
+}
+
+.prose img {
     border-radius: 0.75rem;
 }
 

@@ -11,17 +11,17 @@
             class="btn btn-square btn-sm sm:btn-md btn-ghost group"
         >
             <span
-                class="relative flex h-5 w-5 flex-col items-center justify-center gap-1"
+                class="relative flex h-5 w-4 items-center justify-center"
                 aria-hidden="true"
             >
                 <span
-                    class="block h-0.5 w-4 rounded-full bg-current transition-all duration-200"
+                    class="absolute left-0 h-[1.75px] w-4 -translate-y-1.5 rounded-full bg-current transition-all duration-200 ease-out"
                 ></span>
                 <span
-                    class="block h-0.5 w-4 rounded-full bg-current transition-all duration-200"
+                    class="absolute left-0 h-[1.75px] w-2.5 rounded-full bg-current transition-all duration-200 ease-out group-hover:w-4"
                 ></span>
                 <span
-                    class="block h-0.5 w-4 rounded-full bg-current transition-all duration-200"
+                    class="absolute left-0 h-[1.75px] w-1.5 translate-y-1.5 rounded-full bg-current transition-all duration-200 ease-out group-hover:w-3"
                 ></span>
             </span>
         </label>
@@ -54,12 +54,12 @@
             </span>
         </a>
     </div>
-    <div class="hidden flex-none lg:flex items-center gap-6 px-2 text-sm">
+    <div class="hidden flex-none lg:flex items-center gap-1.5 px-2 text-sm">
         <% (data.navigation || []).forEach(function(item) { %> <% const isActive
         = data.currentPath && data.currentPath.startsWith(item.url); %>
         <a
             href="<%= item.url %>"
-            class="font-medium text-base-content hover:text-secondary transition-colors duration-200 no-underline<%= isActive ? ' text-accent' : '' %>"
+            class="px-3 py-1.5 rounded-full font-medium transition-all duration-200 no-underline <%= isActive ? 'bg-accent/15 text-accent font-semibold' : 'text-base-content/80 hover:text-base-content hover:bg-base-content/5' %>"
             aria-current="<%= isActive ? 'page' : 'false' %>"
         >
             <%= item.title %>
@@ -68,7 +68,7 @@
     </div>
     <% if (data.socials && data.socials.length) { %>
     <ul
-        class="hidden lg:flex flex-none items-center gap-4 lg:gap-5 mr-2 sm:mr-3"
+        class="hidden lg:flex flex-none items-center gap-4 lg:gap-5 pl-3 ml-1 border-l border-base-content/10 mr-2 sm:mr-3"
     >
         <% data.socials.forEach(function(social) { %>
         <% const isBlankTarget = social.target ? social.target === '_blank' : !(social.url && social.url.startsWith('/')); %>
@@ -79,7 +79,7 @@
                 rel="<%= isBlankTarget ? 'noopener noreferrer' : '' %>"
                 aria-label="<%= social.name %>"
                 title="<%= social.name %>"
-                class="flex items-center text-base-content/75 hover:text-accent transition-colors duration-200 no-underline text-xs sm:text-sm font-medium"
+                class="flex items-center text-base-content/65 hover:text-accent transition-colors duration-200 no-underline text-xs sm:text-sm font-medium"
             >
                 <span><%= social.name %></span>
             </a>
@@ -91,7 +91,7 @@
         <button
             onclick="toggleTheme()"
             type="button"
-            class="flex items-center justify-center group cursor-pointer bg-transparent p-2 rounded-xl border border-transparent hover:border-accent/50 transition-all duration-200"
+            class="flex items-center justify-center group cursor-pointer bg-transparent hover:bg-base-content/5 p-2 rounded-full border border-transparent hover:border-accent/40 transition-all duration-200"
             aria-label="Toggle theme"
         >
             <%- include('icon.ejs', { name: 'sun', svgId: 'theme-icon-sun',

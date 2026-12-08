@@ -47,11 +47,9 @@
 <%- include('pagenotfound.ejs') %>
 <% } else { %>
 <article
-    class="hero bg-base-200 py-8 flex-1 flex flex-col items-center justify-start"
+    class="bg-base-200 py-8 sm:py-10 px-4 sm:px-6 flex-1 flex flex-col items-center justify-start"
 >
-    <div
-        class="hero-content max-w-4xl 2xl:max-w-5xl flex flex-col w-full gap-0"
-    >
+    <div class="max-w-4xl 2xl:max-w-5xl flex flex-col w-full gap-0">
         <% if (diaryView.prevPost || diaryView.nextPost) { %>
         <nav
             aria-label="Adjacent Diary Entries"
@@ -60,14 +58,15 @@
             <% if (diaryView.nextPost) { %>
             <a
                 href="<%= diaryView.nextPost.link %>"
-                class="inline-flex items-center gap-2 rounded-full bg-transparent hover:bg-base-content/10 border border-base-content/15 px-3.5 py-1.5 text-xs sm:text-sm no-underline transition-all duration-200 max-w-full sm:max-w-[48%]"
+                class="inline-flex items-center gap-2 rounded-full bg-transparent hover:bg-base-content/10 border border-base-content/15 px-3.5 py-1.5 text-xs sm:text-sm no-underline transition-all duration-200 active:scale-[0.98] group max-w-full sm:max-w-[48%]"
             >
                 <%- include('icon.ejs', { name: 'back', iconClass: 'shrink-0 text-accent' }) %>
                 <span
                     class="text-[11px] font-semibold uppercase tracking-wider text-accent shrink-0"
                     >Newer</span
                 >
-                <span class="font-medium text-base-content truncate"
+                <span
+                    class="font-medium text-base-content group-hover:text-primary transition-colors duration-200 truncate"
                     ><%= diaryView.nextPost.title %></span
                 >
             </a>
@@ -75,21 +74,25 @@
             <% if (diaryView.prevPost) { %>
             <a
                 href="<%= diaryView.prevPost.link %>"
-                class="inline-flex items-center gap-2 rounded-full bg-transparent hover:bg-base-content/10 border border-base-content/15 px-3.5 py-1.5 text-xs sm:text-sm no-underline transition-all duration-200 max-w-full sm:max-w-[48%] ml-auto"
+                class="inline-flex items-center gap-2 rounded-full bg-transparent hover:bg-base-content/10 border border-base-content/15 px-3.5 py-1.5 text-xs sm:text-sm no-underline transition-all duration-200 active:scale-[0.98] group max-w-full sm:max-w-[48%] ml-auto"
             >
-                <span class="font-medium text-base-content truncate"
+                <span
+                    class="font-medium text-base-content group-hover:text-primary transition-colors duration-200 truncate"
                     ><%= diaryView.prevPost.title %></span
                 >
                 <span
                     class="text-[11px] font-semibold uppercase tracking-wider text-accent shrink-0"
                     >Older</span
                 >
+                <%- include('icon.ejs', { name: 'next', iconClass: 'shrink-0 text-accent' }) %>
             </a>
             <% } %>
         </nav>
         <% } %>
 
-        <div class="w-full bg-base-100 rounded-2xl p-6 sm:p-10 shadow-sm">
+        <div
+            class="w-full bg-base-100 rounded-2xl p-6 sm:p-10 shadow-sm ring-1 ring-base-content/10"
+        >
             <a
                 href="/diary"
                 class="inline-flex items-center gap-1.5 text-xs font-medium text-base-content/60 hover:text-accent no-underline mb-4"

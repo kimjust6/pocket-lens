@@ -12,9 +12,15 @@
         pageTitle: `${pageDef.heading} | ${data.siteName}`,
     }
 </script>
-<div class="mx-auto max-w-4xl px-4 py-12">
+<div class="mx-auto w-full max-w-4xl px-4 sm:px-6 py-10 sm:py-12">
     <% if (pageDef.heading) { %>
-    <h1 class="text-3xl font-bold mb-6 text-accent"><%= pageDef.heading %></h1>
+    <header class="mb-8 border-b border-base-content/10 pb-5">
+        <h1
+            class="text-3xl sm:text-4xl font-bold tracking-tight text-accent m-0"
+        >
+            <%= pageDef.heading %>
+        </h1>
+    </header>
     <% } %>
     <% if (pageDef.coverImageUrl) { %>
     <img
@@ -22,19 +28,23 @@
         alt="<%= pageDef.coverImageAlt || pageDef.heading %>"
         loading="lazy"
         decoding="async"
-        class="mb-8 w-full max-h-96 rounded-2xl object-cover shadow-md"
+        class="mb-8 w-full max-h-96 rounded-2xl object-cover shadow-md ring-1 ring-base-content/10"
     />
     <% } %>
     <% if (pageDef.content) { %>
     <div class="prose max-w-none text-base-content"><%- pageDef.content %></div>
     <% } else { %>
-    <div class="space-y-6 text-base-content">
+    <div class="space-y-4 text-base-content">
         <% (pageDef.sections || []).forEach((sec) => { %>
-        <section>
-            <h2 class="text-xl font-semibold text-secondary mb-2">
+        <section class="glass-card rounded-2xl p-5 sm:p-6">
+            <h2
+                class="text-lg sm:text-xl font-semibold text-primary dark:text-accent mt-0 mb-2"
+            >
                 <%= sec.title %>
             </h2>
-            <p class="leading-relaxed"><%= sec.body %></p>
+            <p class="leading-relaxed text-base-content/85 m-0">
+                <%= sec.body %>
+            </p>
         </section>
         <% }) %>
     </div>

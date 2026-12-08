@@ -6,13 +6,47 @@
     ></label>
     <nav
         aria-label="Mobile Navigation"
-        class="min-h-full w-56 max-w-[70vw] bg-base-200/95 backdrop-blur-md p-3 flex flex-col gap-2"
+        class="min-h-full w-64 max-w-[75vw] bg-base-200/95 backdrop-blur-xl border-r border-base-content/10 p-4 flex flex-col gap-3"
     >
+        <div
+            class="flex items-center justify-between pb-3 border-b border-base-content/10"
+        >
+            <a
+                href="/"
+                data-close-drawer
+                class="flex items-center gap-2.5 text-sm font-semibold text-base-content no-underline"
+            >
+                <img
+                    src="/images/signature.png"
+                    alt=""
+                    aria-hidden="true"
+                    width="32"
+                    height="27"
+                    class="h-6 w-auto object-contain dark:invert opacity-90"
+                />
+                <span class="truncate"
+                    ><%= data.navbarTitle || "Through Frank's Frame" %></span
+                >
+            </a>
+            <label
+                for="my-drawer-3"
+                aria-label="Close menu"
+                class="btn btn-ghost btn-xs btn-circle text-base-content/60 hover:text-base-content"
+            >
+                <%- include('icon.ejs', { name: 'close', iconClass: 'h-4 w-4' }) %>
+            </label>
+        </div>
         <% if (data.navigation && data.navigation.length) { %>
-        <ul class="menu p-0">
-            <% data.navigation.forEach(function(item) { %>
+        <ul class="menu p-0 gap-1">
+            <% data.navigation.forEach(function(item) { %> <% const isActive =
+            data.currentPath && data.currentPath.startsWith(item.url); %>
             <li>
-                <a href="<%= item.url %>" data-close-drawer>
+                <a
+                    href="<%= item.url %>"
+                    data-close-drawer
+                    class="rounded-xl font-medium <%= isActive ? 'bg-accent/15 text-accent font-semibold' : 'text-base-content/85 hover:bg-base-content/5' %>"
+                    aria-current="<%= isActive ? 'page' : 'false' %>"
+                >
                     <%= item.title %>
                 </a>
             </li>
@@ -20,10 +54,15 @@
         </ul>
         <% } %>
         <% if (data.navigation && data.navigation.length && data.socials && data.socials.length) { %>
-        <div class="divider my-1"></div>
+        <div class="divider my-0.5 opacity-50"></div>
         <% } %>
         <% if (data.socials && data.socials.length) { %>
-        <ul class="menu p-0">
+        <div
+            class="px-3 text-[11px] font-semibold uppercase tracking-wider text-base-content/45"
+        >
+            Connect
+        </div>
+        <ul class="menu p-0 gap-1">
             <% data.socials.forEach(function(social) { %> <% const isBlankTarget
             = social.target ? social.target === '_blank' : !(social.url &&
             social.url.startsWith('/')); %>
@@ -33,6 +72,7 @@
                     target="<%= isBlankTarget ? '_blank' : '_self' %>"
                     rel="<%= isBlankTarget ? 'noopener noreferrer' : '' %>"
                     data-close-drawer
+                    class="rounded-xl text-base-content/80 hover:bg-base-content/5"
                 >
                     <%= social.name %>
                 </a>

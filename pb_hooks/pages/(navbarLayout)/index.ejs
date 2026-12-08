@@ -96,7 +96,7 @@
             <div class="max-w-2xl select-none">
                 <% if (activeItem.formattedDate) { %>
                 <p
-                    class="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-base-content/70 dark:text-white/70 mb-0.5 sm:mb-1 dark:drop-shadow-sm"
+                    class="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-base-content/70 dark:text-white/70 mb-0.5 sm:mb-1 dark:drop-shadow-sm tabular-nums"
                 >
                     <span
                         class="album-date-transition inline-block"
@@ -105,12 +105,24 @@
                     >
                 </p>
                 <% } %>
-                <h1
-                    class="album-title-transition w-fit text-lg sm:text-2xl font-bold tracking-tight text-primary dark:text-accent dark:drop-shadow-sm"
-                    style="--album-title-id: album-title-<%= activeItem.id %>"
-                >
-                    <%= activeItem.title %>
-                </h1>
+                <div class="flex items-center gap-2.5 flex-wrap">
+                    <h1
+                        class="album-title-transition w-fit text-lg sm:text-2xl font-bold tracking-tight text-primary dark:text-accent dark:drop-shadow-sm"
+                        style="
+                            --album-title-id: album-title-<%= activeItem.id %>;
+                        "
+                    >
+                        <%= activeItem.title %>
+                    </h1>
+                    <% if (activeItem.postUrl) { %>
+                    <span
+                        class="hidden sm:inline-flex items-center gap-1 rounded-full bg-base-100/70 dark:bg-black/40 backdrop-blur-md border border-base-content/15 dark:border-white/15 px-2.5 py-0.5 text-[11px] font-medium text-base-content/80 dark:text-white/85"
+                    >
+                        <span>Open</span>
+                        <%- include('icon.ejs', { name: 'next', iconClass: 'h-3 w-3' }) %>
+                    </span>
+                    <% } %>
+                </div>
                 <% if (activeItem.description) { %>
                 <p
                     class="mt-0.5 sm:mt-1 text-xs sm:text-base text-base-content/85 dark:text-white/85 dark:drop-shadow-sm line-clamp-2"
@@ -188,7 +200,7 @@
         </div>
         <% if (visibleAlbums.length) { %>
         <div
-            class="grid grid-cols-2 gap-0 flex-1 content-start"
+            class="grid grid-cols-2 gap-2 p-2.5 flex-1 content-start"
             role="list"
             aria-label="Album thumbnails"
         >
@@ -196,7 +208,7 @@
             <div
                 role="listitem"
                 style="view-transition-name: lens-thumb-<%= item.id %>"
-                class="group relative aspect-[3/2] w-full overflow-hidden bg-base-300"
+                class="group relative aspect-[3/2] w-full overflow-hidden rounded-xl bg-base-300 transition-all duration-200 <%= idx === activeIdx ? 'ring-2 ring-accent ring-offset-2 ring-offset-base-200 shadow-md' : 'hover:shadow-md' %>"
             >
                 <% if (item.postUrl) { %>
                 <a
@@ -253,7 +265,7 @@
                     <% } %>
                 </span>
                 <span
-                    class="pointer-events-none absolute inset-0 transition-all duration-200 <%= idx === activeIdx ? 'ring-2 ring-inset ring-accent bg-accent/10' : 'bg-black/20 group-hover:bg-transparent' %>"
+                    class="pointer-events-none absolute inset-0 rounded-xl transition-all duration-200 <%= idx === activeIdx ? 'bg-accent/10' : 'bg-black/15 group-hover:bg-transparent' %>"
                 ></span>
             </div>
             <% }); %>

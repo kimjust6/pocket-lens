@@ -27,15 +27,12 @@
 <%- include('pagenotfound.ejs') %>
 <% } else { %>
 <article
-    class="hero bg-base-200 py-8 flex-1 flex flex-col items-center justify-start"
+    class="bg-base-200 py-8 sm:py-10 px-4 sm:px-6 flex-1 flex flex-col items-center justify-start"
 >
-    <div
-        class="hero-content max-w-4xl 2xl:max-w-6xl flex flex-col w-full gap-0"
-    >
-        <% if (albumView.prevPost || albumView.nextPost) { %>
-        <% const
-        adjacentCards=[ { item: albumView.nextPost, label: albumView.nextLabel ||
-        'Newer Album' , isRight: false }, { item: albumView.prevPost, label:
+    <div class="max-w-4xl 2xl:max-w-6xl flex flex-col w-full gap-0">
+        <% if (albumView.prevPost || albumView.nextPost) { %> <% const
+        adjacentCards=[ { item: albumView.nextPost, label: albumView.nextLabel
+        || 'Newer Album' , isRight: false }, { item: albumView.prevPost, label:
         albumView.prevLabel || 'Older Album' , isRight: true }, ]; %>
         <nav
             aria-label="Adjacent Posts"
@@ -88,7 +85,7 @@
             src="<%= albumView.imageUrl %>"
             srcset="<%= albumView.imageSrcset %>"
             sizes="<%= IMAGE_SIZES.detail %>"
-            class="rounded-xl shadow-lg w-full h-auto max-h-96 2xl:max-h-[30rem] object-cover m-0 mb-6 album-image-transition"
+            class="rounded-2xl shadow-lg ring-1 ring-base-content/10 w-full h-auto max-h-96 2xl:max-h-[30rem] object-cover m-0 mb-6 album-image-transition"
             style="
                 --album-image-id: album-image-<%= albumView.id %>;
                 aspect-ratio: 16/9;
@@ -102,7 +99,7 @@
         <% } else { %>
         <img
             src="<%= albumView.imageUrl %>"
-            class="rounded-xl shadow-lg w-full h-auto max-h-96 2xl:max-h-[30rem] object-cover m-0 mb-6 album-image-transition"
+            class="rounded-2xl shadow-lg ring-1 ring-base-content/10 w-full h-auto max-h-96 2xl:max-h-[30rem] object-cover m-0 mb-6 album-image-transition"
             style="
                 --album-image-id: album-image-<%= albumView.id %>;
                 aspect-ratio: 16/9;
@@ -150,14 +147,15 @@
                     <button
                         type="button"
                         disabled
-                        class="btn btn-accent btn-sm gap-2 rounded-full transition-all duration-200 shadow-sm"
+                        class="btn btn-accent btn-sm gap-2 rounded-full transition-all duration-200 shadow-sm tabular-nums"
                     >
+                        <%- include('icon.ejs', { name: 'download', iconClass: 'h-3.5 w-3.5' }) %>
                         Download All (<%= albumView.albumImages.length %>)
                     </button>
                     <% } %>
                 </div>
                 <div
-                    class="not-prose text-right flex flex-col items-end gap-1 text-xs font-bold text-base-content/70"
+                    class="not-prose text-right flex flex-col items-end gap-1 text-xs font-medium text-base-content/65 tabular-nums"
                 >
                     <div>
                         <%= albumView.dateLabel %>:
@@ -220,16 +218,13 @@
         buildMasonryCols=(colCount)=> { const cols = Array.from({ length:
         colCount }, () => []); initialImgs.forEach((img, idx) => cols[idx %
         colCount].push({ img, idx })); return cols; }; %>
-        <section
-            class="not-prose w-full px-4 sm:px-6 pb-8"
-            aria-label="Album photos"
-        >
+        <section class="not-prose w-full pb-8" aria-label="Album photos">
             <div class="flex sm:hidden items-start gap-3">
                 <% buildMasonryCols(2).forEach(function(colItems) { %>
                 <div class="flex flex-1 min-w-0 flex-col gap-3">
                     <% colItems.forEach(function({ img, idx }) { %>
                     <div
-                        class="group relative overflow-hidden rounded-xl bg-base-300 shadow-sm"
+                        class="group relative overflow-hidden rounded-xl bg-base-300/70 ring-1 ring-base-content/5 shadow-sm"
                     >
                         <img
                             src="<%= img.thumbUrl %>"
@@ -249,7 +244,7 @@
                 <div class="flex flex-1 min-w-0 flex-col gap-3">
                     <% colItems.forEach(function({ img, idx }) { %>
                     <div
-                        class="group relative overflow-hidden rounded-xl bg-base-300 shadow-sm"
+                        class="group relative overflow-hidden rounded-xl bg-base-300/70 ring-1 ring-base-content/5 shadow-sm hover:shadow-md transition-shadow duration-200"
                     >
                         <img
                             src="<%= img.thumbUrl %>"
