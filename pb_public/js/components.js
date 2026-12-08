@@ -689,14 +689,16 @@
         props: {
             prevPost: { type: Object, default: null },
             nextPost: { type: Object, default: null },
+            prevLabel: { type: String, default: '' },
+            nextLabel: { type: String, default: '' },
             isClimbing: { type: Boolean, default: false },
         },
         setup(props) {
             const cards = computed(() => {
                 const noun = props.isClimbing ? 'Log' : 'Post';
                 return [
-                    { key: 'next', item: props.nextPost, label: `Newer ${noun}`, isRight: false },
-                    { key: 'prev', item: props.prevPost, label: `Older ${noun}`, isRight: true },
+                    { key: 'next', item: props.nextPost, label: props.nextLabel || `Newer ${noun}`, isRight: false },
+                    { key: 'prev', item: props.prevPost, label: props.prevLabel || `Older ${noun}`, isRight: true },
                 ];
             });
             return { cards };
@@ -805,18 +807,18 @@
             function preloadAdjacent(idx) {
                 const list = items.value;
                 if (!list.length || typeof window === 'undefined' || !window.BlogApi?.preloadImage) return;
-                const nextIdx = (idx + 1) % list.length;
-                const prevIdx = (idx - 1 + list.length) % list.length;
-                if (list[nextIdx]?.fullUrl) window.BlogApi.preloadImage(list[nextIdx].fullUrl, 1000);
-                if (list[prevIdx]?.fullUrl) window.BlogApi.preloadImage(list[prevIdx].fullUrl, 1000);
+                const nextIdx = idx + 1;
+                const prevIdx = idx - 1;
+                if (nextIdx < list.length && list[nextIdx]?.fullUrl) window.BlogApi.preloadImage(list[nextIdx].fullUrl, 1000);
+                if (prevIdx >= 0 && list[prevIdx]?.fullUrl) window.BlogApi.preloadImage(list[prevIdx].fullUrl, 1000);
             }
 
             function selectSlide(idx) {
                 const len = items.value.length;
                 if (!len) return;
-                const normalized = ((idx % len) + len) % len;
-                currentIndex.value = normalized;
-                preloadAdjacent(normalized);
+                const clamped = Math.max(0, Math.min(idx, len - 1));
+                currentIndex.value = clamped;
+                preloadAdjacent(clamped);
             }
 
             function nextSlide() {
@@ -897,7 +899,8 @@
                         v-if="activeItem && activeItem.postUrl"
                         :to="activeItem.postUrl"
                         :aria-label="'View album: ' + activeItem.title"
-                        class="block absolute inset-0 cursor-pointer"
+                        :title="'View album: ' + activeItem.title"
+                        class="group block absolute inset-0 cursor-pointer"
                     >
                         <transition name="lens-fade">
                             <img
@@ -906,10 +909,12 @@
                                 :src="activeItem.fullUrl"
                                 :alt="activeItem.title"
                                 referrerpolicy="no-referrer"
+                                decoding="async"
                                 :style="{ objectPosition: activeItem.position || 'center' }"
-                                class="absolute inset-0 h-full w-full object-cover"
+                                class="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]"
                             />
                         </transition>
+                        <div class="pointer-events-none absolute inset-0 bg-black/0 transition-colors duration-300 group-hover:bg-black/20"></div>
                     </router-link>
                     <transition v-else name="lens-fade">
                         <img
@@ -924,7 +929,7 @@
                     </transition>
 
                     <div v-if="!items.length" class="flex h-full w-full flex-col items-center justify-center p-8 text-center text-neutral-content">
-                        <h2 class="text-2xl font-bold">No Photo Albums Yet</h2>
+                        <h1 class="text-2xl font-bold">No Photo Albums Yet</h1>
                         <p class="mt-2 max-w-md text-sm opacity-75">
                             Add an <code class="rounded bg-white/10 px-1.5 py-0.5">immichUrl</code> or <code class="rounded bg-white/10 px-1.5 py-0.5">googlePhotosUrl</code> to any photo album in PocketBase to feature it here.
                         </p>
@@ -935,7 +940,7 @@
 
                     <div v-if="activeItem" class="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black/75 via-black/30 to-transparent"></div>
 
-                    <div v-if="items.length" class="absolute top-4 left-4 z-10 rounded-full bg-black/50 px-3 py-1 text-xs font-medium tracking-wider text-white/90 backdrop-blur-md">
+                    <div v-if="items.length" class="pointer-events-none absolute top-4 left-4 z-10 rounded-full bg-black/50 px-3 py-1 text-xs font-medium tracking-wider text-white/90 backdrop-blur-md">
                         {{ currentIndex + 1 }} / {{ items.length }}
                     </div>
 
@@ -954,12 +959,12 @@
                     </button>
 
                     <button
-                        v-if="items.length > 1"
+                        v-if="currentIndex > 0"
                         type="button"
                         @click="prevSlide"
                         aria-label="Previous album"
                         title="Previous (Left Arrow)"
-                        class="btn btn-circle btn-md absolute left-3 top-1/2 z-10 -translate-y-1/2 border-white/20 bg-black/45 text-white backdrop-blur-md hover:bg-black/75"
+                        class="btn btn-circle btn-md glass-nav-btn absolute left-3 top-1/2 z-10 -translate-y-1/2"
                     >
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
@@ -967,12 +972,12 @@
                     </button>
 
                     <button
-                        v-if="items.length > 1"
+                        v-if="currentIndex < items.length - 1"
                         type="button"
                         @click="nextSlide"
                         aria-label="Next album"
                         title="Next (Right Arrow / Space)"
-                        class="btn btn-circle btn-md absolute right-3 top-1/2 z-10 -translate-y-1/2 border-white/20 bg-black/45 text-white backdrop-blur-md hover:bg-black/75"
+                        class="btn btn-circle btn-md glass-nav-btn absolute right-3 top-1/2 z-10 -translate-y-1/2"
                     >
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
@@ -980,21 +985,10 @@
                     </button>
 
                     <div v-if="activeItem" class="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-6 pt-20 pb-6 sm:px-8 sm:pb-8 text-white">
-                        <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                            <div class="max-w-2xl select-none">
-                                <p v-if="activeItem.formattedDate" class="text-xs font-medium uppercase tracking-wider text-white/70 mb-1 drop-shadow-sm">{{ activeItem.formattedDate }}</p>
-                                <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-white drop-shadow-sm">{{ activeItem.title }}</h2>
-                                <p v-if="activeItem.description" class="mt-1 text-sm sm:text-base text-white/85 drop-shadow-sm line-clamp-2">{{ activeItem.description }}</p>
-                            </div>
-                            <div class="pointer-events-auto shrink-0 flex flex-wrap items-center gap-2">
-                                <router-link
-                                    v-if="activeItem.postUrl"
-                                    :to="activeItem.postUrl"
-                                    class="btn btn-accent btn-sm rounded-full border-0 shadow-md"
-                                >
-                                    View Album
-                                </router-link>
-                            </div>
+                        <div class="max-w-2xl select-none">
+                            <p v-if="activeItem.formattedDate" class="text-xs font-medium uppercase tracking-wider text-white/70 mb-1 drop-shadow-sm">{{ activeItem.formattedDate }}</p>
+                            <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white drop-shadow-sm">{{ activeItem.title }}</h1>
+                            <p v-if="activeItem.description" class="mt-1 text-sm sm:text-base text-white/85 drop-shadow-sm line-clamp-2">{{ activeItem.description }}</p>
                         </div>
                     </div>
                 </div>
@@ -1020,6 +1014,8 @@
                                 :src="item.thumbUrl"
                                 :alt="item.title"
                                 referrerpolicy="no-referrer"
+                                loading="lazy"
+                                decoding="async"
                                 class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                             />
                             <div v-else class="flex h-full w-full items-center justify-center p-2 text-center text-xs font-medium text-base-content/70">

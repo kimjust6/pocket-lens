@@ -3,6 +3,7 @@ const {
     AUTHOR_NAME,
     AUTHOR_URL,
     TWITTER_HANDLE,
+    STATIC_PAGES,
     getPostTypeConfig,
 } = require("./constants.js");
 const {
@@ -17,31 +18,31 @@ const {
 } = require("./format.js");
 
 const STATIC_PAGE_METADATA = {
-    faq: (baseUrl) => ({
-        title: `Frequently Asked Questions (FAQ) | ${SITE_NAME}`,
-        ogTitle: `Frequently Asked Questions | ${SITE_NAME}`,
-        description: `Frequently asked questions about ${AUTHOR_NAME}'s software development work, tech stack, and climbing journal.`,
+    faq: (baseUrl, siteName = SITE_NAME, authorName = AUTHOR_NAME) => ({
+        title: `Frequently Asked Questions (FAQ) | ${siteName}`,
+        ogTitle: `Frequently Asked Questions | ${siteName}`,
+        description: `Frequently asked questions about ${authorName}'s photography portfolio, photo albums, and site stack.`,
         url: `${baseUrl}/faq`,
-        siteName: SITE_NAME,
+        siteName,
     }),
-    privacy: (baseUrl) => {
-        const title = `Privacy Policy | ${SITE_NAME}`;
+    privacy: (baseUrl, siteName = SITE_NAME) => {
+        const title = `Privacy Policy | ${siteName}`;
         return {
             title,
             ogTitle: title,
-            description: `Privacy Policy and data protection details for ${SITE_NAME}.`,
+            description: `Privacy Policy and data protection details for ${siteName}.`,
             url: `${baseUrl}/privacy`,
-            siteName: SITE_NAME,
+            siteName,
         };
     },
-    terms: (baseUrl) => {
-        const title = `Terms of Service | ${SITE_NAME}`;
+    terms: (baseUrl, siteName = SITE_NAME) => {
+        const title = `Terms of Service | ${siteName}`;
         return {
             title,
             ogTitle: title,
-            description: `Terms of Service and conditions of use for ${SITE_NAME}.`,
+            description: `Terms of Service and conditions of use for ${siteName}.`,
             url: `${baseUrl}/terms`,
-            siteName: SITE_NAME,
+            siteName,
         };
     },
 };
@@ -92,18 +93,21 @@ function applySectionMeta(metadata, { title, ogTitle, description, url, siteName
  * Apply metadata for static and error pages (FAQ, Privacy, Terms, Not Found).
  * @param {Array<Object>} metadata
  * @param {string} pageType - 'faq' | 'privacy' | 'terms' | 'notfound'
+ * @param {{ siteName?: string, authorName?: string }} [siteInfo]
  */
-function applyStaticPageMetadata(metadata, pageType) {
+function applyStaticPageMetadata(metadata, pageType, siteInfo = {}) {
     if (!metadata || !Array.isArray(metadata)) return;
+    const siteName = siteInfo?.siteName || SITE_NAME;
+    const authorName = siteInfo?.authorName || AUTHOR_NAME;
     if (pageType === "notfound") {
-        setMetaFields(metadata, ["title", "og:title", "twitter:title"], `404 - Page Not Found | ${SITE_NAME}`);
+        setMetaFields(metadata, ["title", "og:title", "twitter:title"], `404 - Page Not Found | ${siteName}`);
         setOrUpdateMeta(metadata, "robots", "noindex, nofollow");
         return;
     }
 
     const factory = STATIC_PAGE_METADATA[pageType];
     if (factory) {
-        applySectionMeta(metadata, factory(getBaseUrl()));
+        applySectionMeta(metadata, factory(getBaseUrl(), siteName, authorName));
     }
 }
 
@@ -113,13 +117,17 @@ function applyStaticPageMetadata(metadata, pageType) {
  * @param {Object} singleBlog
  * @param {boolean} isClimbing
  * @param {Array<Object>} metadata
+ * @param {{ siteName?: string, authorName?: string, authorUrl?: string, fallbackImageUrl?: string }} [options]
  */
-function applySinglePostMetadata(singleBlog, isClimbing, metadata) {
+function applySinglePostMetadata(singleBlog, isClimbing, metadata, options = {}) {
+    const siteName = options?.siteName || SITE_NAME;
+    const authorName = options?.authorName || AUTHOR_NAME;
+    const authorUrl = options?.authorUrl || AUTHOR_URL;
     const postTitle = singleBlog.getString("title") || "";
     const baseUrl = getBaseUrl();
     const canonicalUrl = `${baseUrl}${getPostUrl(singleBlog.id, postTitle, isClimbing)}`;
 
-    const pageTitle = isClimbing ? `${postTitle} | Climbing Blog` : `${postTitle} | ${SITE_NAME}`;
+    const pageTitle = isClimbing ? `${postTitle} | Climbing Blog` : `${postTitle} | ${siteName}`;
     setOrUpdateMeta(metadata, "title", pageTitle);
     setMetaFields(metadata, ["og:title", "twitter:title"], postTitle);
 
@@ -131,32 +139,36 @@ function applySinglePostMetadata(singleBlog, isClimbing, metadata) {
         setOrUpdateMeta(metadata, "twitter:data1", `${readMinutes} min read`);
     }
 
-    const rawLeadContent = singleBlog.getString(isClimbing ? "content" : "content1") || "";
+    const rawLeadContent = isClimbing
+        ? (singleBlog.getString("content") || "")
+        : (singleBlog.getString("description") || singleBlog.getString("content") || "");
     let metaDescription = extractPreviewText(rawLeadContent);
     if (metaDescription.length > 155) {
         metaDescription = metaDescription.slice(0, 155).replace(/\s+\S*$/, "") + "...";
     }
     if (!metaDescription) {
         metaDescription = isClimbing
-            ? `Climbing journal log by ${AUTHOR_NAME}.`
-            : `Blog post by ${AUTHOR_NAME}.`;
+            ? `Climbing journal log by ${authorName}.`
+            : `Photo album by ${authorName}.`;
     }
 
     setMetaFields(metadata, ["description", "og:description", "twitter:description"], metaDescription);
     setMetaFields(metadata, ["url", "og:url", "twitter:url"], canonicalUrl);
 
     setOrUpdateMeta(metadata, "og:type", "article");
-    setOrUpdateMeta(metadata, "og:site_name", isClimbing ? "The Climbing Blog" : SITE_NAME);
+    setOrUpdateMeta(metadata, "og:site_name", isClimbing ? "The Climbing Blog" : siteName);
     setOrUpdateMeta(metadata, "og:locale", "en_CA");
 
     const rawImgUrl = getImageUrl(singleBlog);
-    const ogImageUrl = rawImgUrl ? `${rawImgUrl}?thumb=1200x630` : `${baseUrl}/og-image.png`;
-    const coverAlt = singleBlog.getString("coverImageAlt") || postTitle || "Blog post cover image";
+    const ogImageUrl = rawImgUrl
+        ? `${rawImgUrl}?thumb=1200x630`
+        : (options?.fallbackImageUrl || `${baseUrl}/og-image.png`);
+    const coverAlt = singleBlog.getString("coverImageAlt") || postTitle || "Album cover image";
     const mimeType = ogImageUrl.includes(".webp")
         ? "image/webp"
-        : ogImageUrl.includes(".jpg") || ogImageUrl.includes(".jpeg")
-            ? "image/jpeg"
-            : "image/png";
+        : ogImageUrl.includes(".png")
+            ? "image/png"
+            : "image/jpeg";
 
     setOrUpdateMeta(metadata, "og:image", ogImageUrl);
     setOrUpdateMeta(metadata, "og:image:secure_url", ogImageUrl);
@@ -172,10 +184,10 @@ function applySinglePostMetadata(singleBlog, isClimbing, metadata) {
     setOrUpdateMeta(metadata, "twitter:creator", TWITTER_HANDLE);
 
     const { sectionLabel } = getPostTypeConfig(isClimbing);
-    setOrUpdateMeta(metadata, "author", AUTHOR_NAME);
-    setOrUpdateMeta(metadata, "article:author", AUTHOR_URL);
-    setOrUpdateMeta(metadata, "article:author:name", AUTHOR_NAME);
-    setOrUpdateMeta(metadata, "article:publisher", `${AUTHOR_URL}/`);
+    setOrUpdateMeta(metadata, "author", authorName);
+    setOrUpdateMeta(metadata, "article:author", authorUrl);
+    setOrUpdateMeta(metadata, "article:author:name", authorName);
+    setOrUpdateMeta(metadata, "article:publisher", `${authorUrl}/`);
     setOrUpdateMeta(metadata, "article:section", sectionLabel);
 
     const publishedIso = safeToIsoString(getPostDateRaw(singleBlog, isClimbing));
@@ -345,9 +357,29 @@ function buildJsonLdGraph(data) {
         if (readingTime) articleSchema.timeRequired = readingTime;
 
         graph.push(articleSchema);
-    } else {
+    } else if (currentPath.startsWith("/faq") && STATIC_PAGES?.faq?.sections?.length) {
         graph.push({
-            "@type": isCollection ? "CollectionPage" : "WebPage",
+            "@type": "FAQPage",
+            "@id": `${pageCanonical}#faq`,
+            url: pageCanonical,
+            name: pageTitle,
+            description: pageDesc,
+            isPartOf: { "@id": `${baseUrl}/#website` },
+            breadcrumb: { "@id": `${pageCanonical}#breadcrumb` },
+            inLanguage: "en-CA",
+            mainEntity: STATIC_PAGES.faq.sections.map((sec) => ({
+                "@type": "Question",
+                name: sec.title,
+                acceptedAnswer: {
+                    "@type": "Answer",
+                    text: sec.body,
+                },
+            })),
+        });
+    } else {
+        const isLensHome = currentPath === "/" && data?.initialRouteData?.type === "lens-gallery";
+        const pageNode = {
+            "@type": isLensHome ? "ImageGallery" : (isCollection ? "CollectionPage" : "WebPage"),
             "@id": pageCanonical,
             url: pageCanonical,
             name: pageTitle,
@@ -355,7 +387,20 @@ function buildJsonLdGraph(data) {
             isPartOf: { "@id": `${baseUrl}/#website` },
             breadcrumb: { "@id": `${pageCanonical}#breadcrumb` },
             inLanguage: "en-CA",
-        });
+        };
+        if (isLensHome && Array.isArray(data.initialRouteData.items) && data.initialRouteData.items.length > 0) {
+            pageNode.mainEntity = {
+                "@type": "ItemList",
+                itemListElement: data.initialRouteData.items.map((item, idx) => ({
+                    "@type": "ListItem",
+                    position: idx + 1,
+                    name: item.title,
+                    url: item.postUrl ? `${baseUrl}${item.postUrl}` : pageCanonical,
+                    ...(item.fullUrl ? { image: item.fullUrl } : {}),
+                })),
+            };
+        }
+        graph.push(pageNode);
     }
 
     return {

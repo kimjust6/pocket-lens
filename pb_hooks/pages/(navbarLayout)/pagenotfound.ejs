@@ -1,7 +1,7 @@
 <script server>
     const { applyStaticPageMetadata } = require(`${__hooks}/pages/utils/seo.js`)
     api.status = 404
-    applyStaticPageMetadata(data?.metadata, 'notfound')
+    applyStaticPageMetadata(data?.metadata, 'notfound', { siteName: data?.siteName, authorName: data?.authorName })
     data.initialRouteData = { type: 'not-found', found: false, pageTitle: 'Frame' }
 </script>
 

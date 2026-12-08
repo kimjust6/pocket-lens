@@ -67,13 +67,16 @@
     const title = post.getString('title') || 'Untitled'
     const postLink = `${baseUrl}${getPostUrl(post.id, title, isClimbing)}`
 
-    const rawContent = isClimbing
+    const rawPreviewContent = isClimbing
       ? post.getString('content') || ''
-      : `${post.getString('content1') || ''}${post.getString('content2') || ''}`
+      : post.getString('description') || post.getString('content') || ''
+    const rawFullContent = isClimbing
+      ? post.getString('content') || ''
+      : post.getString('content') || post.getString('description') || ''
 
-    const preview = extractPreviewText(rawContent)
+    const preview = extractPreviewText(rawPreviewContent)
     const postDesc = preview.substring(0, 300) + (preview.length > 300 ? '...' : '')
-    const fullContent = toNoCookie(rawContent)
+    const fullContent = toNoCookie(rawFullContent)
     const imgUrl = getImageUrl(post)
 
     const tags = isClimbing

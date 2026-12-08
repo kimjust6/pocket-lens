@@ -1,4 +1,4 @@
-const POCKET_BLOGPOSTS = "blog_posts"
+const POCKET_BLOGPOSTS = "album"
 const POCKET_CLIMBING_POSTS = "climbing_posts"
 const POCKET_NAVBAR_LINKS = "navbar_links"
 const POCKET_SITE_SETTINGS = "site_settings"
@@ -34,11 +34,11 @@ const DISCORD_MESSAGE_MAX_LENGTH = 1900;
 const POST_TYPE_CONFIG = {
     blog: {
         collection: POCKET_BLOGPOSTS,
-        tableName: "blog_posts",
+        tableName: "album",
         sort: "-manualPublishDate,-created",
         dateField: "manualPublishDate",
-        contentFields: ["content1", "content2"],
-        searchFields: ["title", "tags", "content1", "content2"],
+        contentFields: ["description", "content"],
+        searchFields: ["title", "tags", "description", "content"],
         routePrefix: "/albums",
         sectionLabel: "Albums",
         backLabel: "Gallery",

@@ -2,7 +2,7 @@
     const { applyStaticPageMetadata } = require(`${__hooks}/pages/utils/seo.js`)
     const { STATIC_PAGES } = require(`${__hooks}/pages/utils/constants.js`)
     const pageDef = STATIC_PAGES[pageKey] || { heading: '', sections: [] }
-    applyStaticPageMetadata(data?.metadata, pageKey)
+    applyStaticPageMetadata(data?.metadata, pageKey, { siteName: data?.siteName, authorName: data?.authorName })
     data.initialRouteData = {
         type: 'static-page',
         pageTitle: `${pageDef.heading} | ${data.siteName}`,

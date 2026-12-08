@@ -56,6 +56,33 @@
         const { createApp, ref, shallowRef, watch, nextTick, onMounted, onBeforeUnmount, inject } = Vue;
         const { createRouter, createWebHistory, useRoute, useRouter } = VueRouter;
 
+        function updateHeadMeta({ title, description, url, robots } = {}) {
+            if (typeof document === 'undefined') return;
+            if (title) document.title = title;
+            const setMeta = (selector, attr, val) => {
+                if (!val) return;
+                const el = document.head?.querySelector(selector);
+                if (el) el.setAttribute(attr, val);
+            };
+            if (title) {
+                setMeta('meta[property="og:title"]', 'content', title);
+                setMeta('meta[name="twitter:title"]', 'content', title);
+            }
+            if (description) {
+                setMeta('meta[name="description"]', 'content', description);
+                setMeta('meta[property="og:description"]', 'content', description);
+                setMeta('meta[name="twitter:description"]', 'content', description);
+            }
+            if (url) {
+                setMeta('link[rel="canonical"]', 'href', url);
+                setMeta('meta[property="og:url"]', 'content', url);
+                setMeta('meta[name="twitter:url"]', 'content', url);
+            }
+            if (robots) {
+                setMeta('meta[name="robots"]', 'content', robots);
+            }
+        }
+
         const BlogDetailView = {
             name: 'BlogDetailView',
             components: { NotFoundView, RouteErrorView, PostBadgeList, AppIcon, ProseContent, AdjacentPostsNav },
@@ -75,12 +102,20 @@
                     if (!entry.found) {
                         post.value = null;
                         notFound.value = true;
-                        document.title = json.pageTitle || injectedConfig.siteName || DEFAULT_SITE_NAME;
+                        updateHeadMeta({
+                            title: json.pageTitle || injectedConfig.siteName || DEFAULT_SITE_NAME,
+                            robots: 'noindex, nofollow',
+                        });
                         return;
                     }
                     post.value = json.post;
                     notFound.value = false;
-                    if (json.pageTitle) document.title = json.pageTitle;
+                    const canonicalUrl = json.canonicalPath ? `${window.location.origin}${json.canonicalPath}` : window.location.href;
+                    updateHeadMeta({
+                        title: json.pageTitle || json.post?.title,
+                        url: canonicalUrl,
+                        robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+                    });
                 }
 
                 function loadPost() {
@@ -189,15 +224,14 @@
                 }
 
                 function prevLightbox() {
-                    const len = post.value?.albumImages?.length || 0;
-                    if (!len || lightboxIndex.value === null) return;
-                    lightboxIndex.value = (lightboxIndex.value - 1 + len) % len;
+                    if (lightboxIndex.value === null || lightboxIndex.value <= 0) return;
+                    lightboxIndex.value -= 1;
                 }
 
                 function nextLightbox() {
                     const len = post.value?.albumImages?.length || 0;
-                    if (!len || lightboxIndex.value === null) return;
-                    lightboxIndex.value = (lightboxIndex.value + 1) % len;
+                    if (!len || lightboxIndex.value === null || lightboxIndex.value >= len - 1) return;
+                    lightboxIndex.value += 1;
                 }
 
                 function photoFilename(idx) {
@@ -269,7 +303,7 @@
                 <div v-else-if="loading && !post" class="bg-base-200 py-24 min-h-[calc(100vh-4rem)] flex justify-center items-start">
                     <span class="loading loading-spinner loading-lg text-accent" role="status" aria-label="Loading post"></span>
                 </div>
-                <div v-else-if="post" class="hero bg-base-200 py-8 min-h-[calc(100vh-4rem)] flex flex-col items-center justify-start blog-card-transition"
+                <article v-else-if="post" class="hero bg-base-200 py-8 min-h-[calc(100vh-4rem)] flex flex-col items-center justify-start blog-card-transition"
                     :style="'--blog-card-id: blog-card-' + post.id">
                     <div class="hero-content max-w-4xl 2xl:max-w-6xl flex flex-col w-full gap-0">
                         <img v-if="post.imageUrl" :src="post.imageUrl"
@@ -335,7 +369,7 @@
                             <button type="button" @click="downloadError = ''" class="btn btn-ghost btn-xs">✕</button>
                         </div>
 
-                        <prose-content :content="post.cleanContent" :secondary-content="post.cleanContent2 || ''" />
+                        <prose-content :content="post.cleanContent" />
 
                         <section v-if="post.albumImages && post.albumImages.length" class="not-prose w-full px-4 sm:px-6 pb-8" aria-label="Album photos">
                             <div class="columns-2 sm:columns-3 gap-3 space-y-3">
@@ -409,13 +443,15 @@
                                 </button>
                             </div>
                             <button
-                                v-if="post.albumImages.length > 1"
+                                v-if="lightboxIndex > 0"
                                 type="button"
                                 @click="prevLightbox"
                                 aria-label="Previous photo"
-                                class="btn btn-circle btn-md absolute left-4 top-1/2 z-10 -translate-y-1/2 border-white/20 bg-black/60 text-white hover:bg-black"
+                                class="btn btn-circle btn-md glass-nav-btn absolute left-4 top-1/2 z-10 -translate-y-1/2"
                             >
-                                ‹
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                                </svg>
                             </button>
                             <img
                                 :src="post.albumImages[lightboxIndex].fullUrl"
@@ -424,23 +460,27 @@
                                 class="h-[96vh] w-[96vw] max-h-[96vh] max-w-[96vw] object-contain drop-shadow-2xl"
                             />
                             <button
-                                v-if="post.albumImages.length > 1"
+                                v-if="lightboxIndex < post.albumImages.length - 1"
                                 type="button"
                                 @click="nextLightbox"
                                 aria-label="Next photo"
-                                class="btn btn-circle btn-md absolute right-4 top-1/2 z-10 -translate-y-1/2 border-white/20 bg-black/60 text-white hover:bg-black"
+                                class="btn btn-circle btn-md glass-nav-btn absolute right-4 top-1/2 z-10 -translate-y-1/2"
                             >
-                                ›
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                                </svg>
                             </button>
                         </div>
 
                         <adjacent-posts-nav
                             :prev-post="post.prevPost"
                             :next-post="post.nextPost"
+                            :prev-label="post.prevLabel || ''"
+                            :next-label="post.nextLabel || ''"
                             :is-climbing="!!post.isClimbing"
                         />
                     </div>
-                </div>
+                </article>
             `,
         };
 
@@ -612,7 +652,20 @@
                 return;
             }
             if (to.meta && to.meta.title) {
-                document.title = to.meta.title;
+                const isNotFoundRoute = to.name === 'pagenotfound' || to.name === 'not-found';
+                updateHeadMeta({
+                    title: to.meta.title,
+                    url: `${window.location.origin}${to.path}`,
+                    robots: isNotFoundRoute
+                        ? 'noindex, nofollow'
+                        : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+                });
+            } else if (to.name === 'home') {
+                updateHeadMeta({
+                    title: siteTitle,
+                    url: `${window.location.origin}/`,
+                    robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+                });
             }
             if (from !== VueRouter.START_LOCATION && typeof window.gtag === 'function') {
                 nextTick(() => {

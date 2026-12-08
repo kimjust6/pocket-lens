@@ -87,11 +87,6 @@
                 <div class="prose max-w-none text-base-content min-w-0 w-full font-normal leading-relaxed">
                     <%- blogView.cleanContent %>
                 </div>
-                <% if (blogView.cleanContent2) { %>
-                    <div class="prose max-w-none text-base-content mt-6 min-w-0 w-full font-normal leading-relaxed">
-                        <%- blogView.cleanContent2 %>
-                    </div>
-                <% } %>
             </div>
 
             <% if (blogView.albumImages && blogView.albumImages.length) { %>
@@ -99,7 +94,7 @@
                 <div class="columns-2 sm:columns-3 gap-3 space-y-3">
                     <% blogView.albumImages.forEach(function(img, idx) { %>
                     <div class="relative break-inside-avoid overflow-hidden rounded-xl bg-base-300 shadow-sm">
-                        <img src="<%= img.thumbUrl %>" alt="<%= blogView.title %> photo <%= idx + 1 %>" referrerpolicy="no-referrer" class="w-full h-auto object-cover" />
+                        <img src="<%= img.thumbUrl %>" alt="<%= blogView.title %> photo <%= idx + 1 %>" referrerpolicy="no-referrer" loading="lazy" decoding="async" class="w-full h-auto object-cover" />
                     </div>
                     <% }); %>
                 </div>
@@ -110,8 +105,8 @@
             <% if (blogView.prevPost || blogView.nextPost) { %>
                 <% const postNoun = blogView.isClimbing ? 'Log' : 'Post'; %>
                 <% const adjacentCards = [
-                    { item: blogView.nextPost, label: `Newer ${postNoun}`, isRight: false },
-                    { item: blogView.prevPost, label: `Older ${postNoun}`, isRight: true },
+                    { item: blogView.nextPost, label: blogView.nextLabel || `Newer ${postNoun}`, isRight: false },
+                    { item: blogView.prevPost, label: blogView.prevLabel || `Older ${postNoun}`, isRight: true },
                 ]; %>
                 <nav aria-label="Adjacent Posts" class="w-full mt-10 pt-8 border-t border-base-content/10 flex flex-col sm:flex-row justify-between items-stretch gap-4">
                     <% adjacentCards.forEach((nav) => { %>

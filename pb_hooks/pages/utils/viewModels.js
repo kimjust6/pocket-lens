@@ -180,9 +180,20 @@ function prepareBlogSingleViewData(singleBlog, isClimbing, params = {}, data = {
         return null;
     }
 
+    const immichUrl = !isClimbing && typeof singleBlog.getString === "function" ? (singleBlog.getString("immichUrl") || "") : (singleBlog.immichUrl || "");
+    const googlePhotosUrl = !isClimbing && typeof singleBlog.getString === "function" ? (singleBlog.getString("googlePhotosUrl") || "") : (singleBlog.googlePhotosUrl || "");
+    const albumImages = !isClimbing && (googlePhotosUrl || immichUrl)
+        ? fetchAlbumImages(googlePhotosUrl, immichUrl, options.httpSend)
+        : [];
+
     if (data?.metadata) {
         try {
-            applySinglePostMetadata(singleBlog, isClimbing, data.metadata);
+            applySinglePostMetadata(singleBlog, isClimbing, data.metadata, {
+                siteName: data?.siteName,
+                authorName: data?.authorName,
+                authorUrl: data?.authorUrl,
+                fallbackImageUrl: albumImages[0]?.fullUrl || null,
+            });
         } catch (err) {
             console.error("Error preparing single blog view metadata: ", err);
         }
@@ -211,8 +222,7 @@ function prepareBlogSingleViewData(singleBlog, isClimbing, params = {}, data = {
     const formattedDate = formatDateTime(new Date(normalized.dateRaw));
     const formattedUpdated = normalized.updatedRaw ? formatDateTime(new Date(normalized.updatedRaw)) : null;
 
-    const cleanContent = toNoCookie(normalized.leadContent);
-    const cleanContent2 = normalized.secondaryContent ? toNoCookie(normalized.secondaryContent) : null;
+    const cleanContent = toNoCookie(isClimbing ? normalized.leadContent : normalized.content);
 
     const coverImageAlt = normalized.coverImageAlt;
     const dateIso = safeToIsoString(normalized.dateRaw);
@@ -232,12 +242,6 @@ function prepareBlogSingleViewData(singleBlog, isClimbing, params = {}, data = {
         };
     };
 
-    const immichUrl = !isClimbing && typeof singleBlog.getString === "function" ? (singleBlog.getString("immichUrl") || "") : (singleBlog.immichUrl || "");
-    const googlePhotosUrl = !isClimbing && typeof singleBlog.getString === "function" ? (singleBlog.getString("googlePhotosUrl") || "") : (singleBlog.googlePhotosUrl || "");
-    const albumImages = !isClimbing && (googlePhotosUrl || immichUrl)
-        ? fetchAlbumImages(googlePhotosUrl, immichUrl, options.httpSend)
-        : [];
-
     return {
         id: normalized.id,
         rawBlog: singleBlog,
@@ -253,11 +257,12 @@ function prepareBlogSingleViewData(singleBlog, isClimbing, params = {}, data = {
         dateIso,
         updatedIso,
         cleanContent,
-        cleanContent2,
         readingTime,
         wordCount,
         prevPost: formatAdjacent(adjacent.prev),
         nextPost: formatAdjacent(adjacent.next),
+        prevLabel: adjacent.rightLabel || null,
+        nextLabel: adjacent.leftLabel || null,
         backLink: cfg.routePrefix,
         backLabel: cfg.backLabel,
         dateLabel: cfg.dateLabel,
@@ -359,9 +364,10 @@ function serializeSinglePostPayload(view, isClimbing) {
             readingTime: view.readingTime || null,
             wordCount: view.wordCount || 0,
             cleanContent: view.cleanContent,
-            cleanContent2: view.cleanContent2,
             prevPost: view.prevPost || null,
             nextPost: view.nextPost || null,
+            prevLabel: view.prevLabel || null,
+            nextLabel: view.nextLabel || null,
             backLink: view.backLink,
             backLabel: view.backLabel,
             dateLabel: view.dateLabel,

@@ -360,7 +360,7 @@ function resolvePostImageSrcset(record) {
 }
 
 /**
- * Normalize a `blog_posts` or `climbing_posts` record into a uniform domain object (LSP).
+ * Normalize an `album` or `climbing_posts` record into a uniform domain object (LSP).
  * @param {Object} record
  * @param {boolean|string} [typeOrBool]
  * @returns {Object|null}
@@ -387,8 +387,10 @@ function normalizePostRecord(record, typeOrBool) {
         slug: slugifyTitle(title),
         dateRaw,
         updatedRaw,
-        leadContent: record.getString(isClimbing ? "content" : "content1") || "",
-        secondaryContent: !isClimbing ? record.getString("content2") || "" : "",
+        leadContent: record.getString(isClimbing ? "content" : "description") || "",
+        secondaryContent: !isClimbing ? record.getString("content") || "" : "",
+        description: !isClimbing ? record.getString("description") || "" : "",
+        content: record.getString("content") || "",
         coverImageAlt: record.getString("coverImageAlt") || title || null,
         location: isClimbing ? record.getString("location") || null : null,
         rawRecord: record,

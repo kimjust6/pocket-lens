@@ -22,8 +22,9 @@ const {
     getSiteSettings,
 } = require("../pb_hooks/pages/utils/albums.js");
 const { applySinglePostMetadata } = require("../pb_hooks/pages/utils/seo.js");
+const { resolveAlbumSort, getAdjacentPosts, getAdjacentLabels } = require("../pb_hooks/pages/utils/pocket.js");
 
-function makeRecord(id, fields, collectionName = "blog_posts") {
+function makeRecord(id, fields, collectionName = "album") {
     return {
         id,
         collectionName,
@@ -35,9 +36,9 @@ function makeRecord(id, fields, collectionName = "blog_posts") {
 }
 
 describe("blog format & view-model helpers", () => {
-    it("computes reading stats across blog content1/content2 and climbing content", () => {
+    it("computes reading stats across album description/content and climbing content", () => {
         const words250 = Array(250).fill("word").join(" ");
-        const blogRec = makeRecord("b1", { content1: `<p>${words250}</p>`, content2: `<p>${words250}</p>` });
+        const blogRec = makeRecord("b1", { description: `<p>${words250}</p>`, content: `<p>${words250}</p>` });
         const stats = getReadingStats(blogRec, false);
         assert.equal(stats.wordCount, 500);
         assert.equal(stats.readingTime, "3 min read");
@@ -82,8 +83,8 @@ describe("blog format & view-model helpers", () => {
     });
 
     it("formats view models, strips rawRecord on serializePostCard, and splits homepage hero/grid", () => {
-        const p1 = makeRecord("id1", { title: "First Post", content1: "<p>Alpha</p>", manualPublishDate: "2026-11-01 10:00:00" });
-        const p2 = makeRecord("id2", { title: "Second Post", content1: "<p>Beta</p>", manualPublishDate: "2026-10-01 10:00:00" });
+        const p1 = makeRecord("id1", { title: "First Post", description: "<p>Alpha</p>", manualPublishDate: "2026-11-01 10:00:00" });
+        const p2 = makeRecord("id2", { title: "Second Post", description: "<p>Beta</p>", manualPublishDate: "2026-10-01 10:00:00" });
 
         const vm = formatPostViewModel(p1, true, false);
         assert.ok(vm.rawRecord);
@@ -142,9 +143,9 @@ describe("blog format & view-model helpers", () => {
 
     it("normalizes blog and climbing records uniformly and supports postType keys", () => {
         assert.equal(getPostTypeConfig("climbing").collection, "climbing_posts");
-        assert.equal(getPostTypeConfig("blog").collection, "blog_posts");
+        assert.equal(getPostTypeConfig("blog").collection, "album");
 
-        const blogRec = makeRecord("b2", { title: "Typed Post", content1: "<p>One</p>", content2: "<p>Two</p>", manualPublishDate: "2026-12-01" });
+        const blogRec = makeRecord("b2", { title: "Typed Post", description: "<p>One</p>", content: "<p>Two</p>", manualPublishDate: "2026-12-01" });
         const normBlog = normalizePostRecord(blogRec, "blog");
         assert.equal(normBlog.postType, "blog");
         assert.equal(normBlog.isClimbing, false);
@@ -158,7 +159,7 @@ describe("blog format & view-model helpers", () => {
     });
 
     it("supports dependency injection in prepareBlogSingleViewData without global $app", () => {
-        const rec = makeRecord("b99", { title: "Injected Post", content1: "<p>Hello</p>", manualPublishDate: "2026-12-01T10:00:00Z" });
+        const rec = makeRecord("b99", { title: "Injected Post", description: "<p>Desc</p>", content: "<p>Hello</p>", manualPublishDate: "2026-12-01T10:00:00Z" });
         const tracked = [];
         const view = prepareBlogSingleViewData(
             null,
@@ -175,6 +176,7 @@ describe("blog format & view-model helpers", () => {
 
         assert.equal(view.id, "b99");
         assert.equal(view.title, "Injected Post");
+        assert.equal(view.cleanContent, "<p>Hello</p>");
         assert.equal(tracked.length, 1);
         assert.equal(tracked[0].name, "view_item");
     });
@@ -237,15 +239,55 @@ describe("blog format & view-model helpers", () => {
 
         const rec = makeRecord("a1", {
             title: "Album Post",
-            content1: "<p>Photos</p>",
+            description: "<p>Cover description</p>",
+            content: "<p>Photos</p>",
             googlePhotosUrl: "https://photos.app.goo.gl/example",
-        }, "blog_posts");
+        }, "album");
         const albums = getLensAlbumsPayload({
             getAlbumPosts: () => [rec],
             httpSend: () => ({ statusCode: 200, raw: gpHtml }),
         });
         assert.equal(albums.length, 1);
+        assert.equal(albums[0].description, "Cover description");
         assert.equal(albums[0].thumbUrl, "https://lh3.googleusercontent.com/pw/AP1GczTest123=w400-no");
         assert.equal(albums[0].fullUrl, "https://lh3.googleusercontent.com/pw/AP1GczTest123=w1080-no");
+    });
+
+    it("resolves album_sort setting with most recent first as default", () => {
+        const defaults = getSiteSettings();
+        assert.equal(defaults.album_sort, "newest");
+
+        assert.equal(resolveAlbumSort(), "-manualPublishDate,-created");
+        assert.equal(resolveAlbumSort(""), "-manualPublishDate,-created");
+        assert.equal(resolveAlbumSort("newest"), "-manualPublishDate,-created");
+        assert.equal(resolveAlbumSort("unknown"), "-manualPublishDate,-created");
+        assert.equal(resolveAlbumSort("oldest"), "+manualPublishDate,+created");
+        assert.equal(resolveAlbumSort("title_asc"), "+title,-manualPublishDate,-created");
+        assert.equal(resolveAlbumSort("title_desc"), "-title,-manualPublishDate,-created");
+        assert.equal(resolveAlbumSort("sort_order"), "+sortOrder,-manualPublishDate,-created");
+        assert.equal(resolveAlbumSort("custom"), "+sortOrder,-manualPublishDate,-created");
+        assert.equal(resolveAlbumSort("sort_order_desc"), "-sortOrder,-manualPublishDate,-created");
+    });
+
+    it("computes adjacent posts and labels according to album_sort order", () => {
+        const recs = [makeRecord("1", { title: "First" }), makeRecord("2", { title: "Second" }), makeRecord("3", { title: "Third" })];
+
+        const newestAdj = getAdjacentPosts(recs[1], false, { records: recs, sortOrder: "newest" });
+        assert.equal(newestAdj.next.id, "1");
+        assert.equal(newestAdj.prev.id, "3");
+        assert.equal(newestAdj.leftLabel, "Newer Post");
+        assert.equal(newestAdj.rightLabel, "Older Post");
+
+        const oldestAdj = getAdjacentPosts(recs[1], false, { records: recs, sortOrder: "oldest" });
+        assert.equal(oldestAdj.next.id, "1");
+        assert.equal(oldestAdj.prev.id, "3");
+        assert.equal(oldestAdj.leftLabel, "Older Post");
+        assert.equal(oldestAdj.rightLabel, "Newer Post");
+
+        const customAdj = getAdjacentPosts(recs[1], false, { records: recs, sortOrder: "sort_order" });
+        assert.equal(customAdj.leftLabel, "Previous Post");
+        assert.equal(customAdj.rightLabel, "Next Post");
+
+        assert.deepEqual(getAdjacentLabels("title_asc", false), { leftLabel: "Previous Post", rightLabel: "Next Post" });
     });
 });

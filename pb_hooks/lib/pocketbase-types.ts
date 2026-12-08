@@ -12,7 +12,7 @@ export const Collections = {
 	Otps: "_otps",
 	Superusers: "_superusers",
 	AdminSettings: "admin_settings",
-	BlogPosts: "blog_posts",
+	BlogPosts: "album",
 	Huggies: "huggies",
 	Users: "users",
 } as const
@@ -106,8 +106,8 @@ export type AdminSettingsRecord = {
 }
 
 export type BlogPostsRecord = {
-	content1?: HTMLString
-	content2?: HTMLString
+	description?: HTMLString
+	content?: HTMLString
 	coverImage?: FileNameString
 	coverImageAlt?: string
 	created: IsoAutoDateString
@@ -163,7 +163,7 @@ export type CollectionRecords = {
 	_otps: OtpsRecord
 	_superusers: SuperusersRecord
 	admin_settings: AdminSettingsRecord
-	blog_posts: BlogPostsRecord
+	album: BlogPostsRecord
 	huggies: HuggiesRecord
 	users: UsersRecord
 }
@@ -175,7 +175,7 @@ export type CollectionResponses = {
 	_otps: OtpsResponse
 	_superusers: SuperusersResponse
 	admin_settings: AdminSettingsResponse
-	blog_posts: BlogPostsResponse
+	album: BlogPostsResponse
 	huggies: HuggiesResponse
 	users: UsersResponse
 }

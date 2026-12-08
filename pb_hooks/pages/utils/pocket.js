@@ -219,7 +219,7 @@ function getPostsByType(postType, page = 1, perPage = 6, query = '', extraFilter
     return getPaginatedRecords({
         collection: cfg.collection,
         tableName: cfg.tableName,
-        sort: cfg.sort,
+        sort: postType === 'blog' ? resolveAlbumSort(getSiteSettings().album_sort) : cfg.sort,
         page,
         perPage,
         filterClauses,
@@ -330,8 +330,8 @@ function getCombinedHomepagePosts(page = 1, perPage = 6, query = '') {
 
     if (!String(query || '').trim()) {
         const unionSql = `
-            SELECT id, 'blog_posts' AS col, COALESCE(NULLIF(manualPublishDate, ''), created) AS sortDate
-            FROM blog_posts WHERE isDisplayed = 1
+            SELECT id, 'album' AS col, COALESCE(NULLIF(manualPublishDate, ''), created) AS sortDate
+            FROM album WHERE isDisplayed = 1
             UNION ALL
             SELECT id, 'climbing_posts' AS col, COALESCE(NULLIF(date, ''), created) AS sortDate
             FROM climbing_posts WHERE isDeleted = 0
@@ -346,12 +346,12 @@ function getCombinedHomepagePosts(page = 1, perPage = 6, query = '') {
             .bind({ limit, offset })
             .all(pageRows)
 
-        const blogIds = pageRows.filter((r) => r.col === 'blog_posts').map((r) => r.id)
+        const blogIds = pageRows.filter((r) => r.col === 'album').map((r) => r.id)
         const climbIds = pageRows.filter((r) => r.col === 'climbing_posts').map((r) => r.id)
 
         const recordMap = new Map()
         if (blogIds.length > 0) {
-            ($app.findRecordsByIds(POCKET_BLOGPOSTS, blogIds) || []).forEach((r) => recordMap.set(`blog_posts:${r.id}`, r))
+            ($app.findRecordsByIds(POCKET_BLOGPOSTS, blogIds) || []).forEach((r) => recordMap.set(`album:${r.id}`, r))
         }
         if (climbIds.length > 0) {
             ($app.findRecordsByIds(POCKET_CLIMBING_POSTS, climbIds) || []).forEach((r) => recordMap.set(`climbing_posts:${r.id}`, r))
@@ -405,49 +405,104 @@ function getClimbingLogs(page = 1, perPage = 6, query = '', climbType = '') {
     return getPostsByType('climbing', page, perPage, query, extraFilters)
 }
 
-function getAdjacentPosts(currentRecord, isClimbing = false) {
-    if (!currentRecord) return { prev: null, next: null };
+/**
+ * Compute left/right adjacent post labels matching the active sort order.
+ * @param {string} [sortOrder]
+ * @param {boolean} [isClimbing=false]
+ * @returns {{ leftLabel: string, rightLabel: string }}
+ */
+function getAdjacentLabels(sortOrder, isClimbing = false) {
+    const noun = isClimbing ? 'Log' : 'Post';
+    const key = String(sortOrder || 'newest').trim().toLowerCase();
+    if (key === 'oldest') {
+        return { leftLabel: `Older ${noun}`, rightLabel: `Newer ${noun}` };
+    }
+    if (!key || key === 'newest' || key === 'recent') {
+        return { leftLabel: `Newer ${noun}`, rightLabel: `Older ${noun}` };
+    }
+    return { leftLabel: `Previous ${noun}`, rightLabel: `Next ${noun}` };
+}
+
+function getAdjacentPosts(currentRecord, isClimbing = false, options = {}) {
+    if (!currentRecord) return { prev: null, next: null, leftLabel: 'Newer Post', rightLabel: 'Older Post' };
+    const sortOrder = options.sortOrder !== undefined ? options.sortOrder : getSiteSettings().album_sort;
+    const labels = getAdjacentLabels(sortOrder, isClimbing);
+
+    if (Array.isArray(options.records)) {
+        const idx = options.records.findIndex((r) => r && r.id === currentRecord.id);
+        if (idx === -1) return { prev: null, next: null, ...labels };
+        return {
+            next: idx > 0 ? options.records[idx - 1] : null,
+            prev: idx < options.records.length - 1 ? options.records[idx + 1] : null,
+            ...labels,
+        };
+    }
+
+    if (typeof $app === 'undefined') {
+        return { prev: null, next: null, ...labels };
+    }
+
     const collection = isClimbing ? POCKET_CLIMBING_POSTS : POCKET_BLOGPOSTS;
-    const sortField = isClimbing ? 'date' : 'manualPublishDate';
-    const dateVal = currentRecord.getString(sortField) || currentRecord.getString('created');
-    const currentCreated = currentRecord.getString('created');
-    const currentId = currentRecord.id;
+    const sortExpr = isClimbing ? '-date,-created' : resolveAlbumSort(sortOrder);
+    const filter = isClimbing
+        ? 'isDisplayed = true'
+        : 'isDisplayed = true && (immichUrl != "" || googlePhotosUrl != "")';
 
-    const fetchNeighbor = (op, dir) => {
-        try {
-            const rows = $app.findRecordsByFilter(
-                collection,
-                `isDisplayed = true && id != {:id} && (${sortField} ${op} {:date} || (${sortField} = {:date} && created ${op} {:created}))`,
-                `${dir}${sortField},${dir}created`,
-                1,
-                0,
-                { id: currentId, date: dateVal, created: currentCreated }
-            );
-            return rows && rows.length > 0 ? rows[0] : null;
-        } catch (_) {
-            return null;
-        }
-    };
+    try {
+        const rows = $app.findRecordsByFilter(collection, filter, sortExpr, 0, 0) || [];
+        const idx = rows.findIndex((r) => r && r.id === currentRecord.id);
+        if (idx === -1) return { prev: null, next: null, ...labels };
+        return {
+            next: idx > 0 ? rows[idx - 1] : null,
+            prev: idx < rows.length - 1 ? rows[idx + 1] : null,
+            ...labels,
+        };
+    } catch (_) {
+        return { prev: null, next: null, ...labels };
+    }
+}
 
-    return {
-        prev: fetchNeighbor('<', '-'),
-        next: fetchNeighbor('>', '+'),
-    };
+const ALBUM_SORT_MAP = {
+    newest: '-manualPublishDate,-created',
+    recent: '-manualPublishDate,-created',
+    oldest: '+manualPublishDate,+created',
+    title_asc: '+title,-manualPublishDate,-created',
+    az: '+title,-manualPublishDate,-created',
+    title_desc: '-title,-manualPublishDate,-created',
+    za: '-title,-manualPublishDate,-created',
+    sort_order: '+sortOrder,-manualPublishDate,-created',
+    sortorder: '+sortOrder,-manualPublishDate,-created',
+    custom: '+sortOrder,-manualPublishDate,-created',
+    manual: '+sortOrder,-manualPublishDate,-created',
+    sort_order_desc: '-sortOrder,-manualPublishDate,-created',
+};
+
+/**
+ * Map a `site_settings.album_sort` value to a PocketBase sort expression.
+ * Defaults to most recent first (`-manualPublishDate,-created`).
+ * @param {string} [sortOrder]
+ * @returns {string}
+ */
+function resolveAlbumSort(sortOrder) {
+    const key = String(sortOrder || '').trim().toLowerCase();
+    return ALBUM_SORT_MAP[key] || ALBUM_SORT_MAP.newest;
 }
 
 /**
  * Fetch non-deleted blog posts that have an Immich or Google Photos album URL.
  * @param {number} [limit=50]
+ * @param {{ sort?: string, sortOrder?: string }} [options]
  * @returns {Array<Object>}
  */
-function getLensAlbumPosts(limit = 50) {
+function getLensAlbumPosts(limit = 50, options = {}) {
     if (typeof $app === 'undefined') return [];
     const safeLimit = Math.max(1, parseInt(limit, 10) || 50);
+    const sortExpr = options.sort || resolveAlbumSort(options.sortOrder || getSiteSettings().album_sort);
     try {
         return $app.findRecordsByFilter(
             POCKET_BLOGPOSTS,
             'isDisplayed = true && (immichUrl != "" || googlePhotosUrl != "")',
-            '-manualPublishDate,-created',
+            sortExpr,
             safeLimit,
             0
         ) || [];
@@ -531,6 +586,7 @@ const DEFAULT_SITE_SETTINGS = {
     og_image: "/og-image.png",
     og_locale: "en_CA",
     ga_measurement_id: GA_MEASUREMENT_ID,
+    album_sort: "newest",
 };
 
 /**
@@ -592,7 +648,9 @@ module.exports = {
     buildSearchFilter,
     getCombinedHomepagePosts,
     getAdjacentPosts,
+    getAdjacentLabels,
     getLensAlbumPosts,
+    resolveAlbumSort,
     getNavbarLinks,
     getSiteSettings,
     getAdminSetting,

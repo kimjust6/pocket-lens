@@ -134,6 +134,31 @@ describe("seo helpers", () => {
 
         assert.equal(buildJsonLdGraph({ metadata: [{ name: "robots", content: "noindex, nofollow" }] }), null);
     });
+
+    it("builds FAQPage and ImageGallery JSON-LD for /faq and /", () => {
+        const faqGraph = buildJsonLdGraph({
+            baseUrl: "https://lens.pockethost.io",
+            currentPath: "/faq",
+            metadata: [{ name: "title", content: "FAQ" }],
+        });
+        const faqNode = faqGraph["@graph"].find((n) => n["@type"] === "FAQPage");
+        assert.ok(faqNode);
+        assert.ok(Array.isArray(faqNode.mainEntity) && faqNode.mainEntity.length > 0);
+
+        const homeGraph = buildJsonLdGraph({
+            baseUrl: "https://lens.pockethost.io",
+            currentPath: "/",
+            metadata: [{ name: "title", content: "Frame" }],
+            initialRouteData: {
+                type: "lens-gallery",
+                items: [{ title: "Alps", postUrl: "/albums/alps/1", fullUrl: "https://example.com/1.jpg" }],
+            },
+        });
+        const galleryNode = homeGraph["@graph"].find((n) => n["@type"] === "ImageGallery");
+        assert.ok(galleryNode);
+        assert.equal(galleryNode.mainEntity["@type"], "ItemList");
+        assert.equal(galleryNode.mainEntity.itemListElement[0].url, "https://lens.pockethost.io/albums/alps/1");
+    });
 });
 
 describe("http & config helpers", () => {

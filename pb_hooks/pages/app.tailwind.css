@@ -11,6 +11,17 @@
         @apply glass-surface hover:bg-base-300/70 dark:hover:bg-base-300/90 transition-all duration-300 border border-secondary/20 hover:border-secondary/50;
     }
 
+    .glass-nav-btn {
+        @apply border border-white/20 bg-black/45 text-white backdrop-blur-md shadow-lg transition-all duration-150 hover:bg-black/65 hover:border-white/35;
+        --animation-btn: 0s;
+    }
+
+    .glass-nav-btn:active:hover,
+    .glass-nav-btn:active:focus {
+        animation: none;
+        transform: translate(var(--tw-translate-x, 0), var(--tw-translate-y, -50%)) scale(0.97);
+    }
+
     .tag-pill {
         @apply bg-base-100/60 backdrop-blur-md border border-accent/30 shadow-md text-base-content text-nowrap hover:bg-accent hover:text-accent-content hover:border-accent hover:shadow-lg hover:shadow-accent/30 hover:-translate-y-0.5 hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer z-10 relative;
     }
