@@ -168,15 +168,10 @@
                     <router-link to="/"
                         class="group flex items-center gap-2.5 sm:gap-3 min-w-0 max-w-full leading-tight font-semibold tracking-tight hover:text-accent transition-colors duration-200 no-underline text-base-content"
                         :aria-current="$route.path === '/' ? 'page' : null">
-                        <img
-                            src="/images/signature.png"
-                            alt=""
+                        <span
                             aria-hidden="true"
-                            width="43"
-                            height="36"
-                            decoding="async"
-                            class="h-8 sm:h-9 w-auto shrink-0 object-contain dark:invert opacity-90 group-hover:opacity-100 transition-opacity duration-200"
-                        />
+                            class="signature-mark aspect-[6/5] h-10 sm:h-11 shrink-0 opacity-90 group-hover:opacity-100 transition-all duration-200"
+                        ></span>
                         <span class="flex flex-col min-w-0">
                             <span class="text-sm sm:text-lg truncate">{{ navbarTitle }}</span>
                             <span class="text-[11px] font-normal text-base-content/55 truncate">{{ navbarSubtitle }}</span>
@@ -355,6 +350,7 @@
     const StaticPageView = {
         name: 'StaticPageView',
         props: {
+            isAbout: { type: Boolean, default: false },
             heading: { type: String, default: '' },
             content: { type: String, default: '' },
             coverImageUrl: { type: String, default: '' },
@@ -380,7 +376,35 @@
             return {}
         },
         template: `
-            <div class="mx-auto w-full max-w-4xl px-4 sm:px-6 py-10 sm:py-12">
+            <article v-if="isAbout" class="mx-auto w-full max-w-4xl 2xl:max-w-5xl px-4 sm:px-6 py-10 sm:py-14">
+                <header v-if="heading" class="mb-8 border-b border-base-content/10 pb-6 text-center">
+                    <h1 class="text-sm sm:text-base font-semibold uppercase tracking-[0.2em] text-accent m-0">{{ heading }}</h1>
+                </header>
+                <figure v-if="coverImageUrl" class="mb-8 not-prose">
+                    <div class="overflow-hidden rounded-2xl shadow-lg ring-1 ring-base-content/10 bg-base-300/60 aspect-[3/2]">
+                        <img
+                            :src="coverImageUrl"
+                            :alt="coverImageAlt || heading"
+                            loading="lazy"
+                            decoding="async"
+                            class="h-full w-full object-cover"
+                        />
+                    </div>
+                    <figcaption v-if="coverImageAlt" class="mt-2.5 text-center text-xs sm:text-sm italic text-base-content/60">
+                        {{ coverImageAlt }}
+                    </figcaption>
+                </figure>
+                <div v-if="content" class="glass-surface border border-base-content/10 shadow-sm rounded-2xl p-6 sm:p-10">
+                    <div class="prose max-w-none text-base-content leading-relaxed prose-headings:text-primary dark:prose-headings:text-accent prose-strong:text-base-content prose-hr:my-7" v-html="content"></div>
+                </div>
+                <div v-else class="space-y-4 text-base-content">
+                    <section v-for="sec in sections" :key="sec.title" class="glass-surface border border-base-content/10 shadow-sm rounded-2xl p-5 sm:p-6">
+                        <h2 class="text-lg sm:text-xl font-semibold text-primary dark:text-accent mt-0 mb-2">{{ sec.title }}</h2>
+                        <p class="leading-relaxed text-base-content/85 m-0">{{ sec.body }}</p>
+                    </section>
+                </div>
+            </article>
+            <div v-else class="mx-auto w-full max-w-4xl px-4 sm:px-6 py-10 sm:py-12">
                 <header v-if="heading" class="mb-8 border-b border-base-content/10 pb-5">
                     <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-accent m-0">{{ heading }}</h1>
                 </header>
@@ -586,18 +610,16 @@
             }
         },
         template: `
-            <section class="mx-auto w-full max-w-4xl px-4 sm:px-6 py-10 sm:py-12">
-                <header class="mb-8 border-b border-base-content/10 pb-6">
-                    <div class="flex items-baseline justify-between gap-3 flex-wrap">
-                        <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-accent m-0">Diary</h1>
-                        <span v-if="!loading && !fetchError" class="text-xs font-medium text-base-content/55 tabular-nums">
-                            {{ items.length }} {{ items.length === 1 ? 'entry' : 'entries' }}
-                        </span>
-                    </div>
-                    <p class="mt-2 text-sm sm:text-base text-base-content/75 mb-0">
+            <section class="mx-auto w-full max-w-4xl 2xl:max-w-5xl px-4 sm:px-6 py-10 sm:py-14">
+                <header class="mb-8 border-b border-base-content/10 pb-6 text-center">
+                    <h1 class="text-sm sm:text-base font-semibold uppercase tracking-[0.2em] text-accent m-0">Diary</h1>
+                    <p class="mt-2.5 text-sm sm:text-base text-base-content/75 mb-0">
                         Field notes, reflections, and visual stories.
                     </p>
-                    <div class="mt-5 max-w-md">
+                    <p v-if="!loading && !fetchError" class="mt-1 text-xs font-medium text-base-content/50 tabular-nums mb-0">
+                        {{ items.length }} {{ items.length === 1 ? 'entry' : 'entries' }}
+                    </p>
+                    <div class="mt-5 max-w-md mx-auto">
                         <form @submit.prevent="applySearchQuery(searchQuery)" class="relative" role="search">
                             <label for="diary-search-input" class="sr-only">Search diary entries</label>
                             <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-base-content/50">
@@ -1890,7 +1912,8 @@
                     class="flex flex-1 min-h-0 w-full flex-col border-t border-base-content/10 bg-base-200 md:flex-none md:shrink-0 md:h-full md:w-[19rem] lg:w-[22.5rem] xl:w-[25rem] md:border-t-0 md:border-l overflow-y-auto overscroll-contain"
                     aria-label="Album thumbnails"
                 >
-                    <div v-if="allItems.length" class="sticky top-0 z-20 border-b border-base-content/10 bg-base-200/95 px-3 py-2.5 backdrop-blur-md">
+                    <div v-if="allItems.length" class="sticky top-0 z-20 border-b border-base-content/10 bg-base-200/95 px-3 pt-3 pb-2.5 backdrop-blur-md space-y-2">
+                        <h2 class="text-center text-sm sm:text-base font-semibold uppercase tracking-[0.2em] text-accent m-0">Photos</h2>
                         <div class="relative">
                             <label for="album-search-input" class="sr-only">Search albums</label>
                             <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-base-content/50">

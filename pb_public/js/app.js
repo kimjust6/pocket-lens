@@ -1349,6 +1349,7 @@
                 component: StaticPageView,
                 meta: { title: `${heading} | ${siteTitle}` },
                 props: {
+                    isAbout: name === 'about',
                     heading,
                     content: content || '',
                     coverImageUrl: coverImageUrl || '',

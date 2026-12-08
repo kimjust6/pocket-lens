@@ -2,6 +2,7 @@
     const { applyStaticPageMetadata } = require(`${__hooks}/pages/utils/seo.js`)
     const { getPageBySlug } = require(`${__hooks}/pages/utils/pocket.js`)
     const pageDef = getPageBySlug(pageKey)
+    const isAboutPage = pageKey === 'about'
     applyStaticPageMetadata(data?.metadata, pageKey, {
         siteName: data?.siteName,
         authorName: data?.authorName,
@@ -12,6 +13,71 @@
         pageTitle: `${pageDef.heading} | ${data.siteName}`,
     }
 </script>
+<% if (isAboutPage) { %>
+<article
+    class="mx-auto w-full max-w-4xl 2xl:max-w-5xl px-4 sm:px-6 py-10 sm:py-14"
+>
+    <% if (pageDef.heading) { %>
+    <header class="mb-8 border-b border-base-content/10 pb-6 text-center">
+        <h1
+            class="text-sm sm:text-base font-semibold uppercase tracking-[0.2em] text-accent m-0"
+        >
+            <%= pageDef.heading %>
+        </h1>
+    </header>
+    <% } %>
+    <% if (pageDef.coverImageUrl) { %>
+    <figure class="mb-8 not-prose">
+        <div
+            class="overflow-hidden rounded-2xl shadow-lg ring-1 ring-base-content/10 bg-base-300/60 aspect-[3/2]"
+        >
+            <img
+                src="<%= pageDef.coverImageUrl %>"
+                alt="<%= pageDef.coverImageAlt || pageDef.heading %>"
+                loading="lazy"
+                decoding="async"
+                class="h-full w-full object-cover"
+            />
+        </div>
+        <% if (pageDef.coverImageAlt) { %>
+        <figcaption
+            class="mt-2.5 text-center text-xs sm:text-sm italic text-base-content/60"
+        >
+            <%= pageDef.coverImageAlt %>
+        </figcaption>
+        <% } %>
+    </figure>
+    <% } %>
+    <% if (pageDef.content) { %>
+    <div
+        class="glass-surface border border-base-content/10 shadow-sm rounded-2xl p-6 sm:p-10"
+    >
+        <div
+            class="prose max-w-none text-base-content leading-relaxed prose-headings:text-primary dark:prose-headings:text-accent prose-strong:text-base-content prose-hr:my-7"
+        >
+            <%- pageDef.content %>
+        </div>
+    </div>
+    <% } else { %>
+    <div class="space-y-4 text-base-content">
+        <% (pageDef.sections || []).forEach((sec)=> { %>
+        <section
+            class="glass-surface border border-base-content/10 shadow-sm rounded-2xl p-5 sm:p-6"
+        >
+            <h2
+                class="text-lg sm:text-xl font-semibold text-primary dark:text-accent mt-0 mb-2"
+            >
+                <%= sec.title %>
+            </h2>
+            <p class="leading-relaxed text-base-content/85 m-0">
+                <%= sec.body %>
+            </p>
+        </section>
+        <% }) %>
+    </div>
+    <% } %>
+</article>
+<% } else { %>
 <div class="mx-auto w-full max-w-4xl px-4 sm:px-6 py-10 sm:py-12">
     <% if (pageDef.heading) { %>
     <header class="mb-8 border-b border-base-content/10 pb-5">
@@ -35,8 +101,10 @@
     <div class="prose max-w-none text-base-content"><%- pageDef.content %></div>
     <% } else { %>
     <div class="space-y-4 text-base-content">
-        <% (pageDef.sections || []).forEach((sec) => { %>
-        <section class="glass-card rounded-2xl p-5 sm:p-6">
+        <% (pageDef.sections || []).forEach((sec)=> { %>
+        <section
+            class="glass-surface border border-base-content/10 shadow-sm rounded-2xl p-5 sm:p-6"
+        >
             <h2
                 class="text-lg sm:text-xl font-semibold text-primary dark:text-accent mt-0 mb-2"
             >
@@ -50,3 +118,4 @@
     </div>
     <% } %>
 </div>
+<% } %>

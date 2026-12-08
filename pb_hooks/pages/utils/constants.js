@@ -84,8 +84,12 @@ const STATIC_PAGES = {
         heading: 'About',
         sections: [
             {
-                title: "Through Frank's Frame",
-                body: 'A photography portfolio and visual gallery by Frank Huang, featuring curated photo albums and visual stories.',
+                title: 'Frank Huang',
+                body: 'Backcountry backpacker, cyclist-in-training, DIY punk rocker, and Cal Poly grad. I like taking pictures. Thanks for stopping by.',
+            },
+            {
+                title: 'My Gear',
+                body: 'DX Kit: Nikon D7100, D90, Fuji X100S (Tokina 12-24mm f/4.0 DX, Nikon 17-55mm f/2.8 DX). FX Kit: Nikon D700 (Nikon 18-35mm f/3.5-4.5D, 24-70mm f/2.8G, 80-200mm f/2.8D ED). 35mm Kit: Nikon F3HP, F100, FG, Yashica Electro 35 GSN/GT, Kyocera Yashica T4 Zoom, Diana Mini. Accessories: MeFoto Roadtrip/Backpacker, SLIK U212, Nikon SB700+SB800, Adobe Creative Cloud. Computer: Ryzen 5 2600 | Nvidia GTX 1070 | 16gb DDR3 | Dell U2417 24” | Dell XPS 13 9360.',
             },
         ],
     },

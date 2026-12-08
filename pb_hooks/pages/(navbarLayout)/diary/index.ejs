@@ -21,23 +21,25 @@
     }
 </script>
 
-<section class="mx-auto w-full max-w-4xl px-4 sm:px-6 py-10 sm:py-12">
-    <header class="mb-8 border-b border-base-content/10 pb-6">
-        <div class="flex items-baseline justify-between gap-3 flex-wrap">
-            <h1
-                class="text-3xl sm:text-4xl font-bold tracking-tight text-accent m-0"
-            >
-                Diary
-            </h1>
-            <span class="text-xs font-medium text-base-content/55 tabular-nums">
-                <%= items.length %> <%= items.length === 1 ? 'entry' : 'entries'
-                %>
-            </span>
-        </div>
-        <p class="mt-2 text-sm sm:text-base text-base-content/75 mb-0">
+<section
+    class="mx-auto w-full max-w-4xl 2xl:max-w-5xl px-4 sm:px-6 py-10 sm:py-14"
+>
+    <header class="mb-8 border-b border-base-content/10 pb-6 text-center">
+        <h1
+            class="text-sm sm:text-base font-semibold uppercase tracking-[0.2em] text-accent m-0"
+        >
+            Diary
+        </h1>
+        <p class="mt-2.5 text-sm sm:text-base text-base-content/75 mb-0">
             Field notes, reflections, and visual stories.
         </p>
-        <div class="mt-5 max-w-md">
+        <p
+            class="mt-1 text-xs font-medium text-base-content/50 tabular-nums mb-0"
+        >
+            <%= items.length %>
+            <%= items.length === 1 ? 'entry' : 'entries' %>
+        </p>
+        <div class="mt-5 max-w-md mx-auto">
             <form action="/diary" method="get" class="relative" role="search">
                 <label for="diary-search-input" class="sr-only"
                     >Search diary entries</label
