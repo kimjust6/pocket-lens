@@ -6,6 +6,7 @@ const {
 } = require('./constants.js')
 const { getLatestBlogUpdateDate, getSitemapPosts } = require('./pocket.js')
 const { getBaseUrl, slugifyTitle, getPostUrl } = require('./format.js')
+const { getTurnstileSiteKey } = require('./turnstile.js')
 const { applyStaticPageMetadata, buildJsonLdGraph } = require('./seo.js')
 const {
     prepareBlogSingleViewData,
@@ -202,6 +203,7 @@ function buildLayoutContext(data = {}) {
                 blog: pickSectionMeta(POST_TYPE_CONFIG.blog),
             },
             staticPages: Object.values(STATIC_PAGES),
+            turnstileSiteKey: getTurnstileSiteKey(),
             lensItems:
                 data?.initialRouteData?.type === 'lens-gallery'
                     ? []

@@ -23,26 +23,25 @@
         )
     }
 </script>
-<% if (blogView == null) { %>
+<% if (blogView==null) { %>
 <%- include('pagenotfound.ejs') %>
 <% } else { %>
 <article
-    class="hero bg-base-200 py-8 flex-1 flex flex-col items-center justify-start blog-card-transition"
-    style="--blog-card-id: blog-card-<%= blogView.id %>"
+    class="hero bg-base-200 py-8 flex-1 flex flex-col items-center justify-start"
 >
     <div
         class="hero-content max-w-4xl 2xl:max-w-6xl flex flex-col w-full gap-0"
     >
         <% if (blogView.prevPost || blogView.nextPost) { %>
         <% const
-        adjacentCards = [ { item: blogView.nextPost, label: blogView.nextLabel
-        || 'Newer Album', isRight: false }, { item: blogView.prevPost, label:
-        blogView.prevLabel || 'Older Album', isRight: true }, ]; %>
+        adjacentCards=[ { item: blogView.nextPost, label: blogView.nextLabel ||
+        'Newer Album' , isRight: false }, { item: blogView.prevPost, label:
+        blogView.prevLabel || 'Older Album' , isRight: true }, ]; %>
         <nav
             aria-label="Adjacent Posts"
             class="w-full mb-4 flex items-center justify-between gap-2 flex-wrap"
         >
-            <% adjacentCards.forEach((nav) => { %>
+            <% adjacentCards.forEach((nav)=> { %>
             <% if (nav.item) { %>
             <a
                 href="<%= nav.item.link %>"
@@ -50,26 +49,31 @@
                 title="<%= nav.label %>: <%= nav.item.title %>"
             >
                 <% if (!nav.isRight) { %>
-                <%- include('icon.ejs', { name:
-                'back', iconClass: 'shrink-0 text-accent' }) %>
+                <%- include('icon.ejs', { name: 'back'
+                , iconClass: 'shrink-0 text-accent' }) %>
                 <span
                     class="text-[11px] font-semibold uppercase tracking-wider text-accent shrink-0"
-                    ><%= nav.label %></span
                 >
+                    <%= nav.label %>
+                </span>
                 <span
                     class="font-medium text-base-content group-hover:text-primary transition-colors duration-200 truncate"
-                    ><%= nav.item.title %></span
                 >
+                    <%= nav.item.title %>
+                </span>
                 <% } else { %>
                 <span
                     class="font-medium text-base-content group-hover:text-primary transition-colors duration-200 truncate"
-                    ><%= nav.item.title %></span
                 >
+                    <%= nav.item.title %>
+                </span>
                 <span
                     class="text-[11px] font-semibold uppercase tracking-wider text-accent shrink-0"
-                    ><%= nav.label %></span
                 >
-                <%- include('icon.ejs', { name: 'next', iconClass: 'shrink-0 text-accent' }) %>
+                    <%= nav.label %>
+                </span>
+                <%- include('icon.ejs', { name: 'next' ,
+                                                            iconClass: 'shrink-0 text-accent' }) %>
                 <% } %>
             </a>
             <% } %>
@@ -117,18 +121,16 @@
             class="w-full pt-4 pb-6 border-b border-base-content/10 flex flex-col gap-4"
         >
             <h1
-                class="text-4xl md:text-5xl font-bold text-accent leading-tight blog-title-transition text-center mb-1"
+                class="w-fit mx-auto text-4xl md:text-5xl font-bold text-accent leading-tight blog-title-transition text-center mb-1"
                 style="--blog-title-id: blog-title-<%= blogView.id %>"
             >
                 <%= blogView.title %>
             </h1>
 
-            <%- include('badges.ejs', {
-                    badges: blogView.badges || [],
-                    sizeClass: 'badge-lg',
-                    wrapClass: 'flex flex-wrap justify-center gap-2',
-                    stopPropagation: false
-                }) %>
+            <%- include('badges.ejs', { badges: blogView.badges || [],
+                                                            sizeClass: 'badge-lg' ,
+                                                            wrapClass: 'flex flex-wrap justify-center gap-2' ,
+                                                            stopPropagation: false }) %>
 
             <!-- Back to Posts & Dates Meta Bar -->
             <div
@@ -143,7 +145,8 @@
                         <%- include('icon.ejs', { name: 'back' }) %>
                         Back
                     </a>
-                    <% if (blogView.albumImages && blogView.albumImages.length) { %>
+                    <% if (blogView.albumImages &&
+                                                                        blogView.albumImages.length) { %>
                     <button
                         type="button"
                         disabled
@@ -153,19 +156,45 @@
                     </button>
                     <% } %>
                 </div>
-                <div class="text-right flex flex-col items-end gap-1">
-                    <% const renderDateValue = (iso, formatted) => iso ? `<time
-                        datetime="${iso}"
-                        ><strong>${formatted}</strong></time
-                    >` : `<strong>${formatted}</strong>`; %>
+                <div
+                    class="not-prose text-right flex flex-col items-end gap-1 text-xs font-bold text-base-content/70"
+                >
                     <div>
                         <%= blogView.dateLabel %>:
-                        <%- renderDateValue(blogView.dateIso, blogView.formattedDate) %>
+                        <% if (blogView.dateIso) { %>
+                        <time datetime="<%= blogView.dateIso %>"
+                            ><strong
+                                class="blog-date-transition inline-block"
+                                style="
+                                    --blog-date-id: blog-date-<%= blogView.id %>;
+                                "
+                            >
+                                <%= blogView.formattedDate %>
+                            </strong></time
+                        >
+                        <% } else { %>
+                        <strong
+                            class="blog-date-transition inline-block"
+                            style="--blog-date-id: blog-date-<%= blogView.id %>"
+                        >
+                            <%= blogView.formattedDate %>
+                        </strong>
+                        <% } %>
                     </div>
                     <% if (blogView.formattedUpdated) { %>
-                    <div class="text-xs text-base-content/70">
-                        Updated: <%- renderDateValue(blogView.updatedIso,
-                        blogView.formattedUpdated) %>
+                    <div>
+                        Updated:
+                        <% if (blogView.updatedIso) { %>
+                        <time datetime="<%= blogView.updatedIso %>"
+                            ><strong>
+                                <%= blogView.formattedUpdated %>
+                            </strong></time
+                        >
+                        <% } else { %>
+                        <strong>
+                            <%= blogView.formattedUpdated %>
+                        </strong>
+                        <% } %>
                     </div>
                     <% } %>
                 </div>
@@ -184,8 +213,8 @@
         </div>
 
         <% if (blogView.albumImages && blogView.albumImages.length) { %>
-        <% const initialImgs = blogView.albumImages.slice(0, 24); const
-        buildMasonryCols = (colCount) => { const cols = Array.from({ length:
+        <% const initialImgs=blogView.albumImages.slice(0, 24); const
+        buildMasonryCols=(colCount)=> { const cols = Array.from({ length:
         colCount }, () => []); initialImgs.forEach((img, idx) => cols[idx %
         colCount].push({ img, idx })); return cols; }; %>
         <section

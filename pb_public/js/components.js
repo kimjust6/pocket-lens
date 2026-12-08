@@ -5,6 +5,7 @@
 
     const {
         ref,
+        reactive,
         computed,
         watch,
         nextTick,
@@ -656,7 +657,7 @@
                     ? initialPhotoParam - 1
                     : 0
             )
-            const albumPhotosMap = ref({})
+            const albumPhotosMap = reactive({})
             let activeAlbumAbortController = null
             const sidebarOpen = ref(true)
 
@@ -853,7 +854,7 @@
             const activePhotos = computed(() => {
                 const item = activeItem.value
                 if (!item) return []
-                const loaded = albumPhotosMap.value[item.id]
+                const loaded = albumPhotosMap[item.id]
                 if (Array.isArray(loaded) && loaded.length > 0) return loaded
                 return item.fullUrl
                     ? [{ fullUrl: item.fullUrl, thumbUrl: item.thumbUrl }]
@@ -863,6 +864,7 @@
                 () =>
                     activePhotos.value[photoIndex.value]?.fullUrl ||
                     activeItem.value?.fullUrl ||
+                    activeItem.value?.thumbUrl ||
                     ''
             )
             const activeAlbumLink = computed(() => {
@@ -917,10 +919,10 @@
 
             async function loadAlbumPhotos(item) {
                 if (!item || !item.id || typeof fetch !== 'function') return
-                if (Array.isArray(albumPhotosMap.value[item.id])) {
+                if (Array.isArray(albumPhotosMap[item.id])) {
                     const maxIdx = Math.max(
                         0,
-                        albumPhotosMap.value[item.id].length - 1
+                        albumPhotosMap[item.id].length - 1
                     )
                     if (photoIndex.value > maxIdx) photoIndex.value = maxIdx
                     preloadAdjacentPhotos(photoIndex.value)
@@ -955,11 +957,7 @@
                                     },
                                 ]
                               : []
-                    albumPhotosMap.value = Object.assign(
-                        {},
-                        albumPhotosMap.value,
-                        { [item.id]: resolved }
-                    )
+                    albumPhotosMap[item.id] = resolved
                     if (activeItem.value?.id === item.id) {
                         const targetIdx = resolvePhotoIndexFromRoute(
                             resolved.length
@@ -1148,7 +1146,7 @@
         template: `
             <section class="not-prose flex h-[calc(100dvh-4rem)] min-h-0 w-full flex-col overflow-hidden bg-base-100 md:flex-row" aria-label="Lens photo gallery">
                 <div
-                    class="lens-hero-container relative w-full aspect-[4/3] sm:aspect-[16/10] max-h-[45dvh] shrink-0 md:aspect-auto md:max-h-none md:shrink md:flex-1 md:h-full md:min-h-0 bg-neutral overflow-hidden select-none"
+                    class="lens-hero-container relative w-full aspect-[4/3] sm:aspect-[16/10] max-h-[45dvh] shrink-0 md:aspect-auto md:max-h-none md:shrink md:flex-1 md:h-full md:min-h-0 bg-base-200 dark:bg-neutral overflow-hidden select-none"
                     :class="{ 'flex-1 aspect-auto max-h-none h-full': !sidebarOpen }"
                 >
                     <router-link
@@ -1160,7 +1158,6 @@
                     >
                         <img
                             v-if="activePhotoUrl"
-                            :key="(activeItem.id || '') + '-' + photoIndex"
                             :src="activePhotoUrl"
                             :alt="activeItem.title + (activePhotos.length > 1 ? ' (' + (photoIndex + 1) + '/' + activePhotos.length + ')' : '')"
                             referrerpolicy="no-referrer"
@@ -1172,7 +1169,6 @@
                     </router-link>
                     <img
                         v-else-if="activeItem && activePhotoUrl"
-                        :key="(activeItem.id || '') + '-' + photoIndex"
                         :src="activePhotoUrl"
                         :alt="activeItem.title"
                         referrerpolicy="no-referrer"
@@ -1180,16 +1176,16 @@
                         class="absolute inset-0 h-full w-full object-cover"
                     />
 
-                    <div v-if="!allItems.length" class="flex h-full w-full flex-col items-center justify-center p-8 text-center text-neutral-content">
+                    <div v-if="!allItems.length" class="flex h-full w-full flex-col items-center justify-center p-8 text-center text-base-content dark:text-neutral-content">
                         <h1 class="text-2xl font-bold">No Photo Albums Yet</h1>
                         <p class="mt-2 max-w-md text-sm opacity-75">
-                            Add an <code class="rounded bg-white/10 px-1.5 py-0.5">immichUrl</code> or <code class="rounded bg-white/10 px-1.5 py-0.5">googlePhotosUrl</code> to any photo album in PocketBase to feature it here.
+                            Add an <code class="rounded bg-base-content/10 dark:bg-white/10 px-1.5 py-0.5">immichUrl</code> or <code class="rounded bg-base-content/10 dark:bg-white/10 px-1.5 py-0.5">googlePhotosUrl</code> to any photo album in PocketBase to feature it here.
                         </p>
                         <div class="mt-5 flex flex-wrap justify-center gap-3">
                             <a href="/_/" class="btn btn-accent btn-sm rounded-full">Open PocketBase Admin</a>
                         </div>
                     </div>
-                    <div v-else-if="!items.length" class="flex h-full w-full flex-col items-center justify-center p-8 text-center text-neutral-content">
+                    <div v-else-if="!items.length" class="flex h-full w-full flex-col items-center justify-center p-8 text-center text-base-content dark:text-neutral-content">
                         <p class="text-lg font-semibold">No matching albums</p>
                         <p class="mt-1 text-sm opacity-75">Try a different search term.</p>
                         <button type="button" @click="searchQuery = ''" class="btn btn-accent btn-sm rounded-full mt-4">
@@ -1197,7 +1193,7 @@
                         </button>
                     </div>
 
-                    <div v-if="activeItem" class="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black/75 via-black/30 to-transparent"></div>
+                    <div v-if="activeItem" class="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-base-100/80 via-base-100/35 to-transparent"></div>
 
                     <button
                         v-if="items.length"
@@ -1233,16 +1229,16 @@
                         <app-icon name="chevron-right" icon-class="h-5 w-5" />
                     </button>
 
-                    <div v-if="activeItem" class="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-4 pt-12 pb-4 sm:px-8 sm:pt-20 sm:pb-8 text-white">
+                    <div v-if="activeItem" class="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-base-100/95 via-base-100/70 to-transparent px-4 pt-12 pb-4 sm:px-8 sm:pt-20 sm:pb-8 text-base-content dark:text-white">
                         <div class="max-w-2xl select-none">
-                            <p v-if="activeItem.formattedDate || activePhotos.length > 1" class="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-white/70 mb-0.5 sm:mb-1 drop-shadow-sm">
-                                <span v-if="activeItem.formattedDate">{{ activeItem.formattedDate }}</span>
+                            <p v-if="activeItem.formattedDate || activePhotos.length > 1" class="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-base-content/70 dark:text-white/70 mb-0.5 sm:mb-1 dark:drop-shadow-sm">
+                                <span v-if="activeItem.formattedDate" class="blog-date-transition inline-block" :style="'--blog-date-id: blog-date-' + activeItem.id">{{ activeItem.formattedDate }}</span>
                                 <span v-if="activeItem.formattedDate && activePhotos.length > 1" class="mx-1.5 opacity-60">·</span>
                                 <span v-if="activePhotos.length > 1">Photo {{ photoIndex + 1 }} / {{ activePhotos.length }}</span>
                             </p>
-                            <h1 class="blog-title-transition text-lg sm:text-2xl font-bold tracking-tight text-white drop-shadow-sm"
+                            <h1 class="blog-title-transition w-fit text-lg sm:text-2xl font-bold tracking-tight text-primary dark:text-accent dark:drop-shadow-sm"
                                 :style="'--blog-title-id: blog-title-' + activeItem.id">{{ activeItem.title }}</h1>
-                            <p v-if="activeItem.description" class="mt-0.5 sm:mt-1 text-xs sm:text-base text-white/85 drop-shadow-sm line-clamp-2">{{ activeItem.description }}</p>
+                            <p v-if="activeItem.description" class="mt-0.5 sm:mt-1 text-xs sm:text-base text-base-content/85 dark:text-white/85 dark:drop-shadow-sm line-clamp-2">{{ activeItem.description }}</p>
                         </div>
                     </div>
                 </div>
@@ -1284,6 +1280,7 @@
                         <button
                             v-for="(item, idx) in items"
                             :key="item.id"
+                            v-memo="[item.id, idx === currentIndex]"
                             type="button"
                             role="listitem"
                             @click="selectSlide(idx)"

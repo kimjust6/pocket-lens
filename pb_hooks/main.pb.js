@@ -26,12 +26,58 @@ routerAdd('GET', '/sitemap_index.xml', (e) =>
     e.redirect(301, '/sitemap-index.xml')
 )
 
+routerAdd('POST', '/api/album-download-token', (e) => {
+    const body = e.requestInfo()?.body || {}
+    const albumId = String(body.albumId || '').trim()
+    const token = String(body.token || '').trim()
+    if (!albumId) {
+        return e.json(400, { error: 'Missing albumId' })
+    }
+
+    const { getPostById } = require(`${__hooks}/pages/utils/pocket.js`)
+    const { verifyTurnstileToken, issueDownloadToken } = require(
+        `${__hooks}/pages/utils/turnstile.js`
+    )
+
+    let post = null
+    try {
+        post = getPostById(false, albumId)
+    } catch (_) {
+        post = null
+    }
+    if (!post) {
+        return e.json(404, { error: 'Album not found' })
+    }
+
+    const remoteIp = typeof e.realIP === 'function' ? e.realIP() : ''
+    const verification = verifyTurnstileToken(token, remoteIp)
+    if (!verification.success) {
+        return e.json(403, {
+            error: 'Turnstile verification failed',
+            errorCodes: verification.errorCodes,
+        })
+    }
+
+    const downloadToken = issueDownloadToken(albumId)
+    return e.json(200, { ok: true, downloadToken })
+})
+
 routerAdd('GET', '/api/album-photo', (e) => {
     const query = e.requestInfo()?.query || {}
     const postId = String(query.id || '').trim()
     const idx = parseInt(query.index, 10)
     if (!postId || Number.isNaN(idx) || idx < 0) {
         return e.json(400, { error: 'Invalid album photo request' })
+    }
+
+    const { getTurnstileSecretKey, validateDownloadToken } = require(
+        `${__hooks}/pages/utils/turnstile.js`
+    )
+    if (
+        getTurnstileSecretKey() &&
+        !validateDownloadToken(query.downloadToken, postId)
+    ) {
+        return e.json(403, { error: 'Turnstile verification required' })
     }
 
     const { getPostById } = require(`${__hooks}/pages/utils/pocket.js`)

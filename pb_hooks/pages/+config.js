@@ -1,3 +1,5 @@
+const { isDevEnv } = require(`${__hooks}/pages/utils/pocket.js`)
+
 module.exports = function (api) {
     return {
         plugins: [
@@ -12,9 +14,7 @@ module.exports = function (api) {
             `${__hooks}/pages/utils/statusResponderPlugin.js`,
         ],
         debug:
-            (typeof $app !== 'undefined' &&
-                typeof $app.isDev === 'function' &&
-                $app.isDev()) ||
+            isDevEnv() ||
             (typeof process !== 'undefined' && process?.env?.DEBUG === 'true'),
     }
 }

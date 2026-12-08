@@ -7,6 +7,7 @@ const {
     DEFAULT_SITE_SETTINGS,
     getPostTypeConfig,
 } = require('./constants')
+const { decodeHttpBody } = require('./http')
 
 /**
  * Create a lightweight bounded in-memory TTL cache keyed by string.
@@ -69,8 +70,53 @@ function getAdminSetting(key) {
     return val
 }
 
+let dotEnvCache = null
+
 /**
- * Resolve a configuration value from environment variables first, falling back to `admin_settings`.
+ * Parse `.env` once in PocketBase runtime so config values work even when
+ * `pocketbase serve` is started without a shell wrapper sourcing `.env`.
+ * @returns {Record<string, string>}
+ */
+function readPocketBaseDotEnv() {
+    if (dotEnvCache !== null) return dotEnvCache
+    dotEnvCache = {}
+    if (typeof $os === 'undefined' || typeof $os.readFile !== 'function') {
+        return dotEnvCache
+    }
+    const candidates = []
+    if (typeof __hooks === 'string' && __hooks) {
+        candidates.push(`${__hooks}/../.env`)
+    }
+    candidates.push('.env')
+    for (const filePath of candidates) {
+        try {
+            const raw = decodeHttpBody($os.readFile(filePath))
+            if (!raw) continue
+            for (const line of raw.split(/\r?\n/)) {
+                const trimmed = line.trim()
+                if (!trimmed || trimmed.startsWith('#')) continue
+                const eqIdx = trimmed.indexOf('=')
+                if (eqIdx <= 0) continue
+                const key = trimmed.slice(0, eqIdx).trim()
+                let val = trimmed.slice(eqIdx + 1).trim()
+                if (
+                    (val.startsWith('"') && val.endsWith('"')) ||
+                    (val.startsWith("'") && val.endsWith("'"))
+                ) {
+                    val = val.slice(1, -1)
+                }
+                if (key && !(key in dotEnvCache)) {
+                    dotEnvCache[key] = val
+                }
+            }
+            break
+        } catch (_) {}
+    }
+    return dotEnvCache
+}
+
+/**
+ * Resolve a configuration value from environment variables (or `.env` in PocketBase), falling back to `admin_settings`.
  * @param {string} envVarName
  * @param {string} [adminSettingKey]
  * @returns {string}
@@ -87,6 +133,26 @@ function getConfigValue(envVarName, adminSettingKey = '') {
         }
     } catch (_) {}
 
+    try {
+        if (
+            envVarName &&
+            typeof $os !== 'undefined' &&
+            typeof $os.getenv === 'function'
+        ) {
+            const osVal = String($os.getenv(envVarName) || '').trim()
+            if (osVal) return osVal
+        }
+    } catch (_) {}
+
+    try {
+        if (envVarName && typeof $os !== 'undefined') {
+            const dotEnvVal = String(
+                readPocketBaseDotEnv()[envVarName] || ''
+            ).trim()
+            if (dotEnvVal) return dotEnvVal
+        }
+    } catch (_) {}
+
     if (adminSettingKey) {
         try {
             const dbVal = getAdminSetting(adminSettingKey)
@@ -95,6 +161,23 @@ function getConfigValue(envVarName, adminSettingKey = '') {
     }
 
     return ''
+}
+
+/**
+ * Resolve the application environment ('dev' or 'prod') from APP_ENV, defaulting to 'prod'.
+ * @returns {'dev' | 'prod'}
+ */
+function getAppEnv() {
+    const raw = getConfigValue('APP_ENV').toLowerCase()
+    return raw === 'dev' || raw === 'development' ? 'dev' : 'prod'
+}
+
+/**
+ * Return true when APP_ENV is configured for development.
+ * @returns {boolean}
+ */
+function isDevEnv() {
+    return getAppEnv() === 'dev'
 }
 
 /**
@@ -648,4 +731,6 @@ module.exports = {
     getSiteSettings,
     getAdminSetting,
     getConfigValue,
+    getAppEnv,
+    isDevEnv,
 }

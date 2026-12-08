@@ -229,8 +229,30 @@ html.vt-local-active .lens-hero-container {
     object-fit: contain;
 }
 
-/* Image Morphing Optimizations — names are dynamic (blog-image-{id}) so this
-   rule targets the ::view-transition-image-pair to set object-fit globally */
+/* Image Morphing Optimizations — names are dynamic (blog-image-{id}) so
+   view-transition-class targets all morphing images and titles uniformly */
+::view-transition-group(.blog-image) {
+    z-index: 10;
+    overflow: hidden;
+    border-radius: 0.75rem;
+    animation-duration: 0.3s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-old(.blog-image),
+::view-transition-new(.blog-image) {
+    height: 100%;
+    width: 100%;
+    object-fit: cover;
+}
+
+::view-transition-group(.blog-title),
+::view-transition-group(.blog-date) {
+    z-index: 20;
+    animation-duration: 0.3s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
     animation-fill-mode: both;
@@ -274,6 +296,7 @@ html.vt-local-active .lens-hero-container {
 @layer components {
     .blog-image-transition {
         view-transition-name: var(--blog-image-id);
+        view-transition-class: blog-image;
         contain: layout;
         transition:
             filter 0.25s ease,
@@ -295,6 +318,15 @@ html.vt-local-active .lens-hero-container {
 
 .blog-title-transition {
     view-transition-name: var(--blog-title-id);
+    view-transition-class: blog-title;
+    contain: layout;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+.blog-date-transition {
+    view-transition-name: var(--blog-date-id);
+    view-transition-class: blog-date;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
@@ -330,7 +362,8 @@ html.vt-local-active .lens-hero-container {
     .blog-card-transition,
     .blog-image-transition,
     .blog-body-transition,
-    .blog-title-transition {
+    .blog-title-transition,
+    .blog-date-transition {
         transition: none !important;
         animation: none !important;
         will-change: auto;

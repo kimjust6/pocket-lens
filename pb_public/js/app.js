@@ -123,6 +123,34 @@
             )
         }
 
+        let turnstileScriptPromise = null
+        function loadTurnstileScript() {
+            if (typeof window === 'undefined') {
+                return Promise.reject(new Error('Window unavailable'))
+            }
+            if (window.turnstile) {
+                return Promise.resolve(window.turnstile)
+            }
+            if (turnstileScriptPromise) return turnstileScriptPromise
+            turnstileScriptPromise = new Promise((resolve, reject) => {
+                const script = document.createElement('script')
+                script.src =
+                    'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
+                script.async = true
+                script.defer = true
+                script.onload = () => {
+                    if (window.turnstile) resolve(window.turnstile)
+                    else reject(new Error('Turnstile failed to initialize'))
+                }
+                script.onerror = () => {
+                    turnstileScriptPromise = null
+                    reject(new Error('Failed to load Turnstile'))
+                }
+                document.head.appendChild(script)
+            })
+            return turnstileScriptPromise
+        }
+
         const BlogDetailView = {
             name: 'BlogDetailView',
             components: {
@@ -235,6 +263,16 @@
                 const downloadingAll = ref(false)
                 const downloadProgress = ref('')
                 const downloadError = ref('')
+                const showTurnstileChallenge = ref(false)
+                const turnstileLoading = ref(false)
+                const turnstileVerifying = ref(false)
+                const turnstileError = ref('')
+                const turnstileDialogRef = ref(null)
+                const downloadBtnRef = ref(null)
+                const turnstileContainerRef = ref(null)
+                let turnstileWidgetId = null
+                let activeTurnstileSiteKey = ''
+                let activeTurnstileAlbumId = ''
 
                 const visibleAlbumImages = computed(() => {
                     const all = post.value?.albumImages || []
@@ -302,6 +340,42 @@
                 let currentAlbumToken = 0
                 let downloadAbortController = null
 
+                function resetTurnstileChallenge({ restoreFocus = true } = {}) {
+                    const wasOpen = showTurnstileChallenge.value
+                    if (
+                        typeof window !== 'undefined' &&
+                        window.turnstile &&
+                        turnstileWidgetId !== null
+                    ) {
+                        try {
+                            window.turnstile.remove(turnstileWidgetId)
+                        } catch (_) {}
+                    }
+                    if (
+                        turnstileDialogRef.value &&
+                        turnstileDialogRef.value.open
+                    ) {
+                        try {
+                            turnstileDialogRef.value.close()
+                        } catch (_) {}
+                    }
+                    turnstileWidgetId = null
+                    activeTurnstileSiteKey = ''
+                    activeTurnstileAlbumId = ''
+                    showTurnstileChallenge.value = false
+                    turnstileLoading.value = false
+                    turnstileVerifying.value = false
+                    turnstileError.value = ''
+                    if (lightboxIndex.value === null) {
+                        setBodyScrollLock(false)
+                    }
+                    if (wasOpen && restoreFocus && isDetailActive) {
+                        nextTick(() => {
+                            downloadBtnRef.value?.focus()
+                        })
+                    }
+                }
+
                 function cancelDownload() {
                     if (downloadAbortController) {
                         downloadAbortController.abort()
@@ -309,9 +383,10 @@
                     }
                     downloadingAll.value = false
                     downloadProgress.value = ''
+                    resetTurnstileChallenge()
                 }
 
-                async function downloadAllPhotos() {
+                async function startAlbumDownload(downloadToken = '') {
                     const albumId = post.value?.id
                     const albumTitle = post.value?.title
                     const images = post.value?.albumImages || []
@@ -326,11 +401,14 @@
                     downloadProgress.value = `0 / ${images.length}`
                     try {
                         const files = []
+                        const tokenParam = downloadToken
+                            ? `&downloadToken=${encodeURIComponent(downloadToken)}`
+                            : ''
                         for (let i = 0; i < images.length; i++) {
                             if (controller.signal.aborted) return
                             downloadProgress.value = `${i + 1} / ${images.length}`
                             const res = await fetch(
-                                `/api/album-photo?id=${encodeURIComponent(albumId)}&index=${i}`,
+                                `/api/album-photo?id=${encodeURIComponent(albumId)}&index=${i}${tokenParam}`,
                                 { signal: controller.signal }
                             )
                             if (!res.ok)
@@ -367,6 +445,153 @@
                             downloadProgress.value = ''
                         }
                     }
+                }
+
+                async function mountTurnstileWidget(siteKey, albumId) {
+                    turnstileError.value = ''
+                    turnstileLoading.value = true
+                    turnstileVerifying.value = false
+                    await nextTick()
+
+                    try {
+                        const turnstile = await loadTurnstileScript()
+                        if (
+                            !isDetailActive ||
+                            !showTurnstileChallenge.value ||
+                            !turnstileContainerRef.value
+                        ) {
+                            return
+                        }
+                        turnstileLoading.value = false
+                        const theme =
+                            document.documentElement.getAttribute(
+                                'data-theme'
+                            ) === 'nord'
+                                ? 'light'
+                                : 'dark'
+                        turnstileWidgetId = turnstile.render(
+                            turnstileContainerRef.value,
+                            {
+                                sitekey: siteKey,
+                                theme,
+                                callback: async (token) => {
+                                    turnstileError.value = ''
+                                    turnstileVerifying.value = true
+                                    try {
+                                        const res = await fetch(
+                                            '/api/album-download-token',
+                                            {
+                                                method: 'POST',
+                                                headers: {
+                                                    'Content-Type':
+                                                        'application/json',
+                                                },
+                                                body: JSON.stringify({
+                                                    albumId,
+                                                    token,
+                                                }),
+                                            }
+                                        )
+                                        const json = await res.json()
+                                        if (!res.ok || !json?.downloadToken) {
+                                            throw new Error(
+                                                json?.error ||
+                                                    'Verification failed'
+                                            )
+                                        }
+                                        resetTurnstileChallenge({
+                                            restoreFocus: true,
+                                        })
+                                        await startAlbumDownload(
+                                            json.downloadToken
+                                        )
+                                    } catch (err) {
+                                        console.error(
+                                            'Turnstile token exchange failed:',
+                                            err
+                                        )
+                                        turnstileVerifying.value = false
+                                        turnstileError.value =
+                                            'Human verification failed. Please try again.'
+                                    }
+                                },
+                                'error-callback': () => {
+                                    turnstileLoading.value = false
+                                    turnstileVerifying.value = false
+                                    turnstileError.value =
+                                        'Human verification failed. Please try again.'
+                                },
+                                'expired-callback': () => {
+                                    turnstileLoading.value = false
+                                    turnstileVerifying.value = false
+                                    turnstileError.value =
+                                        'Verification expired. Please try again.'
+                                },
+                            }
+                        )
+                    } catch (err) {
+                        console.error('Turnstile load error:', err)
+                        turnstileLoading.value = false
+                        turnstileVerifying.value = false
+                        turnstileError.value =
+                            'Could not load verification widget. Please try again.'
+                    }
+                }
+
+                async function retryTurnstileChallenge() {
+                    if (!showTurnstileChallenge.value) return
+                    turnstileError.value = ''
+                    if (
+                        typeof window !== 'undefined' &&
+                        window.turnstile &&
+                        turnstileWidgetId !== null
+                    ) {
+                        try {
+                            window.turnstile.reset(turnstileWidgetId)
+                            return
+                        } catch (_) {
+                            try {
+                                window.turnstile.remove(turnstileWidgetId)
+                            } catch (_) {}
+                            turnstileWidgetId = null
+                        }
+                    }
+                    if (activeTurnstileSiteKey && activeTurnstileAlbumId) {
+                        await mountTurnstileWidget(
+                            activeTurnstileSiteKey,
+                            activeTurnstileAlbumId
+                        )
+                    }
+                }
+
+                async function downloadAllPhotos() {
+                    const albumId = post.value?.id
+                    const images = post.value?.albumImages || []
+                    if (!albumId || !images.length || downloadingAll.value)
+                        return
+
+                    const siteKey = String(
+                        injectedConfig.turnstileSiteKey || ''
+                    ).trim()
+                    if (!siteKey) {
+                        await startAlbumDownload('')
+                        return
+                    }
+
+                    if (showTurnstileChallenge.value) return
+                    downloadError.value = ''
+                    activeTurnstileSiteKey = siteKey
+                    activeTurnstileAlbumId = albumId
+                    showTurnstileChallenge.value = true
+                    setBodyScrollLock(true)
+                    await nextTick()
+                    if (
+                        turnstileDialogRef.value &&
+                        !turnstileDialogRef.value.open
+                    ) {
+                        turnstileDialogRef.value.showModal()
+                    }
+                    await mountTurnstileWidget(siteKey, albumId)
                 }
 
                 function setBodyScrollLock(locked) {
@@ -541,6 +766,7 @@
                 }
 
                 function onLightboxKeyDown(e) {
+                    if (showTurnstileChallenge.value) return
                     if (lightboxIndex.value === null) return
                     if (e.key === 'Escape') {
                         e.preventDefault()
@@ -622,7 +848,23 @@
 
                 watch(
                     () => route.path,
-                    () => loadPost(),
+                    () => {
+                        if (
+                            route.name !== 'album-detail' &&
+                            route.name !== 'album-legacy' &&
+                            route.name !== 'blog-detail' &&
+                            route.name !== 'blog-legacy'
+                        ) {
+                            return
+                        }
+                        if (
+                            route.params?.id &&
+                            post.value?.id === String(route.params.id)
+                        ) {
+                            return
+                        }
+                        loadPost()
+                    },
                     { immediate: true }
                 )
 
@@ -650,6 +892,16 @@
                     downloadingAll,
                     downloadProgress,
                     downloadError,
+                    cancelDownload,
+                    showTurnstileChallenge,
+                    turnstileLoading,
+                    turnstileVerifying,
+                    turnstileError,
+                    turnstileDialogRef,
+                    downloadBtnRef,
+                    turnstileContainerRef,
+                    resetTurnstileChallenge,
+                    retryTurnstileChallenge,
                     downloadAllPhotos,
                 }
             },
@@ -659,8 +911,7 @@
                 <div v-else-if="loading && !post" class="bg-base-200 py-24 flex-1 flex justify-center items-start">
                     <span class="loading loading-spinner loading-lg text-accent" role="status" aria-label="Loading post"></span>
                 </div>
-                <article v-else-if="post" class="hero bg-base-200 py-8 flex-1 flex flex-col items-center justify-start blog-card-transition"
-                    :style="'--blog-card-id: blog-card-' + post.id">
+                <article v-else-if="post" class="hero bg-base-200 py-8 flex-1 flex flex-col items-center justify-start">
                     <div class="hero-content max-w-4xl 2xl:max-w-6xl flex flex-col w-full gap-0">
                         <adjacent-posts-nav
                             :prev-post="post.prevPost"
@@ -678,7 +929,7 @@
                             :alt="post.coverImageAlt || post.title" width="896" height="504" fetchpriority="high" decoding="async" />
 
                         <div class="w-full pt-4 pb-6 border-b border-base-content/10 flex flex-col gap-4">
-                            <h1 class="text-4xl md:text-5xl font-bold text-accent leading-tight blog-title-transition text-center mb-1"
+                            <h1 class="w-fit mx-auto text-4xl md:text-5xl font-bold text-accent leading-tight blog-title-transition text-center mb-1"
                                 :style="'--blog-title-id: blog-title-' + post.id">
                                 {{ post.title }}
                             </h1>
@@ -700,6 +951,7 @@
                                     </button>
                                     <button
                                         v-if="post.albumImages && post.albumImages.length"
+                                        ref="downloadBtnRef"
                                         type="button"
                                         :disabled="downloadingAll"
                                         @click="downloadAllPhotos"
@@ -708,14 +960,22 @@
                                         <span v-if="downloadingAll" class="loading loading-spinner loading-xs"></span>
                                         {{ downloadingAll ? 'Downloading ' + downloadProgress : 'Download All (' + post.albumImages.length + ')' }}
                                     </button>
+                                    <button
+                                        v-if="downloadingAll"
+                                        type="button"
+                                        @click="cancelDownload"
+                                        class="btn btn-ghost btn-sm rounded-full text-base-content/75 hover:text-error"
+                                    >
+                                        Cancel
+                                    </button>
                                 </div>
-                                <div class="text-right flex flex-col items-end gap-1">
+                                <div class="not-prose text-right flex flex-col items-end gap-1 text-xs font-bold text-base-content/70">
                                     <div>
                                         {{ post.dateLabel }}:
-                                        <time v-if="post.dateIso" :datetime="post.dateIso"><strong>{{ post.formattedDate }}</strong></time>
-                                        <strong v-else>{{ post.formattedDate }}</strong>
+                                        <time v-if="post.dateIso" :datetime="post.dateIso"><strong class="blog-date-transition inline-block" :style="'--blog-date-id: blog-date-' + post.id">{{ post.formattedDate }}</strong></time>
+                                        <strong v-else class="blog-date-transition inline-block" :style="'--blog-date-id: blog-date-' + post.id">{{ post.formattedDate }}</strong>
                                     </div>
-                                    <div v-if="post.formattedUpdated" class="text-xs text-base-content/70">
+                                    <div v-if="post.formattedUpdated">
                                         Updated:
                                         <time v-if="post.updatedIso" :datetime="post.updatedIso"><strong>{{ post.formattedUpdated }}</strong></time>
                                         <strong v-else>{{ post.formattedUpdated }}</strong>
@@ -723,6 +983,66 @@
                                 </div>
                             </div>
                         </div>
+
+                        <dialog
+                            v-if="showTurnstileChallenge"
+                            ref="turnstileDialogRef"
+                            class="modal not-prose"
+                            aria-labelledby="download-modal-title"
+                            aria-describedby="download-modal-desc"
+                            @cancel.prevent="resetTurnstileChallenge"
+                            @click.self="resetTurnstileChallenge"
+                        >
+                            <div class="modal-box bg-base-100 border border-base-content/15 shadow-2xl max-w-md">
+                                <div class="flex items-start justify-between gap-3">
+                                    <h3 id="download-modal-title" class="text-lg font-bold text-base-content m-0">
+                                        Download All Photos
+                                    </h3>
+                                    <button
+                                        type="button"
+                                        @click="resetTurnstileChallenge"
+                                        aria-label="Close verification modal"
+                                        class="btn btn-ghost btn-xs btn-circle text-base-content/60 hover:text-base-content"
+                                    >
+                                        ✕
+                                    </button>
+                                </div>
+                                <p id="download-modal-desc" class="text-sm text-base-content/75 mt-2 mb-4">
+                                    Verify you are human to download all {{ post.albumImages.length }} photos as a ZIP archive.
+                                </p>
+                                <div class="relative flex min-h-[65px] w-full flex-col items-center justify-center my-2">
+                                    <div
+                                        v-if="turnstileLoading || turnstileVerifying"
+                                        class="absolute inset-0 z-10 flex items-center justify-center gap-2 rounded-lg bg-base-100/90 text-xs text-base-content/75"
+                                        role="status"
+                                        aria-live="polite"
+                                    >
+                                        <span class="loading loading-spinner loading-xs"></span>
+                                        {{ turnstileVerifying ? 'Verifying...' : 'Loading verification...' }}
+                                    </div>
+                                    <div ref="turnstileContainerRef" class="flex justify-center"></div>
+                                </div>
+                                <div
+                                    v-if="turnstileError"
+                                    role="alert"
+                                    class="alert alert-error mt-3 py-2 px-3 text-xs rounded-xl flex items-center justify-between gap-2"
+                                >
+                                    <span>{{ turnstileError }}</span>
+                                    <button
+                                        type="button"
+                                        @click="retryTurnstileChallenge"
+                                        class="btn btn-ghost btn-xs font-semibold"
+                                    >
+                                        Retry
+                                    </button>
+                                </div>
+                                <div class="modal-action mt-4">
+                                    <button type="button" @click="resetTurnstileChallenge" class="btn btn-ghost btn-sm rounded-full">
+                                        Cancel
+                                    </button>
+                                </div>
+                            </div>
+                        </dialog>
 
                         <div v-if="downloadError" role="alert" class="alert alert-error mt-3 text-sm py-2 px-4 rounded-xl flex justify-between items-center">
                             <span>{{ downloadError }}</span>
@@ -741,6 +1061,7 @@
                                     <div
                                         v-for="{ img, idx } in colItems"
                                         :key="img.thumbUrl || idx"
+                                        v-memo="[img.thumbUrl, activeMorphIndex === idx && lightboxIndex === null]"
                                         class="group relative overflow-hidden rounded-xl bg-base-300 shadow-sm"
                                     >
                                         <button
@@ -755,8 +1076,8 @@
                                                 referrerpolicy="no-referrer"
                                                 loading="lazy"
                                                 decoding="async"
-                                                :style="activeMorphIndex === idx && lightboxIndex === null ? { viewTransitionName: 'lightbox-photo' } : null"
-                                                class="block w-full h-auto transition-transform duration-300 group-hover:scale-[1.03]"
+                                                :style="activeMorphIndex === idx && lightboxIndex === null ? { viewTransitionName: 'lightbox-photo' } : (!post.imageUrl && idx === 0 ? { '--blog-image-id': 'blog-image-' + post.id } : null)"
+                                                :class="['block w-full h-auto transition-transform duration-300 group-hover:scale-[1.03]', { 'blog-image-transition': !post.imageUrl && idx === 0 }]"
                                             />
                                         </button>
                                         <a
@@ -957,9 +1278,7 @@
                     (to.name === 'home' && from.name === 'home') ||
                     (to.path === from.path && to.name === from.name && !to.hash)
                 ) {
-                    queueMicrotask(() => {
-                        queueMicrotask(resolvePendingViewUpdate)
-                    })
+                    nextTick(resolvePendingViewUpdate)
                     return false
                 }
                 let target = { top: 0, behavior: 'instant' }
@@ -968,12 +1287,11 @@
                         behavior: 'instant',
                     })
                 else if (to.hash) target = { el: to.hash, behavior: 'smooth' }
-                queueMicrotask(() => {
-                    queueMicrotask(resolvePendingViewUpdate)
-                })
+                nextTick(resolvePendingViewUpdate)
                 return target
             },
         })
+        window.__blogRouter = router
 
         const drawerOpen = ref(false)
         const currentTheme = ref(

@@ -27,9 +27,18 @@ const {
 } = require('../pb_hooks/pages/utils/http.js')
 const {
     getConfigValue,
+    getAppEnv,
+    isDevEnv,
     buildSearchFilter,
     createTtlCache,
 } = require('../pb_hooks/pages/utils/pocket.js')
+const {
+    getTurnstileSiteKey,
+    getTurnstileSecretKey,
+    verifyTurnstileToken,
+    issueDownloadToken,
+    validateDownloadToken,
+} = require('../pb_hooks/pages/utils/turnstile.js')
 
 describe('format helpers', () => {
     it('formats valid dates and returns empty string for invalid dates', () => {
@@ -300,5 +309,72 @@ describe('http & config helpers', () => {
         assert.equal(clean.includes('srcdoc'), false)
         assert.equal(clean.includes('data:text/html'), false)
         assert.match(clean, /<p>Hi<\/p>/)
+    })
+
+    it('verifies Turnstile tokens and scopes download tokens to an album', () => {
+        const failRes = verifyTurnstileToken('', '1.2.3.4', {
+            secret: 'sec-123',
+        })
+        assert.equal(failRes.success, false)
+        assert.deepEqual(failRes.errorCodes, ['missing-input-response'])
+
+        let sentOpts = null
+        const okRes = verifyTurnstileToken('tok-abc', '1.2.3.4', {
+            secret: 'sec-123',
+            httpSend: (opts) => {
+                sentOpts = opts
+                return { statusCode: 200, json: { success: true } }
+            },
+        })
+        assert.equal(okRes.success, true)
+        assert.match(sentOpts.url, /challenges\.cloudflare\.com\/turnstile/)
+
+        const dlToken = issueDownloadToken('album-42', {
+            randomToken: () => 'dl-xyz',
+        })
+        assert.equal(dlToken, 'dl-xyz')
+        assert.equal(validateDownloadToken('dl-xyz', 'album-42'), true)
+        assert.equal(validateDownloadToken('dl-xyz', 'album-99'), false)
+        assert.equal(validateDownloadToken('wrong', 'album-42'), false)
+    })
+
+    it('detects dev vs prod from APP_ENV and gates Turnstile test keys', () => {
+        const prevAppEnv = process.env.APP_ENV
+        const prevSiteKey = process.env.TURNSTILE_SITE_KEY
+        const prevSecretKey = process.env.TURNSTILE_SECRET_KEY
+        try {
+            delete process.env.APP_ENV
+            delete process.env.TURNSTILE_SITE_KEY
+            delete process.env.TURNSTILE_SECRET_KEY
+            assert.equal(getAppEnv(), 'prod')
+            assert.equal(isDevEnv(), false)
+            assert.equal(getTurnstileSiteKey(), '')
+            assert.equal(getTurnstileSecretKey(), '')
+
+            process.env.APP_ENV = 'prod'
+            assert.equal(getAppEnv(), 'prod')
+            assert.equal(isDevEnv(), false)
+            assert.equal(getTurnstileSiteKey(), '')
+
+            process.env.APP_ENV = 'dev'
+            assert.equal(getAppEnv(), 'dev')
+            assert.equal(isDevEnv(), true)
+            assert.equal(getTurnstileSiteKey(), '1x00000000000000000000AA')
+            assert.equal(
+                getTurnstileSecretKey(),
+                '1x0000000000000000000000000000000AA'
+            )
+
+            process.env.APP_ENV = 'development'
+            assert.equal(isDevEnv(), true)
+        } finally {
+            if (prevAppEnv === undefined) delete process.env.APP_ENV
+            else process.env.APP_ENV = prevAppEnv
+            if (prevSiteKey === undefined) delete process.env.TURNSTILE_SITE_KEY
+            else process.env.TURNSTILE_SITE_KEY = prevSiteKey
+            if (prevSecretKey === undefined)
+                delete process.env.TURNSTILE_SECRET_KEY
+            else process.env.TURNSTILE_SECRET_KEY = prevSecretKey
+        }
     })
 })

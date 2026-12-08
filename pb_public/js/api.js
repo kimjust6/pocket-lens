@@ -334,56 +334,17 @@
         }
     }
 
-    if (
-        typeof document !== 'undefined' &&
-        typeof document.addEventListener === 'function'
-    ) {
-        document.addEventListener('click', (event) => {
-            const target =
-                event.target && typeof event.target.closest === 'function'
-                    ? event.target
-                    : null
-            if (!target) return
-
-            const badgeEl = target.closest('[data-badge-href]')
-            if (badgeEl) {
-                event.preventDefault()
-                event.stopPropagation()
-                window.location.href = badgeEl.getAttribute('data-badge-href')
-                return
-            }
-
-            const backEl = target.closest('[data-back-album]')
-            if (backEl) {
-                event.preventDefault()
-                const params = new URLSearchParams(window.location.search)
-                params.set(
-                    'album',
-                    backEl.getAttribute('data-back-album') || ''
-                )
-                window.location.href = '/?' + params.toString()
-                return
-            }
-
-            if (target.closest('[data-close-drawer]')) {
-                const drawer = document.getElementById('my-drawer-3')
-                if (drawer) drawer.checked = false
-            }
-        })
-
-        document.addEventListener('keydown', (event) => {
-            if (event.key !== 'Enter' && event.key !== ' ') return
-            const target =
-                event.target && typeof event.target.closest === 'function'
-                    ? event.target
-                    : null
-            const badgeEl = target ? target.closest('[data-badge-href]') : null
-            if (badgeEl) {
-                event.preventDefault()
-                event.stopPropagation()
-                window.location.href = badgeEl.getAttribute('data-badge-href')
-            }
-        })
+    function navigateWithRouter(targetUrl) {
+        if (!targetUrl) return
+        if (
+            typeof window !== 'undefined' &&
+            window.__blogRouter &&
+            typeof window.__blogRouter.push === 'function'
+        ) {
+            window.__blogRouter.push(targetUrl)
+            return
+        }
+        window.location.href = targetUrl
     }
 
     if (
@@ -401,7 +362,7 @@
             if (badgeEl) {
                 event.preventDefault()
                 event.stopPropagation()
-                window.location.href = badgeEl.getAttribute('data-badge-href')
+                navigateWithRouter(badgeEl.getAttribute('data-badge-href'))
                 return
             }
 
@@ -413,7 +374,7 @@
                     'album',
                     backEl.getAttribute('data-back-album') || ''
                 )
-                window.location.href = '/?' + params.toString()
+                navigateWithRouter('/?' + params.toString())
                 return
             }
 
@@ -433,7 +394,7 @@
             if (badgeEl) {
                 event.preventDefault()
                 event.stopPropagation()
-                window.location.href = badgeEl.getAttribute('data-badge-href')
+                navigateWithRouter(badgeEl.getAttribute('data-badge-href'))
             }
         })
     }

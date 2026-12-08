@@ -12,13 +12,34 @@
         )
     }
     const lensAlbums = getLensAlbumsPayload()
+    const initialQuery = params?.query ? String(params.query).trim() : ''
+    const queryLower = initialQuery.toLowerCase()
+    const visibleAlbums = queryLower
+        ? lensAlbums.filter((item) => {
+              const title = (item.title || '').toLowerCase()
+              const desc = (item.description || '').toLowerCase()
+              const tags = Array.isArray(item.tags)
+                  ? item.tags.join(' ').toLowerCase()
+                  : ''
+              return (
+                  title.includes(queryLower) ||
+                  desc.includes(queryLower) ||
+                  tags.includes(queryLower)
+              )
+          })
+        : lensAlbums
+    const requestedAlbumId = params?.album ? String(params.album).trim() : ''
+    const matchedIdx = requestedAlbumId
+        ? visibleAlbums.findIndex((item) => item.id === requestedAlbumId)
+        : -1
+    const activeIdx = matchedIdx >= 0 ? matchedIdx : 0
     if (typeof data !== 'undefined' && data) {
         data.initialRouteData = {
             type: 'lens-gallery',
             items: lensAlbums,
         }
     }
-    const activeItem = lensAlbums[0] || null
+    const activeItem = visibleAlbums[activeIdx] || null
     const siteName = data?.siteName || SITE_NAME
     const currentYear = new Date().getFullYear()
 </script>
@@ -28,7 +49,7 @@
     aria-label="Lens photo gallery"
 >
     <div
-        class="lens-hero-container relative w-full aspect-[4/3] sm:aspect-[16/10] max-h-[45dvh] shrink-0 md:aspect-auto md:max-h-none md:shrink md:flex-1 md:h-full md:min-h-0 bg-neutral overflow-hidden select-none"
+        class="lens-hero-container relative w-full aspect-[4/3] sm:aspect-[16/10] max-h-[45dvh] shrink-0 md:aspect-auto md:max-h-none md:shrink md:flex-1 md:h-full md:min-h-0 bg-base-200 dark:bg-neutral overflow-hidden select-none"
     >
         <% if (activeItem && activeItem.postUrl) { %>
         <a
@@ -67,44 +88,52 @@
 
         <% if (activeItem) { %>
         <div
-            class="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black/75 via-black/30 to-transparent"
+            class="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-base-100/80 via-base-100/35 to-transparent"
         ></div>
         <div
-            class="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-4 pt-12 pb-4 sm:px-8 sm:pt-20 sm:pb-8 text-white"
+            class="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-base-100/95 via-base-100/70 to-transparent px-4 pt-12 pb-4 sm:px-8 sm:pt-20 sm:pb-8 text-base-content dark:text-white"
         >
             <div class="max-w-2xl select-none">
                 <% if (activeItem.formattedDate) { %>
                 <p
-                    class="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-white/70 mb-0.5 sm:mb-1 drop-shadow-sm"
+                    class="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-base-content/70 dark:text-white/70 mb-0.5 sm:mb-1 dark:drop-shadow-sm"
                 >
-                    <span><%= activeItem.formattedDate %></span>
+                    <span
+                        class="blog-date-transition inline-block"
+                        style="--blog-date-id: blog-date-<%= activeItem.id %>"
+                        ><%= activeItem.formattedDate %></span
+                    >
                 </p>
                 <% } %>
                 <h1
-                    class="blog-title-transition text-lg sm:text-2xl font-bold tracking-tight text-white drop-shadow-sm"
+                    class="blog-title-transition w-fit text-lg sm:text-2xl font-bold tracking-tight text-primary dark:text-accent dark:drop-shadow-sm"
                     style="--blog-title-id: blog-title-<%= activeItem.id %>"
                 >
                     <%= activeItem.title %>
                 </h1>
                 <% if (activeItem.description) { %>
                 <p
-                    class="mt-0.5 sm:mt-1 text-xs sm:text-base text-white/85 drop-shadow-sm line-clamp-2"
+                    class="mt-0.5 sm:mt-1 text-xs sm:text-base text-base-content/85 dark:text-white/85 dark:drop-shadow-sm line-clamp-2"
                 >
                     <%= activeItem.description %>
                 </p>
                 <% } %>
             </div>
         </div>
-        <% } else { %>
+        <% } else if (!lensAlbums.length) { %>
         <div
-            class="flex h-full w-full flex-col items-center justify-center p-8 text-center text-neutral-content"
+            class="flex h-full w-full flex-col items-center justify-center p-8 text-center text-base-content dark:text-neutral-content"
         >
             <h1 class="text-2xl font-bold">No Photo Albums Yet</h1>
             <p class="mt-2 max-w-md text-sm opacity-75">
                 Add an
-                <code class="rounded bg-white/10 px-1.5 py-0.5">immichUrl</code>
+                <code
+                    class="rounded bg-base-content/10 dark:bg-white/10 px-1.5 py-0.5"
+                    >immichUrl</code
+                >
                 or
-                <code class="rounded bg-white/10 px-1.5 py-0.5"
+                <code
+                    class="rounded bg-base-content/10 dark:bg-white/10 px-1.5 py-0.5"
                     >googlePhotosUrl</code
                 >
                 to any photo album in PocketBase to feature it here.
@@ -114,6 +143,16 @@
                     >Open PocketBase Admin</a
                 >
             </div>
+        </div>
+        <% } else { %>
+        <div
+            class="flex h-full w-full flex-col items-center justify-center p-8 text-center text-base-content dark:text-neutral-content"
+        >
+            <p class="text-lg font-semibold">No matching albums</p>
+            <p class="mt-1 text-sm opacity-75">Try a different search term.</p>
+            <a href="/" class="btn btn-accent btn-sm rounded-full mt-4"
+                >Clear search</a
+            >
         </div>
         <% } %>
     </div>
@@ -142,16 +181,18 @@
                     autocomplete="off"
                     placeholder="Search albums..."
                     aria-label="Search albums"
+                    value="<%= initialQuery %>"
                     class="input input-sm input-bordered w-full rounded-full bg-base-100 pl-9 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-accent [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
                 />
             </div>
         </div>
+        <% if (visibleAlbums.length) { %>
         <div
             class="grid grid-cols-2 gap-0 flex-1 content-start"
             role="list"
             aria-label="Album thumbnails"
         >
-            <% lensAlbums.forEach(function(item, idx) { %>
+            <% visibleAlbums.forEach(function(item, idx) { %>
             <div
                 role="listitem"
                 style="view-transition-name: lens-thumb-<%= item.id %>"
@@ -161,7 +202,7 @@
                 <a
                     href="<%= item.postUrl %>"
                     aria-label="View <%= item.title %>"
-                    aria-current="<%= idx === 0 ? 'true' : 'false' %>"
+                    aria-current="<%= idx === activeIdx ? 'true' : 'false' %>"
                     class="block h-full w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                     <% if (item.thumbUrl) { %>
@@ -212,11 +253,16 @@
                     <% } %>
                 </span>
                 <span
-                    class="pointer-events-none absolute inset-0 transition-all duration-200 <%= idx === 0 ? 'ring-2 ring-inset ring-accent bg-accent/10' : 'bg-black/20 group-hover:bg-transparent' %>"
+                    class="pointer-events-none absolute inset-0 transition-all duration-200 <%= idx === activeIdx ? 'ring-2 ring-inset ring-accent bg-accent/10' : 'bg-black/20 group-hover:bg-transparent' %>"
                 ></span>
             </div>
             <% }); %>
         </div>
+        <% } else { %>
+        <div class="flex-1 p-6 text-center text-sm text-base-content/60">
+            No albums matching "<%= initialQuery %>".
+        </div>
+        <% } %>
         <% } else { %>
         <div class="flex-1 p-6 text-right text-sm text-base-content/60">
             No albums configured yet.

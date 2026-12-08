@@ -22,7 +22,8 @@ Guidelines and coding standards for AI agents working in this PocketPages & Pock
 - **Tailwind & DaisyUI**: Use DaisyUI component classes (e.g. `btn`, `card`, `badge`, `join`) and Tailwind utility classes.
 - **Theme Compatibility**: Ensure layouts support both `nord` and `dark` themes.
 - **Interactive Badges**: Tag and category badges should use interactive styling (`.tag-pill` in `pb_hooks/pages/app.tailwind.css` — `hover:bg-accent hover:text-accent-content ... transition-all duration-200 cursor-pointer`) and link directly to search URLs (`/?query=<tag>`).
+- **SSR & Vue Parity**: Always keep server-rendered EJS templates (`pb_hooks/pages/(navbarLayout)/index.ejs`, `pb_hooks/pages/_private/*.ejs`) aligned with their corresponding Vue components (`pb_public/js/components.js`, `pb_public/js/app.js`) — including markup, theme classes, view-transition attributes, and query-parameter state — so SSR matches client hydration without visual or layout shifts.
 
 ### 4. Code Quality & Verification
 
-- **Syntax & Format Checks**: Run `npm run check`, `npm run format:check`, and `npm test` before declaring completion.
+- **Build & Verification**: Run `npm run build` after frontend JS/CSS edits, and run `npm run check`, `npm run format:check`, and `npm test` before declaring completion.
