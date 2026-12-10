@@ -193,14 +193,24 @@ function prepareAlbumSingleViewData(
     const trackEvent = options.trackEvent || trackGAEvent
 
     if (!singleAlbum && (params?.title || params?.id)) {
-        try {
-            if (params.id) {
-                try {
-                    singleAlbum = getById(params.id)
-                } catch (_) {
+        if (params.id) {
+            try {
+                singleAlbum = getById(params.id)
+            } catch (err) {
+                const msg = String(err?.message || err || '')
+                if (/no rows|not found/i.test(msg)) {
                     singleAlbum = null
+                } else {
+                    try {
+                        singleAlbum = getById(params.id)
+                    } catch (retryErr) {
+                        console.error('Error fetching single album: ', retryErr)
+                        throw retryErr
+                    }
                 }
-            } else if (params.title) {
+            }
+        } else if (params.title) {
+            try {
                 const titleParam = String(params.title)
                 const firstWord = titleParam.split('-')[0]
                 if (firstWord) {
@@ -213,9 +223,10 @@ function prepareAlbumSingleViewData(
                                 targetSlug
                         ) || null
                 }
+            } catch (error) {
+                console.error('Error fetching single album: ', error)
+                throw error
             }
-        } catch (error) {
-            console.error('Error fetching single album: ', error)
         }
     }
 

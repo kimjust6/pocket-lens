@@ -236,10 +236,23 @@
                 `/api/post?${queryParams.toString()}`,
                 signal ? { signal } : undefined
             )
+            if (res.status === 404) {
+                let notFoundJson = null
+                try {
+                    notFoundJson = await res.json()
+                } catch (_) {}
+                return {
+                    ok: false,
+                    found: false,
+                    status: 404,
+                    data: notFoundJson,
+                }
+            }
+            if (!res.ok) throw new Error(`HTTP ${res.status}`)
             const json = await res.json()
             const entry = {
-                ok: res.ok,
-                found: !!(res.ok && json && json.found),
+                ok: true,
+                found: !!(json && json.found),
                 data: json,
             }
             if (entry.found && json.post && json.post.id) {

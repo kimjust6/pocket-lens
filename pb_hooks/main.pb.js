@@ -189,15 +189,6 @@ routerAdd(
     '/api/google-oauth/status',
     (e) => {
         const { getConfigValue } = require(`${__hooks}/pages/utils/pocket.js`)
-        const clientId = getConfigValue('GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_ID')
-        const clientSecret = getConfigValue(
-            'GOOGLE_CLIENT_SECRET',
-            'GOOGLE_CLIENT_SECRET'
-        )
-        const refreshToken = getConfigValue(
-            'GOOGLE_REFRESH_TOKEN',
-            'GOOGLE_REFRESH_TOKEN'
-        )
         const syncUrls = getConfigValue('ALBUM_SYNC_URLS', 'ALBUM_SYNC_URLS')
         const syncEnabled =
             String(
@@ -206,14 +197,6 @@ routerAdd(
             ).toLowerCase() !== 'false'
         return e.json(200, {
             ok: true,
-            hasClientId: Boolean(clientId),
-            hasClientSecret: Boolean(clientSecret),
-            hasRefreshToken: Boolean(refreshToken),
-            clientIdPreview: clientId
-                ? clientId.length > 16
-                    ? clientId.slice(0, 12) + '...' + clientId.slice(-8)
-                    : clientId
-                : '',
             syncUrls: syncUrls || '',
             syncEnabled,
         })
@@ -227,16 +210,6 @@ routerAdd(
     (e) => {
         const { setAdminSetting } = require(`${__hooks}/pages/utils/pocket.js`)
         const body = e.requestInfo()?.body || {}
-        if (typeof body.clientId === 'string' && body.clientId.trim()) {
-            setAdminSetting('GOOGLE_CLIENT_ID', body.clientId.trim(), 'sync')
-        }
-        if (typeof body.clientSecret === 'string' && body.clientSecret.trim()) {
-            setAdminSetting(
-                'GOOGLE_CLIENT_SECRET',
-                body.clientSecret.trim(),
-                'sync'
-            )
-        }
         if (typeof body.syncUrls === 'string') {
             setAdminSetting('ALBUM_SYNC_URLS', body.syncUrls.trim(), 'sync')
         }
@@ -247,123 +220,6 @@ routerAdd(
                 'sync'
             )
         }
-        return e.json(200, { ok: true })
-    },
-    $apis.requireSuperuserAuth()
-)
-
-routerAdd(
-    'POST',
-    '/api/google-oauth/start',
-    (e) => {
-        const { getConfigValue } = require(`${__hooks}/pages/utils/pocket.js`)
-        const {
-            GOOGLE_PHOTOS_SCOPES,
-            createGoogleOAuthState,
-            buildGoogleAuthUrl,
-        } = require(`${__hooks}/pages/utils/albumSync.js`)
-
-        const clientId = getConfigValue('GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_ID')
-        const clientSecret = getConfigValue(
-            'GOOGLE_CLIENT_SECRET',
-            'GOOGLE_CLIENT_SECRET'
-        )
-        if (!clientId || !clientSecret) {
-            return e.json(400, {
-                error: 'Save GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET first.',
-            })
-        }
-
-        const headers = e.requestInfo()?.headers || {}
-        const proto = String(
-            headers['x-forwarded-proto'] || (e.request?.tls ? 'https' : 'http')
-        )
-            .split(',')[0]
-            .trim()
-        const host = String(
-            headers['x-forwarded-host'] || e.request?.host || 'localhost:8090'
-        )
-            .split(',')[0]
-            .trim()
-        const redirectUri = `${proto}://${host}/api/google-oauth/callback`
-
-        const body = e.requestInfo()?.body || {}
-        const scopeMode =
-            body.scopeMode === 'appcreated' ? 'appcreated' : 'readonly'
-        const scope = GOOGLE_PHOTOS_SCOPES[scopeMode]
-        const state = createGoogleOAuthState({ redirectUri, scope })
-        const authUrl = buildGoogleAuthUrl({
-            clientId,
-            redirectUri,
-            state,
-            scope,
-        })
-        return e.json(200, { ok: true, authUrl, redirectUri })
-    },
-    $apis.requireSuperuserAuth()
-)
-
-routerAdd('GET', '/api/google-oauth/callback', (e) => {
-    const query = e.requestInfo()?.query || {}
-    const errParam = String(query.error || '').trim()
-    if (errParam) {
-        return e.redirect(
-            302,
-            `/admin/google-sync?error=${encodeURIComponent(errParam)}`
-        )
-    }
-
-    const { getConfigValue, setAdminSetting } = require(
-        `${__hooks}/pages/utils/pocket.js`
-    )
-    const { consumeGoogleOAuthState, exchangeGoogleAuthCode } = require(
-        `${__hooks}/pages/utils/albumSync.js`
-    )
-
-    const stateEntry = consumeGoogleOAuthState(query.state)
-    if (!stateEntry || !stateEntry.redirectUri) {
-        return e.redirect(302, '/admin/google-sync?error=invalid_state')
-    }
-
-    const code = String(query.code || '').trim()
-    if (!code) {
-        return e.redirect(302, '/admin/google-sync?error=missing_code')
-    }
-
-    const clientId = getConfigValue('GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_ID')
-    const clientSecret = getConfigValue(
-        'GOOGLE_CLIENT_SECRET',
-        'GOOGLE_CLIENT_SECRET'
-    )
-    try {
-        const { refreshToken } = exchangeGoogleAuthCode({
-            code,
-            clientId,
-            clientSecret,
-            redirectUri: stateEntry.redirectUri,
-        })
-        if (!refreshToken) {
-            return e.redirect(
-                302,
-                '/admin/google-sync?error=missing_refresh_token'
-            )
-        }
-        setAdminSetting('GOOGLE_REFRESH_TOKEN', refreshToken, 'sync')
-        return e.redirect(302, '/admin/google-sync?connected=1')
-    } catch (err) {
-        if (typeof $app !== 'undefined' && $app?.logger) {
-            $app.logger().warn('Google OAuth callback failed', 'error', err)
-        }
-        return e.redirect(302, '/admin/google-sync?error=token_exchange_failed')
-    }
-})
-
-routerAdd(
-    'POST',
-    '/api/google-oauth/disconnect',
-    (e) => {
-        const { setAdminSetting } = require(`${__hooks}/pages/utils/pocket.js`)
-        setAdminSetting('GOOGLE_REFRESH_TOKEN', '', 'sync')
         return e.json(200, { ok: true })
     },
     $apis.requireSuperuserAuth()

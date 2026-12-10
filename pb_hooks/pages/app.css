@@ -2197,30 +2197,6 @@ input.tab:checked + .tab-content {
     --alert-bg: var(--fallback-er, oklch(var(--er) / 1));
     --alert-bg-mix: var(--fallback-b1, oklch(var(--b1) / 1));
 }
-.badge-success {
-    border-color: transparent;
-    --tw-bg-opacity: 1;
-    background-color: var(
-        --fallback-su,
-        oklch(var(--su) / var(--tw-bg-opacity))
-    );
-    --tw-text-opacity: 1;
-    color: var(--fallback-suc, oklch(var(--suc) / var(--tw-text-opacity)));
-}
-.badge-ghost {
-    --tw-border-opacity: 1;
-    border-color: var(
-        --fallback-b2,
-        oklch(var(--b2) / var(--tw-border-opacity))
-    );
-    --tw-bg-opacity: 1;
-    background-color: var(
-        --fallback-b2,
-        oklch(var(--b2) / var(--tw-bg-opacity))
-    );
-    --tw-text-opacity: 1;
-    color: var(--fallback-bc, oklch(var(--bc) / var(--tw-text-opacity)));
-}
 .badge-outline {
     border-color: currentColor;
     --tw-border-opacity: 0.5;
@@ -3003,12 +2979,9 @@ input.tab:checked + .tab-content {
         transform: translateY(0);
     }
 }
-.select-bordered,
-.select:focus {
-    border-color: var(--fallback-bc, oklch(var(--bc) / 0.2));
-}
 .select:focus {
     box-shadow: none;
+    border-color: var(--fallback-bc, oklch(var(--bc) / 0.2));
     outline-style: solid;
     outline-width: 2px;
     outline-offset: 2px;
@@ -3574,18 +3547,6 @@ html:has(.drawer-open.drawer-open) {
     border-start-start-radius: 0;
     border-end-end-radius: inherit;
     border-start-end-radius: inherit;
-}
-.select-sm {
-    height: 2rem;
-    min-height: 2rem;
-    padding-left: 0.75rem;
-    padding-right: 2rem;
-    font-size: 0.875rem;
-    line-height: 2rem;
-}
-[dir='rtl'] .select-sm {
-    padding-left: 2rem;
-    padding-right: 0.75rem;
 }
 .tabs-md :where(.tab) {
     height: 2rem;
@@ -4807,10 +4768,6 @@ html:has(.drawer-open.drawer-open) {
 .py-2\.5 {
     padding-top: 0.625rem;
     padding-bottom: 0.625rem;
-}
-.py-3 {
-    padding-top: 0.75rem;
-    padding-bottom: 0.75rem;
 }
 .py-4 {
     padding-top: 1rem;

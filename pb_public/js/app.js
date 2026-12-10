@@ -1425,7 +1425,6 @@
         const GoogleSyncView = {
             name: 'GoogleSyncView',
             setup() {
-                const route = useRoute()
                 const superuserToken = ref('')
                 const authEmail = ref('')
                 const authPassword = ref('')
@@ -1433,28 +1432,14 @@
                 const authError = ref('')
 
                 const statusLoading = ref(false)
-                const hasClientId = ref(false)
-                const hasClientSecret = ref(false)
-                const hasRefreshToken = ref(false)
-                const clientIdPreview = ref('')
-                const clientIdInput = ref('')
-                const clientSecretInput = ref('')
                 const syncUrlsInput = ref('')
                 const syncEnabled = ref(true)
-                const scopeMode = ref('readonly')
 
                 const actionLoading = ref(false)
                 const syncLoading = ref(false)
                 const feedback = ref('')
                 const feedbackType = ref('info')
                 const syncSummary = ref(null)
-                const copiedRedirect = ref(false)
-
-                const redirectUri = computed(() =>
-                    typeof window !== 'undefined'
-                        ? `${window.location.origin}/api/google-oauth/callback`
-                        : '/api/google-oauth/callback'
-                )
 
                 function readStoredToken() {
                     if (typeof window === 'undefined') return ''
@@ -1494,10 +1479,6 @@
                         }
                         const json = await res.json()
                         if (res.ok && json?.ok) {
-                            hasClientId.value = !!json.hasClientId
-                            hasClientSecret.value = !!json.hasClientSecret
-                            hasRefreshToken.value = !!json.hasRefreshToken
-                            clientIdPreview.value = json.clientIdPreview || ''
                             syncUrlsInput.value = json.syncUrls || ''
                             syncEnabled.value = json.syncEnabled !== false
                         }
@@ -1564,8 +1545,6 @@
                                 Authorization: superuserToken.value,
                             },
                             body: JSON.stringify({
-                                clientId: clientIdInput.value,
-                                clientSecret: clientSecretInput.value,
                                 syncUrls: syncUrlsInput.value,
                                 syncEnabled: syncEnabled.value,
                             }),
@@ -1574,8 +1553,6 @@
                         if (!res.ok) {
                             throw new Error(json?.error || 'Save failed')
                         }
-                        clientIdInput.value = ''
-                        clientSecretInput.value = ''
                         await loadStatus()
                         setFeedback('Sync settings saved.', 'success')
                     } catch (err) {
@@ -1583,65 +1560,6 @@
                             err?.message || 'Failed to save settings.',
                             'error'
                         )
-                    } finally {
-                        actionLoading.value = false
-                    }
-                }
-
-                async function connectGoogle() {
-                    actionLoading.value = true
-                    setFeedback('')
-                    try {
-                        if (
-                            clientIdInput.value.trim() ||
-                            clientSecretInput.value.trim()
-                        ) {
-                            await saveConfig()
-                        }
-                        const res = await fetch('/api/google-oauth/start', {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                Authorization: superuserToken.value,
-                            },
-                            body: JSON.stringify({
-                                scopeMode: scopeMode.value,
-                            }),
-                        })
-                        const json = await res.json()
-                        if (!res.ok || !json?.authUrl) {
-                            throw new Error(
-                                json?.error || 'Failed to start Google OAuth'
-                            )
-                        }
-                        window.location.assign(json.authUrl)
-                    } catch (err) {
-                        setFeedback(
-                            err?.message || 'Could not start Google OAuth.',
-                            'error'
-                        )
-                        actionLoading.value = false
-                    }
-                }
-
-                async function disconnectGoogle() {
-                    actionLoading.value = true
-                    setFeedback('')
-                    try {
-                        const res = await fetch(
-                            '/api/google-oauth/disconnect',
-                            {
-                                method: 'POST',
-                                headers: {
-                                    Authorization: superuserToken.value,
-                                },
-                            }
-                        )
-                        if (!res.ok) throw new Error('Disconnect failed')
-                        await loadStatus()
-                        setFeedback('Google account disconnected.', 'info')
-                    } catch (err) {
-                        setFeedback('Failed to disconnect.', 'error')
                     } finally {
                         actionLoading.value = false
                     }
@@ -1677,29 +1595,8 @@
                     }
                 }
 
-                async function copyRedirectUri() {
-                    try {
-                        await navigator.clipboard.writeText(redirectUri.value)
-                        copiedRedirect.value = true
-                        setTimeout(() => {
-                            copiedRedirect.value = false
-                        }, 1500)
-                    } catch (_) {}
-                }
-
                 onMounted(() => {
                     superuserToken.value = readStoredToken()
-                    if (route.query?.connected === '1') {
-                        setFeedback(
-                            'Google account connected! Refresh token saved.',
-                            'success'
-                        )
-                    } else if (route.query?.error) {
-                        setFeedback(
-                            `Google OAuth error: ${route.query.error}`,
-                            'error'
-                        )
-                    }
                     if (superuserToken.value) {
                         loadStatus()
                     }
@@ -1712,29 +1609,17 @@
                     authLoading,
                     authError,
                     statusLoading,
-                    hasClientId,
-                    hasClientSecret,
-                    hasRefreshToken,
-                    clientIdPreview,
-                    clientIdInput,
-                    clientSecretInput,
                     syncUrlsInput,
                     syncEnabled,
-                    scopeMode,
                     actionLoading,
                     syncLoading,
                     feedback,
                     feedbackType,
                     syncSummary,
-                    copiedRedirect,
-                    redirectUri,
                     loginSuperuser,
                     signOut,
                     saveConfig,
-                    connectGoogle,
-                    disconnectGoogle,
                     runSyncNow,
-                    copyRedirectUri,
                 }
             },
             template: `
@@ -1744,7 +1629,7 @@
                             <div class="flex items-center justify-between gap-3 flex-wrap">
                                 <div>
                                     <h1 class="text-2xl font-bold text-base-content">Google Photos Sync</h1>
-                                    <p class="text-sm text-base-content/70 mt-1">Connect your Google OAuth credentials and sync albums into PocketBase (hidden by default).</p>
+                                    <p class="text-sm text-base-content/70 mt-1">Manage shared album URLs and sync albums into PocketBase (hidden by default).</p>
                                 </div>
                                 <button v-if="superuserToken" type="button" @click="signOut" class="btn btn-ghost btn-xs rounded-full">Sign out</button>
                             </div>
@@ -1760,7 +1645,7 @@
                             </div>
 
                             <form v-if="!superuserToken" @submit.prevent="loginSuperuser" class="flex flex-col gap-3">
-                                <p class="text-sm text-base-content/80">Sign in with your PocketBase superuser account to manage Google OAuth credentials.</p>
+                                <p class="text-sm text-base-content/80">Sign in with your PocketBase superuser account to manage album sync settings.</p>
                                 <label class="form-control w-full">
                                     <span class="label-text text-xs font-medium mb-1">Superuser Email</span>
                                     <input v-model="authEmail" type="email" required autocomplete="username" class="input input-bordered input-sm w-full" placeholder="admin@example.com" />
@@ -1779,59 +1664,23 @@
                             </form>
 
                             <template v-else>
-                                <div class="flex items-center justify-between gap-2 rounded-xl bg-base-200/70 px-4 py-3 text-sm flex-wrap">
-                                    <div class="flex items-center gap-2">
-                                        <span class="font-medium">Google Account:</span>
-                                        <span class="badge badge-sm" :class="hasRefreshToken ? 'badge-success' : 'badge-ghost'">
-                                            {{ hasRefreshToken ? 'Connected' : 'Not connected' }}
-                                        </span>
-                                    </div>
-                                    <div class="flex items-center gap-2">
-                                        <span class="text-xs text-base-content/70">Redirect URI:</span>
-                                        <code class="text-xs bg-base-300 px-2 py-0.5 rounded">{{ redirectUri }}</code>
-                                        <button type="button" @click="copyRedirectUri" class="btn btn-ghost btn-xs">{{ copiedRedirect ? 'Copied' : 'Copy' }}</button>
-                                    </div>
-                                </div>
-
                                 <form @submit.prevent="saveConfig" class="flex flex-col gap-3">
                                     <label class="form-control w-full">
-                                        <span class="label-text text-xs font-medium mb-1">Google Client ID {{ hasClientId ? '(' + clientIdPreview + ')' : '' }}</span>
-                                        <input v-model="clientIdInput" type="text" class="input input-bordered input-sm w-full" :placeholder="hasClientId ? 'Leave blank to keep existing Client ID' : '123456.apps.googleusercontent.com'" />
-                                    </label>
-                                    <label class="form-control w-full">
-                                        <span class="label-text text-xs font-medium mb-1">Google Client Secret {{ hasClientSecret ? '(saved)' : '' }}</span>
-                                        <input v-model="clientSecretInput" type="password" class="input input-bordered input-sm w-full" :placeholder="hasClientSecret ? 'Leave blank to keep existing Secret' : 'GOCSPX-...'" />
-                                    </label>
-                                    <label class="form-control w-full">
-                                        <span class="label-text text-xs font-medium mb-1">Shared Album URLs (optional, one per line or comma-separated)</span>
-                                        <textarea v-model="syncUrlsInput" rows="3" class="textarea textarea-bordered textarea-sm w-full" placeholder="https://photos.app.goo.gl/..."></textarea>
+                                        <span class="label-text text-xs font-medium mb-1">Shared Album URLs (one per line or comma-separated)</span>
+                                        <textarea v-model="syncUrlsInput" rows="4" class="textarea textarea-bordered textarea-sm w-full" placeholder="https://photos.app.goo.gl/..."></textarea>
                                     </label>
                                     <label class="label cursor-pointer justify-start gap-3">
                                         <input v-model="syncEnabled" type="checkbox" class="toggle toggle-accent toggle-sm" />
                                         <span class="label-text text-sm">Enable scheduled 4-hour background sync</span>
                                     </label>
-                                    <div class="flex items-center justify-between gap-2 flex-wrap pt-2 border-t border-base-content/10">
-                                        <div class="flex items-center gap-2 flex-wrap">
-                                            <select v-model="scopeMode" class="select select-bordered select-sm" aria-label="Google Photos OAuth scope">
-                                                <option value="readonly">Full Library (photoslibrary.readonly)</option>
-                                                <option value="appcreated">App-Created Only (appcreateddata)</option>
-                                            </select>
-                                            <button type="button" :disabled="actionLoading" @click="connectGoogle" class="btn btn-primary btn-sm rounded-full">
-                                                {{ hasRefreshToken ? 'Reconnect Google' : 'Connect Google Account' }}
-                                            </button>
-                                            <button v-if="hasRefreshToken" type="button" :disabled="actionLoading" @click="disconnectGoogle" class="btn btn-ghost btn-sm rounded-full text-error">
-                                                Disconnect
-                                            </button>
-                                        </div>
-                                        <div class="flex items-center gap-2">
-                                            <button type="submit" :disabled="actionLoading" class="btn btn-ghost btn-sm rounded-full border border-base-content/15">
-                                                Save Settings
-                                            </button>
-                                            <button type="button" :disabled="syncLoading" @click="runSyncNow" class="btn btn-accent btn-sm rounded-full">
-                                                <span v-if="syncLoading" class="loading loading-spinner loading-xs"></span>
-                                                Sync Albums Now
-                                            </button>
-                                        </div>
+                                    <div class="flex items-center justify-end gap-2 flex-wrap pt-2 border-t border-base-content/10">
+                                        <button type="submit" :disabled="actionLoading" class="btn btn-ghost btn-sm rounded-full border border-base-content/15">
+                                            Save Settings
+                                        </button>
+                                        <button type="button" :disabled="syncLoading" @click="runSyncNow" class="btn btn-accent btn-sm rounded-full">
+                                            <span v-if="syncLoading" class="loading loading-spinner loading-xs"></span>
+                                            Sync Albums Now
+                                        </button>
                                     </div>
                                 </form>
 

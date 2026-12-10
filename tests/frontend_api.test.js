@@ -111,4 +111,28 @@ describe('frontend AlbumApi', () => {
         })
         assert.equal(snap.hasMore, true)
     })
+
+    it('throws on non-404 HTTP errors in fetchSinglePostPayload instead of returning not-found', async () => {
+        const mockFetch = async () => ({
+            ok: false,
+            status: 429,
+            json: async () => ({ message: 'Too Many Requests' }),
+        })
+        const client = createAlbumClient(null, mockFetch)
+        await assert.rejects(
+            () => client.fetchSinglePostPayload(false, { id: 'p1' }),
+            /HTTP 429/
+        )
+
+        const notFoundClient = createAlbumClient(null, async () => ({
+            ok: false,
+            status: 404,
+            json: async () => ({ type: 'not-found', found: false }),
+        }))
+        const res404 = await notFoundClient.fetchSinglePostPayload(false, {
+            id: 'missing',
+        })
+        assert.equal(res404.found, false)
+        assert.equal(res404.status, 404)
+    })
 })
