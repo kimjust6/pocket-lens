@@ -2026,7 +2026,7 @@
                             </a>
                         </nav>
                     </section>
-                    <div v-if="allItems.length" class="sticky top-0 z-20 border-b border-base-content/10 bg-base-200/95 px-3 pt-3 pb-2.5 backdrop-blur-md space-y-2">
+                    <div class="sticky top-0 z-20 border-b border-base-content/10 bg-base-200/95 px-3 pt-3 pb-2.5 backdrop-blur-md space-y-2">
                         <h2 class="text-center text-sm sm:text-base font-semibold uppercase tracking-[0.2em] text-accent m-0">{{ activeSearchQuery ? 'Search Results' : 'Albums' }}</h2>
                         <div class="relative">
                             <label for="album-search-input" class="sr-only">Search albums</label>

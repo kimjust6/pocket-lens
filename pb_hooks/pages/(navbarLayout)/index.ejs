@@ -261,7 +261,6 @@
             <% } %>
         </section>
         <% } %>
-        <% if (lensAlbums.length) { %>
         <div
             class="sticky top-0 z-20 border-b border-base-content/10 bg-base-200/95 px-3 pt-3 pb-2.5 backdrop-blur-md space-y-2"
         >
@@ -390,11 +389,10 @@
             </div>
             <% }); %>
         </div>
-        <% } else { %>
+        <% } else if (lensAlbums.length) { %>
         <div class="flex-1 p-6 text-center text-sm text-base-content/60">
             No albums matching "<%= initialQuery %>".
         </div>
-        <% } %>
         <% } else { %>
         <div class="flex-1 p-6 text-right text-sm text-base-content/60">
             No albums configured yet.
