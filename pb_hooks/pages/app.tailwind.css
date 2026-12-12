@@ -368,8 +368,47 @@ html.vt-local-active .lens-hero-container .album-date-transition {
 }
 
 /* Light theme: card titles use primary (deep blue) instead of secondary (sky blue) */
-[data-theme='nord'] .album-title-transition {
+[data-theme='nord'] .album-title-transition:not(.text-accent) {
     color: oklch(var(--p) / 1);
+}
+
+.lens-corner-fade {
+    --lens-fade-bg: var(--b3);
+    background:
+        radial-gradient(
+            ellipse 84% 86% at 8% 94%,
+            oklch(var(--lens-fade-bg) / 0.94) 0%,
+            oklch(var(--lens-fade-bg) / 0.84) 44%,
+            oklch(var(--lens-fade-bg) / 0.56) 68%,
+            oklch(var(--lens-fade-bg) / 0.2) 86%,
+            transparent 100%
+        ),
+        radial-gradient(
+            ellipse 68% 70% at 34% 92%,
+            oklch(var(--lens-fade-bg) / 0.8) 0%,
+            oklch(var(--lens-fade-bg) / 0.52) 48%,
+            oklch(var(--lens-fade-bg) / 0.16) 78%,
+            transparent 100%
+        ),
+        radial-gradient(
+            ellipse 58% 64% at 12% 64%,
+            oklch(var(--lens-fade-bg) / 0.68) 0%,
+            oklch(var(--lens-fade-bg) / 0.36) 50%,
+            oklch(var(--lens-fade-bg) / 0.1) 78%,
+            transparent 100%
+        ),
+        radial-gradient(
+            ellipse 52% 56% at 58% 95%,
+            oklch(var(--lens-fade-bg) / 0.58) 0%,
+            oklch(var(--lens-fade-bg) / 0.26) 52%,
+            oklch(var(--lens-fade-bg) / 0.06) 80%,
+            transparent 100%
+        );
+}
+
+[data-theme='dark'] .lens-corner-fade,
+.dark .lens-corner-fade {
+    --lens-fade-bg: var(--b1);
 }
 
 /* Card Hover Effects */
@@ -512,7 +551,7 @@ iframe {
     border-color: oklch(var(--bc) / 0.1);
 }
 
-.prose img {
+.prose :where(img):not(:where(.not-prose, .not-prose *)) {
     border-radius: 0.75rem;
 }
 
