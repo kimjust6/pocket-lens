@@ -2,6 +2,7 @@ const POCKET_ALBUMS = 'albums'
 const POCKET_DIARIES = 'diaries'
 const POCKET_NAVBAR_LINKS = 'navbar_links'
 const POCKET_FOOTER_LINKS = 'footer_links'
+const POCKET_SOCIAL_LINKS = 'social_links'
 const POCKET_PAGES = 'pages'
 const POCKET_SITE_SETTINGS = 'site_settings'
 
@@ -22,9 +23,23 @@ const TWITTER_HANDLE = '@MatchaLatteTea'
 const SITE_NAVIGATION = []
 
 const SITE_SOCIALS = [
-    { name: 'photos', url: '/', target: '_self' },
+    { name: 'albums', url: '/', target: '_self' },
     { name: 'diary', url: '/diary', target: '_self' },
     { name: 'about', url: '/about', target: '_self' },
+]
+
+const DEFAULT_SOCIAL_LINKS = [
+    { name: 'Portfolio', url: 'https://www.jkim.win', target: '_blank' },
+    {
+        name: 'Instagram',
+        url: 'https://www.instagram.com/ilyfrankh/',
+        target: '_blank',
+    },
+    {
+        name: 'Bluesky',
+        url: 'https://bsky.app/profile/milklattetea.bsky.social',
+        target: '_blank',
+    },
 ]
 
 const DEFAULT_SITE_SETTINGS = {
@@ -42,6 +57,10 @@ const DEFAULT_SITE_SETTINGS = {
     ga_measurement_id: GA_MEASUREMENT_ID,
     album_sort: 'newest',
     footer_text: '',
+    home_socials_title: 'Socials',
+    home_socials_name: AUTHOR_NAME,
+    home_socials_bio:
+        'Backcountry backpacker, cyclist-in-training, DIY punk rocker, and Cal Poly grad. I like taking pictures.',
 }
 
 const POST_TYPE_CONFIG = {
@@ -154,6 +173,7 @@ module.exports = {
     POCKET_DIARIES,
     POCKET_NAVBAR_LINKS,
     POCKET_FOOTER_LINKS,
+    POCKET_SOCIAL_LINKS,
     POCKET_PAGES,
     POCKET_SITE_SETTINGS,
     POCKET_COLLECTION_ADMIN_SETTINGS,
@@ -168,6 +188,7 @@ module.exports = {
     TWITTER_HANDLE,
     SITE_NAVIGATION,
     SITE_SOCIALS,
+    DEFAULT_SOCIAL_LINKS,
     DEFAULT_SITE_SETTINGS,
     POST_TYPE_CONFIG,
     IMAGE_SIZES,

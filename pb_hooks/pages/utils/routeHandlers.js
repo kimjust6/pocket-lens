@@ -207,6 +207,14 @@ function buildLayoutContext(data = {}) {
             navigation: data.navigation || [],
             socials: data.socials || [],
             footerLinks: data.footerLinks || [],
+            socialLinks: data.socialLinks || [],
+            homeSocialsTitle:
+                data.homeSocialsTitle ||
+                DEFAULT_SITE_SETTINGS.home_socials_title,
+            homeSocialsName:
+                data.homeSocialsName || DEFAULT_SITE_SETTINGS.home_socials_name,
+            homeSocialsBio:
+                data.homeSocialsBio || DEFAULT_SITE_SETTINGS.home_socials_bio,
             sections: {
                 albums: pickSectionMeta(POST_TYPE_CONFIG.albums),
             },

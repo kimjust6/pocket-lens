@@ -7,12 +7,14 @@ const {
     GA_MEASUREMENT_ID,
     SITE_NAVIGATION,
     SITE_SOCIALS,
+    DEFAULT_SOCIAL_LINKS,
     DEFAULT_SITE_SETTINGS,
 } = require('./utils/constants.js')
 const {
     getBaseUrl,
     getNavbarLinks,
     getFooterLinks,
+    getSocialLinks,
     getSiteSettings,
 } = require('./utils/albums.js')
 
@@ -91,6 +93,12 @@ module.exports = function (api) {
         navbarSubtitle:
             site.navbar_subtitle || DEFAULT_SITE_SETTINGS.navbar_subtitle,
         footerText: site.footer_text || '',
+        homeSocialsTitle:
+            site.home_socials_title || DEFAULT_SITE_SETTINGS.home_socials_title,
+        homeSocialsName:
+            site.home_socials_name || DEFAULT_SITE_SETTINGS.home_socials_name,
+        homeSocialsBio:
+            site.home_socials_bio || DEFAULT_SITE_SETTINGS.home_socials_bio,
         siteDescription: resolvedSiteDesc,
         authorName: resolvedAuthorName,
         authorUrl: resolvedAuthorUrl,
@@ -139,5 +147,9 @@ module.exports = function (api) {
         navigation: SITE_NAVIGATION,
         socials: typeof $app !== 'undefined' ? getNavbarLinks() : SITE_SOCIALS,
         footerLinks: typeof $app !== 'undefined' ? getFooterLinks() : [],
+        socialLinks:
+            typeof $app !== 'undefined'
+                ? getSocialLinks()
+                : DEFAULT_SOCIAL_LINKS,
     }
 }

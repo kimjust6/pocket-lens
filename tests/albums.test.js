@@ -17,6 +17,7 @@ const {
     buildLayoutContext,
     getLensAlbumsPayload,
     getNavbarLinks,
+    getSocialLinks,
     getSiteSettings,
     getStaticPagesMap,
     getPageBySlug,
@@ -325,6 +326,50 @@ describe('album format & view-model helpers', () => {
             ],
         })
         assert.equal(customFooter.footer_text, 'Custom Footer Text')
+    })
+
+    it('loads social links from social_links and home_socials_* from site_settings', () => {
+        const links = getSocialLinks({
+            bypassCache: true,
+            findRecords: () => [
+                {
+                    text: 'Instagram',
+                    link: 'https://www.instagram.com/ilyfrankh/',
+                    target: '_blank',
+                },
+                { text: 'Unsafe', link: 'javascript:alert(1)' },
+            ],
+        })
+        assert.deepEqual(links, [
+            {
+                name: 'Instagram',
+                url: 'https://www.instagram.com/ilyfrankh/',
+                target: '_blank',
+            },
+        ])
+
+        const settings = getSiteSettings({
+            bypassCache: true,
+            findRecords: () => [
+                { name: 'home_socials_title', value: 'Connect' },
+                { name: 'home_socials_name', value: 'Frank' },
+                { name: 'home_socials_bio', value: 'Custom bio' },
+            ],
+        })
+        assert.equal(settings.home_socials_title, 'Connect')
+        assert.equal(settings.home_socials_name, 'Frank')
+        assert.equal(settings.home_socials_bio, 'Custom bio')
+
+        const ctx = buildLayoutContext({
+            socialLinks: links,
+            homeSocialsTitle: settings.home_socials_title,
+            homeSocialsName: settings.home_socials_name,
+            homeSocialsBio: settings.home_socials_bio,
+        })
+        assert.deepEqual(ctx.appConfig.socialLinks, links)
+        assert.equal(ctx.appConfig.homeSocialsTitle, 'Connect')
+        assert.equal(ctx.appConfig.homeSocialsName, 'Frank')
+        assert.equal(ctx.appConfig.homeSocialsBio, 'Custom bio')
     })
 
     it('loads pages by slug, sanitizes HTML content, and falls back to STATIC_PAGES', () => {

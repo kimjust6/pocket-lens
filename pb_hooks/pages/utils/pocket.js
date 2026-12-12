@@ -3,6 +3,7 @@ const {
     POCKET_DIARIES,
     POCKET_NAVBAR_LINKS,
     POCKET_FOOTER_LINKS,
+    POCKET_SOCIAL_LINKS,
     POCKET_PAGES,
     POCKET_SITE_SETTINGS,
     POCKET_COLLECTION_ADMIN_SETTINGS,
@@ -676,6 +677,7 @@ function getLensAlbumPosts(limit = 50, options = {}) {
 
 const navbarLinksCache = createTtlCache(60 * 1000)
 const footerLinksCache = createTtlCache(60 * 1000)
+const socialLinksCache = createTtlCache(60 * 1000)
 
 /**
  * Validate that a navbar/footer link URL is a safe relative path or http(s) URL.
@@ -769,6 +771,15 @@ function getNavbarLinks(options = {}) {
  */
 function getFooterLinks(options = {}) {
     return fetchCollectionLinks(POCKET_FOOTER_LINKS, footerLinksCache, options)
+}
+
+/**
+ * Fetch displayed social links from `social_links` sorted by `sortOrder,created` (with 60s TTL cache).
+ * @param {Object} [options]
+ * @returns {Array<{ name: string, url: string, target: '_blank' | '_self' }>}
+ */
+function getSocialLinks(options = {}) {
+    return fetchCollectionLinks(POCKET_SOCIAL_LINKS, socialLinksCache, options)
 }
 
 const siteSettingsCache = createTtlCache(60 * 1000)
@@ -1152,6 +1163,7 @@ module.exports = {
     resolveAlbumSort,
     getNavbarLinks,
     getFooterLinks,
+    getSocialLinks,
     getSiteSettings,
     getStaticPagesMap,
     getPageBySlug,

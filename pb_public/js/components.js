@@ -1809,6 +1809,22 @@
             const copyrightText = computed(
                 () => `© ${currentYear.value} ${siteName.value}.`
             )
+            const socialLinks = computed(() =>
+                Array.isArray(appConfig.socialLinks)
+                    ? appConfig.socialLinks
+                    : []
+            )
+            const homeSocialsTitle = computed(
+                () => appConfig.homeSocialsTitle ?? 'Socials'
+            )
+            const homeSocialsName = computed(
+                () => appConfig.homeSocialsName ?? 'Frank Huang'
+            )
+            const homeSocialsBio = computed(
+                () =>
+                    appConfig.homeSocialsBio ??
+                    'Backcountry backpacker, cyclist-in-training, DIY punk rocker, and Cal Poly grad. I like taking pictures.'
+            )
 
             return {
                 allItems,
@@ -1827,6 +1843,10 @@
                 sidebarOpen,
                 activeItem,
                 socials,
+                socialLinks,
+                homeSocialsTitle,
+                homeSocialsName,
+                homeSocialsBio,
                 siteName,
                 currentYear,
                 copyrightText,
@@ -1961,8 +1981,38 @@
                     class="flex flex-1 min-h-0 w-full flex-col border-t border-base-content/10 bg-base-200 md:flex-none md:shrink-0 md:h-full md:w-[22rem] lg:w-[26rem] xl:w-[30rem] 2xl:w-[34rem] md:border-t-0 md:border-l overflow-y-auto overscroll-contain"
                     aria-label="Album thumbnails"
                 >
+                    <section
+                        v-if="homeSocialsTitle || homeSocialsName || homeSocialsBio || socialLinks.length"
+                        :aria-label="homeSocialsTitle || 'Socials'"
+                        class="relative z-30 border-b border-base-content/10 px-4 py-3.5 text-center"
+                    >
+                        <h2 v-if="homeSocialsTitle" class="text-sm sm:text-base font-semibold uppercase tracking-[0.2em] text-accent m-0">{{ homeSocialsTitle }}</h2>
+                        <p v-if="homeSocialsName" class="mt-2 text-sm font-semibold text-base-content m-0">{{ homeSocialsName }}</p>
+                        <p v-if="homeSocialsBio" class="mt-1 text-xs sm:text-sm leading-relaxed text-base-content/75 m-0">
+                            {{ homeSocialsBio }}
+                        </p>
+                        <nav
+                            v-if="socialLinks.length"
+                            aria-label="Social links"
+                            class="mt-3 flex flex-wrap items-center justify-center gap-2"
+                        >
+                            <a
+                                v-for="social in socialLinks"
+                                :key="social.name + ':' + social.url"
+                                :href="social.url"
+                                :target="social.target || (social.url && social.url.startsWith('/') ? '_self' : '_blank')"
+                                :rel="(social.target === '_blank' || !(social.url && social.url.startsWith('/'))) ? 'noopener noreferrer' : null"
+                                :aria-label="social.name"
+                                :data-tip="social.name"
+                                class="tooltip tooltip-bottom relative hover:z-30 focus-visible:z-30 inline-flex h-8 w-8 items-center justify-center rounded-full border border-base-content/15 bg-base-100/80 text-base-content/85 transition-all duration-200 hover:border-accent hover:bg-accent hover:text-accent-content no-underline"
+                            >
+                                <app-icon :name="(social.name || '').toLowerCase()" icon-class="h-4 w-4 shrink-0" />
+                                <span class="sr-only">{{ social.name }}</span>
+                            </a>
+                        </nav>
+                    </section>
                     <div v-if="allItems.length" class="sticky top-0 z-20 border-b border-base-content/10 bg-base-200/95 px-3 pt-3 pb-2.5 backdrop-blur-md space-y-2">
-                        <h2 class="text-center text-sm sm:text-base font-semibold uppercase tracking-[0.2em] text-accent m-0">{{ activeSearchQuery ? 'Search Results' : 'Photos' }}</h2>
+                        <h2 class="text-center text-sm sm:text-base font-semibold uppercase tracking-[0.2em] text-accent m-0">{{ activeSearchQuery ? 'Search Results' : 'Albums' }}</h2>
                         <div class="relative">
                             <label for="album-search-input" class="sr-only">Search albums</label>
                             <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-base-content/50">
