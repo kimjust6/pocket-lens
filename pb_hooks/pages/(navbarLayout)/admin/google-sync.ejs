@@ -1,5 +1,7 @@
 <script server>
-    const { setMetaFields } = require(`${__hooks}/pages/utils/seo.js`)
+    const { setMetaFields, setOrUpdateMeta } = require(
+        `${__hooks}/pages/utils/seo.js`
+    )
     const { SITE_NAME } = require(`${__hooks}/pages/utils/constants.js`)
     if (data?.metadata) {
         setMetaFields(
@@ -7,7 +9,7 @@
             ['title', 'og:title', 'twitter:title'],
             `Google Photos Sync | ${data.siteName || SITE_NAME}`
         )
-        data.metadata.robots = 'noindex, nofollow'
+        setOrUpdateMeta(data.metadata, 'robots', 'noindex, nofollow')
     }
 </script>
 

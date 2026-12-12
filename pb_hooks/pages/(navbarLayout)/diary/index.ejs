@@ -1,16 +1,33 @@
 <script server>
-    const { applyStaticPageMetadata } = require(`${__hooks}/pages/utils/seo.js`)
-    const { getDiariesPayload } = require(`${__hooks}/pages/utils/albums.js`)
+    const { applyStaticPageMetadata, setOrUpdateMeta } = require(
+        `${__hooks}/pages/utils/seo.js`
+    )
+    const { getDiariesPayload, getPageBySlug } = require(
+        `${__hooks}/pages/utils/albums.js`
+    )
 
     const rawQuery = params?.query ? String(params.query).trim() : ''
     const payload = getDiariesPayload({ query: rawQuery })
     const initialQuery = payload.query || ''
     const items = payload.items || []
+    const diaryPageDef = getPageBySlug('diary')
+    const diaryHeading = diaryPageDef?.heading || 'Diary'
+    const diaryDescription =
+        diaryPageDef?.description ||
+        'Field notes, reflections, and visual stories.'
 
     applyStaticPageMetadata(data?.metadata, 'diary', {
         siteName: data?.siteName,
         authorName: data?.authorName,
+        ogImage: data?.ogImage,
+        ogLocale: data?.ogLocale,
+        twitterHandle: data?.twitterHandle,
+        baseUrl: data?.baseUrl,
+        pageDef: diaryPageDef,
     })
+    if (initialQuery && data?.metadata) {
+        setOrUpdateMeta(data.metadata, 'robots', 'noindex, follow')
+    }
 
     if (typeof data !== 'undefined' && data) {
         data.initialRouteData = {
@@ -28,10 +45,10 @@
         <h1
             class="text-sm sm:text-base font-semibold uppercase tracking-[0.2em] text-accent m-0"
         >
-            Diary
+            <%= diaryHeading %>
         </h1>
         <p class="mt-2.5 text-sm sm:text-base text-base-content/75 mb-0">
-            Field notes, reflections, and visual stories.
+            <%= diaryDescription %>
         </p>
         <p
             class="mt-1 text-xs font-medium text-base-content/50 tabular-nums mb-0"

@@ -5,6 +5,7 @@ const {
     getImageUrl,
     getPostUrl,
     getPostDateRaw,
+    slugifyTitle,
     toNoCookie,
     extractPreviewText,
     extractPostTags,
@@ -12,7 +13,7 @@ const {
     escapeCdata,
     safeToIsoString,
 } = require('./format.js')
-const { getAllPosts, getSiteSettings } = require('./pocket.js')
+const { getAllPosts, getDiaries, getSiteSettings } = require('./pocket.js')
 
 function formatSitemapIsoDate(rawDate) {
     return (safeToIsoString(rawDate) || new Date().toISOString()).replace(
@@ -40,15 +41,28 @@ function buildRssFeedXml(options = {}) {
     const fetchPosts =
         options.getPosts ||
         (() => getAllPosts('albums', '-manualPublishDate,-updated'))
+    const fetchDiaries = options.getDiaries || (() => getDiaries({ limit: 50 }))
 
     let posts = []
     try {
         posts = (fetchPosts() || []).map((p) => ({
             record: p,
+            isDiary: false,
             date: new Date(getPostDateRaw(p, false) || Date.now()),
         }))
     } catch (err) {
         logFeedError('Error loading albums for RSS', err)
+    }
+
+    try {
+        const diaryItems = (fetchDiaries() || []).map((d) => ({
+            record: d,
+            isDiary: true,
+            date: new Date(getPostDateRaw(d, false) || Date.now()),
+        }))
+        posts = posts.concat(diaryItems)
+    } catch (err) {
+        logFeedError('Error loading diaries for RSS', err)
     }
 
     posts.sort((a, b) => b.date.getTime() - a.date.getTime())
@@ -62,10 +76,12 @@ function buildRssFeedXml(options = {}) {
         `${feedTitle} — Visual stories and photography albums by ${authorName}.`
 
     const items = posts
-        .map(({ record: post, date }) => {
+        .map(({ record: post, isDiary, date }) => {
             const pubDate = date.toUTCString()
             const title = getRecordString(post, 'title') || 'Untitled'
-            const postLink = `${baseUrl}${getPostUrl(post.id, title, false)}`
+            const postLink = isDiary
+                ? `${baseUrl}/diary/${encodeURIComponent(slugifyTitle(title) || 'entry')}/${encodeURIComponent(post.id)}`
+                : `${baseUrl}${getPostUrl(post.id, title, false)}`
 
             const rawPreviewContent =
                 getRecordString(post, 'description') ||
@@ -79,7 +95,10 @@ function buildRssFeedXml(options = {}) {
             const fullContent = toNoCookie(rawFullContent)
             const imgUrl = getImageUrl(post)
 
-            const tags = ['Photography', ...extractPostTags(post, false)]
+            const tags = [
+                isDiary ? 'Diary' : 'Photography',
+                ...extractPostTags(post, false),
+            ]
             const categoriesXml = tags
                 .map(
                     (t) =>
@@ -146,7 +165,11 @@ ${items}
  */
 function buildSitemapXml(sitemapData = {}) {
     const albumRecords = sitemapData.albums || []
-    const siteBaseUrl = sitemapData.baseUrl || getBaseUrl()
+    const diaryRecords = sitemapData.diaries || []
+    const site =
+        typeof $app !== 'undefined' ? getSiteSettings() : {}
+    const siteBaseUrl =
+        sitemapData.baseUrl || getBaseUrl(site.base_url)
 
     const latestAlbumUpdate =
         albumRecords.length > 0
@@ -155,7 +178,15 @@ function buildSitemapXml(sitemapData = {}) {
                       getRecordString(albumRecords[0], 'created')
               )
             : formatSitemapIsoDate()
+    const latestDiaryUpdate =
+        diaryRecords.length > 0
+            ? formatSitemapIsoDate(
+                  getRecordString(diaryRecords[0], 'updated') ||
+                      getRecordString(diaryRecords[0], 'created')
+              )
+            : latestAlbumUpdate
 
+    const pagesSource = sitemapData.staticPages || STATIC_PAGES
     const staticPages = [
         {
             loc: `${siteBaseUrl}/`,
@@ -163,12 +194,36 @@ function buildSitemapXml(sitemapData = {}) {
             priority: '1.00',
             changefreq: 'weekly',
         },
-        ...Object.keys(STATIC_PAGES).map((key) => ({
-            loc: `${siteBaseUrl}${STATIC_PAGES[key].path}`,
-            lastmod: latestAlbumUpdate,
-            priority: key === 'faq' ? '0.60' : '0.30',
-            changefreq: key === 'faq' ? 'monthly' : 'yearly',
-        })),
+        {
+            loc: `${siteBaseUrl}/diary`,
+            lastmod: latestDiaryUpdate,
+            priority: '0.85',
+            changefreq: 'weekly',
+        },
+        ...Object.keys(pagesSource).map((key) => {
+            const p = pagesSource[key]
+            const rawCover = p?.coverImageUrl || ''
+            const coverLoc = rawCover
+                ? /^https?:\/\//i.test(rawCover)
+                    ? rawCover
+                    : `${siteBaseUrl}${rawCover.startsWith('/') ? '' : '/'}${rawCover}`
+                : ''
+            return {
+                loc: `${siteBaseUrl}${p.path || `/${key}`}`,
+                lastmod: p?.updated
+                    ? formatSitemapIsoDate(p.updated)
+                    : latestAlbumUpdate,
+                priority: key === 'faq' ? '0.60' : '0.30',
+                changefreq: key === 'faq' ? 'monthly' : 'yearly',
+                image: coverLoc
+                    ? {
+                          loc: coverLoc,
+                          title: p.heading || key,
+                          caption: p.coverImageAlt || p.heading || key,
+                      }
+                    : null,
+            }
+        }),
     ]
 
     const renderUrl = ({ loc, lastmod, changefreq, priority, image }) => {
@@ -218,7 +273,31 @@ function buildSitemapXml(sitemapData = {}) {
         })
         .join('\n')
 
-    const sections = [xmlStaticPages, xmlAlbums].filter(Boolean).join('\n')
+    const xmlDiaries = diaryRecords
+        .filter((post) => post && post.id)
+        .map((post) => {
+            const imgUrl = getImageUrl(post)
+            const postTitle = getRecordString(post, 'title') || 'Untitled'
+            const coverAlt = getRecordString(post, 'coverImageAlt') || postTitle
+            const slug = slugifyTitle(postTitle) || 'entry'
+            return renderUrl({
+                loc: `${siteBaseUrl}/diary/${encodeURIComponent(slug)}/${encodeURIComponent(post.id)}`,
+                lastmod: formatSitemapIsoDate(
+                    getRecordString(post, 'updated') ||
+                        getRecordString(post, 'created')
+                ),
+                changefreq: 'monthly',
+                priority: '0.75',
+                image: imgUrl
+                    ? { loc: imgUrl, title: postTitle, caption: coverAlt }
+                    : null,
+            })
+        })
+        .join('\n')
+
+    const sections = [xmlStaticPages, xmlAlbums, xmlDiaries]
+        .filter(Boolean)
+        .join('\n')
 
     return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"

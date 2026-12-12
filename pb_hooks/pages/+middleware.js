@@ -84,6 +84,12 @@ module.exports = function (api) {
     const defaultOgImage = /^https?:\/\//i.test(ogImgSetting)
         ? ogImgSetting
         : `${baseUrl}${ogImgSetting.startsWith('/') ? '' : '/'}${ogImgSetting}`
+    const defaultOgImageMime = defaultOgImage.toLowerCase().includes('.webp')
+        ? 'image/webp'
+        : defaultOgImage.toLowerCase().includes('.jpg') ||
+            defaultOgImage.toLowerCase().includes('.jpeg')
+          ? 'image/jpeg'
+          : 'image/png'
 
     return {
         currentPath: pathname,
@@ -102,6 +108,9 @@ module.exports = function (api) {
         siteDescription: resolvedSiteDesc,
         authorName: resolvedAuthorName,
         authorUrl: resolvedAuthorUrl,
+        twitterHandle: resolvedTwitter,
+        ogLocale: resolvedLocale,
+        ogImage: defaultOgImage,
         gaMeasurementId: resolvedGaId,
         metadata: [
             // Basic metadata
@@ -120,7 +129,7 @@ module.exports = function (api) {
             { name: 'og:url', content: pageUrl },
             { name: 'og:image', content: defaultOgImage },
             { name: 'og:image:secure_url', content: defaultOgImage },
-            { name: 'og:image:type', content: 'image/png' },
+            { name: 'og:image:type', content: defaultOgImageMime },
             { name: 'og:image:alt', content: `${resolvedSiteName} Cover` },
             { name: 'og:image:width', content: '1200' },
             { name: 'og:image:height', content: '630' },

@@ -78,7 +78,14 @@
         const { createRouter, createWebHistory, useRoute, useRouter } =
             VueRouter
 
-        function updateHeadMeta({ title, description, url, robots } = {}) {
+        function updateHeadMeta({
+            title,
+            description,
+            url,
+            robots,
+            ogType,
+            image,
+        } = {}) {
             if (typeof document === 'undefined') return
             if (title) document.title = title
             const setMeta = (selector, attr, val) => {
@@ -107,6 +114,18 @@
                 setMeta('link[rel="canonical"]', 'href', url)
                 setMeta('meta[property="og:url"]', 'content', url)
                 setMeta('meta[name="twitter:url"]', 'content', url)
+            }
+            if (ogType) {
+                setMeta('meta[property="og:type"]', 'content', ogType)
+            }
+            if (image) {
+                setMeta('meta[property="og:image"]', 'content', image)
+                setMeta(
+                    'meta[property="og:image:secure_url"]',
+                    'content',
+                    image
+                )
+                setMeta('meta[name="twitter:image"]', 'content', image)
             }
             if (robots) {
                 setMeta('meta[name="robots"]', 'content', robots)
@@ -195,7 +214,10 @@
                         : window.location.href
                     updateHeadMeta({
                         title: json.pageTitle || json.post?.title,
+                        description: json.post?.description || '',
                         url: canonicalUrl,
+                        ogType: 'article',
+                        image: json.post?.imageUrl || '',
                         robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
                     })
                 }
@@ -1400,6 +1422,7 @@
                 path,
                 name,
                 heading,
+                description,
                 content,
                 coverImageUrl,
                 coverImageAlt,
@@ -1408,7 +1431,10 @@
                 path,
                 name,
                 component: StaticPageView,
-                meta: { title: `${heading} | ${siteTitle}` },
+                meta: {
+                    title: `${heading} | ${siteTitle}`,
+                    description: description || appConfig.siteDescription || '',
+                },
                 props: {
                     isAbout: name === 'about',
                     heading,
@@ -1722,7 +1748,10 @@
                 path: '/diary',
                 name: 'diary',
                 component: DiariesView,
-                meta: { title: `Diary | ${siteTitle}` },
+                meta: {
+                    title: `Diary | ${siteTitle}`,
+                    description: `Field notes, reflections, and visual stories by ${appConfig.authorName || 'Frank Huang'}.`,
+                },
                 props: { onEnter: () => consumeInitialPayload('diary-list') },
             },
             {
@@ -1918,24 +1947,40 @@
                 resolvePendingViewUpdate()
                 return
             }
-            if (to.meta && to.meta.title) {
-                const isNotFoundRoute =
-                    to.name === 'pagenotfound' ||
-                    to.name === 'not-found' ||
-                    to.name === 'admin-google-sync'
-                updateHeadMeta({
-                    title: to.meta.title,
-                    url: `${window.location.origin}${to.path}`,
-                    robots: isNotFoundRoute
-                        ? 'noindex, nofollow'
-                        : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
-                })
-            } else if (to.name === 'home') {
-                updateHeadMeta({
-                    title: siteTitle,
-                    url: `${window.location.origin}/`,
-                    robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
-                })
+            if (from !== VueRouter.START_LOCATION) {
+                const hasSearchQuery = Boolean(
+                    to.query?.query && String(to.query.query).trim()
+                )
+                if (to.meta && to.meta.title) {
+                    const isNotFoundRoute =
+                        to.name === 'pagenotfound' ||
+                        to.name === 'not-found' ||
+                        to.name === 'admin-google-sync'
+                    updateHeadMeta({
+                        title: to.meta.title,
+                        description:
+                            to.meta.description ||
+                            appConfig.siteDescription ||
+                            '',
+                        url: `${window.location.origin}${to.path}`,
+                        ogType: 'website',
+                        robots: isNotFoundRoute
+                            ? 'noindex, nofollow'
+                            : hasSearchQuery
+                              ? 'noindex, follow'
+                              : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+                    })
+                } else if (to.name === 'home') {
+                    updateHeadMeta({
+                        title: siteTitle,
+                        description: appConfig.siteDescription || '',
+                        url: `${window.location.origin}/`,
+                        ogType: 'website',
+                        robots: hasSearchQuery
+                            ? 'noindex, follow'
+                            : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+                    })
+                }
             }
             if (
                 from !== VueRouter.START_LOCATION &&

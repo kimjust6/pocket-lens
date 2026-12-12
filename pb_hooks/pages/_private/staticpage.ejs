@@ -6,6 +6,10 @@
     applyStaticPageMetadata(data?.metadata, pageKey, {
         siteName: data?.siteName,
         authorName: data?.authorName,
+        ogImage: data?.ogImage,
+        ogLocale: data?.ogLocale,
+        twitterHandle: data?.twitterHandle,
+        baseUrl: data?.baseUrl,
         pageDef,
     })
     data.initialRouteData = {
@@ -34,7 +38,7 @@
             <img
                 src="<%= pageDef.coverImageUrl %>"
                 alt="<%= pageDef.coverImageAlt || pageDef.heading %>"
-                loading="lazy"
+                fetchpriority="high"
                 decoding="async"
                 class="h-full w-full object-cover"
             />

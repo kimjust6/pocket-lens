@@ -129,7 +129,9 @@ function getPostUrl(id, title, isClimbing) {
  */
 function getPostDateRaw(record, isClimbing) {
     const { dateField } = getPostTypeConfig(isClimbing)
-    return record.getString(dateField) || record.getString('created')
+    return (
+        getRecordString(record, dateField) || getRecordString(record, 'created')
+    )
 }
 
 /**

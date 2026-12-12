@@ -499,6 +499,51 @@ function getSitemapPosts() {
 }
 
 /**
+ * Fetch lightweight diary projections for sitemap.xml.
+ * @returns {Array<Object>}
+ */
+function getSitemapDiaries() {
+    if (typeof $app === 'undefined') return []
+    try {
+        const col = $app.findCollectionByNameOrId(POCKET_DIARIES)
+        const collectionId = col?.id || POCKET_DIARIES
+        const rows = arrayOf(
+            new DynamicModel({
+                id: '',
+                title: '',
+                coverImage: '',
+                coverImageAlt: '',
+                updated: '',
+                created: '',
+            })
+        )
+        $app.db()
+            .select(
+                'id',
+                'title',
+                'coverImage',
+                'coverImageAlt',
+                'updated',
+                'created'
+            )
+            .from(POCKET_DIARIES)
+            .where($dbx.exp('isDisplayed = 1'))
+            .orderBy('updated DESC, created DESC')
+            .all(rows)
+
+        return (rows || []).map((r) => ({
+            id: r.id,
+            collectionId,
+            getString(key) {
+                return r[key] != null ? String(r[key]) : ''
+            },
+        }))
+    } catch (_) {
+        return []
+    }
+}
+
+/**
  * Compute left/right adjacent post labels matching the active sort order.
  * @param {string} [sortOrder]
  * @returns {{ leftLabel: string, rightLabel: string }}
@@ -894,6 +939,9 @@ function normalizePageRecord(record, fallback) {
             ? `/api/files/${encodeURIComponent(collectionId)}/${encodeURIComponent(id)}/${encodeURIComponent(coverImage)}`
             : ''
 
+    const updated =
+        readRecordStr(record, 'updated') || readRecordStr(record, 'created')
+
     return {
         path: base.path || `/${slug}`,
         name: base.name || slug,
@@ -903,6 +951,7 @@ function normalizePageRecord(record, fallback) {
         content,
         coverImageUrl,
         coverImageAlt,
+        updated,
         sections: base.sections || [],
     }
 }
@@ -1160,6 +1209,7 @@ module.exports = {
     getAlbums,
     getLatestAlbumUpdateDate,
     getSitemapPosts,
+    getSitemapDiaries,
     POCKET_ALBUMS,
     POCKET_DIARIES,
     POCKET_PAGES,

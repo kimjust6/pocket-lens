@@ -253,7 +253,11 @@ function prepareAlbumSingleViewData(
                 siteName: data?.siteName,
                 authorName: data?.authorName,
                 authorUrl: data?.authorUrl,
-                fallbackImageUrl: albumImages[0]?.fullUrl || null,
+                twitterHandle: data?.twitterHandle,
+                ogLocale: data?.ogLocale,
+                baseUrl: data?.baseUrl,
+                fallbackImageUrl:
+                    albumImages[0]?.fullUrl || data?.ogImage || null,
             })
         } catch (err) {
             console.error('Error preparing single album view metadata: ', err)
@@ -572,6 +576,7 @@ function formatDiaryCard(record) {
     const dateRaw =
         getRecordString(record, 'manualPublishDate') ||
         getRecordString(record, 'created')
+    const updatedRaw = getRecordString(record, 'updated') || dateRaw
     const formattedDate = dateRaw ? formatDateTime(new Date(dateRaw)) : ''
     const { wordCount, readingTime } = getReadingStats(record, false, preview)
     const tags = extractPostTags(record, false, true)
@@ -587,6 +592,7 @@ function formatDiaryCard(record) {
         coverImageAlt,
         formattedDate,
         dateIso: safeToIsoString(dateRaw),
+        updatedIso: safeToIsoString(updatedRaw),
         wordCount,
         readingTime,
         postUrl: `/diary/${encodeURIComponent(slug)}/${encodeURIComponent(id)}`,

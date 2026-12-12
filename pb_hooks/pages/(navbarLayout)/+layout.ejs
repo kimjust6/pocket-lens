@@ -1,6 +1,6 @@
 <!doctype html>
 <html
-    lang="en"
+    lang="<%= (data.ogLocale || 'en_CA').replace('_', '-') %>"
     data-theme="<%= data.theme %>"
     class="<%= data.theme === 'dark' ? 'dark' : '' %>"
 >

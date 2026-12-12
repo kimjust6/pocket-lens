@@ -1,20 +1,37 @@
 <script server>
-    const { setMetaFields } = require(`${__hooks}/pages/utils/seo.js`)
+    const { applySectionMeta, setOrUpdateMeta } = require(
+        `${__hooks}/pages/utils/seo.js`
+    )
     const { SITE_NAME, DEFAULT_SITE_SETTINGS, DEFAULT_SOCIAL_LINKS } = require(
         `${__hooks}/pages/utils/constants.js`
     )
     const { getLensAlbumsPayload } = require(
         `${__hooks}/pages/utils/viewModels.js`
     )
-    if (data?.metadata) {
-        setMetaFields(
-            data.metadata,
-            ['title', 'og:title', 'twitter:title'],
-            data.siteName || SITE_NAME
-        )
-    }
     const lensAlbums = getLensAlbumsPayload()
     const initialQuery = params?.query ? String(params.query).trim() : ''
+    if (data?.metadata) {
+        const homeTitle = data.siteName || SITE_NAME
+        applySectionMeta(data.metadata, {
+            title: homeTitle,
+            ogTitle: homeTitle,
+            description:
+                data.siteDescription || DEFAULT_SITE_SETTINGS.site_description,
+            url: `${data.baseUrl || DEFAULT_SITE_SETTINGS.base_url}/`,
+            siteName: homeTitle,
+            ogImage: data.ogImage,
+            ogLocale: data.ogLocale,
+            twitterHandle: data.twitterHandle,
+            baseUrl: data.baseUrl,
+        })
+        setOrUpdateMeta(
+            data.metadata,
+            'robots',
+            initialQuery
+                ? 'noindex, follow'
+                : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
+        )
+    }
     const queryLower = initialQuery.toLowerCase()
     const visibleAlbums = queryLower
         ? lensAlbums.filter((item) => {

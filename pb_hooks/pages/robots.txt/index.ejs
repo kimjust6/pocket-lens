@@ -1,17 +1,21 @@
 <script server>
     const { getBaseUrl } = require(`${__hooks}/pages/utils/format.js`)
-    const baseUrl = getBaseUrl()
+    const { getSiteSettings } = require(`${__hooks}/pages/utils/pocket.js`)
+    const baseUrl = getBaseUrl(getSiteSettings().base_url)
 
     response.header('Content-Type', 'text/plain; charset=utf-8')
     response.write(`User-agent: *
 Allow: /
 Allow: /api/files/
 
-# Block private/API paths
+# Block private/API/admin/utility paths
 Disallow: /api/posts
 Disallow: /api/post
 Disallow: /api/
 Disallow: /_/
+Disallow: /admin/
+Disallow: /pagenotfound
+Disallow: /notfound
 
 # Sitemaps
 Sitemap: ${baseUrl}/sitemap.xml

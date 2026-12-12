@@ -19,8 +19,14 @@ const {
 const { ICON_DEFS, renderIconSvg } = require('../pb_hooks/pages/utils/icons.js')
 const {
     applyStaticPageMetadata,
+    applyDiaryPostMetadata,
     buildJsonLdGraph,
 } = require('../pb_hooks/pages/utils/seo.js')
+const {
+    buildRssFeedXml,
+    buildSitemapXml,
+} = require('../pb_hooks/pages/utils/feeds.js')
+const { getLcpPreload } = require('../pb_hooks/pages/utils/routeHandlers.js')
 const {
     decodeHttpBody,
     isSafeExternalUrl,
@@ -246,6 +252,103 @@ describe('seo helpers', () => {
             galleryNode.mainEntity.itemListElement[0].url,
             'https://lens.pockethost.io/albums/alps/1'
         )
+    })
+
+    it('applies diary post metadata, BlogPosting/AboutPage JSON-LD, sitemap/RSS diaries, and LCP preload', () => {
+        const meta = []
+        applyDiaryPostMetadata(
+            {
+                id: 'd1',
+                title: 'Alpine Ridge Notes',
+                description: 'Trail reflections above treeline.',
+                tags: ['alpine', 'hiking'],
+                coverImageUrl:
+                    'https://example.com/api/files/diaries/d1/cover.jpg',
+                coverImageAlt: 'Ridge sunrise',
+                dateIso: '2026-06-01T10:00:00.000Z',
+                updatedIso: '2026-06-02T12:00:00.000Z',
+                wordCount: 400,
+                postUrl: '/diary/alpine-ridge-notes/d1',
+            },
+            meta,
+            { siteName: 'Frame', authorName: 'Frank Huang' }
+        )
+        assert.equal(meta.find((m) => m.name === 'og:type')?.content, 'article')
+        assert.equal(
+            meta.find((m) => m.name === 'article:section')?.content,
+            'Diary'
+        )
+        assert.equal(
+            meta.find((m) => m.name === 'twitter:image:alt')?.content,
+            'Ridge sunrise'
+        )
+        assert.equal(
+            meta.find((m) => m.name === 'keywords')?.content,
+            'alpine, hiking'
+        )
+
+        const diaryGraph = buildJsonLdGraph({
+            baseUrl: 'https://lens.pockethost.io',
+            currentPath: '/diary/alpine-ridge-notes/d1',
+            socials: [{ url: '/diary' }],
+            socialLinks: [{ url: 'https://www.jkim.win' }],
+            metadata: meta,
+        })
+        const blogNode = diaryGraph['@graph'].find(
+            (n) => n['@type'] === 'BlogPosting'
+        )
+        assert.ok(blogNode)
+        const personNode = diaryGraph['@graph'].find(
+            (n) => n['@type'] === 'Person'
+        )
+        assert.deepEqual(personNode.sameAs, ['https://www.jkim.win'])
+        const webSiteNode = diaryGraph['@graph'].find(
+            (n) => n['@type'] === 'WebSite'
+        )
+        assert.equal(webSiteNode.potentialAction['@type'], 'SearchAction')
+
+        const aboutGraph = buildJsonLdGraph({
+            baseUrl: 'https://lens.pockethost.io',
+            currentPath: '/about',
+            metadata: [{ name: 'title', content: 'About | Frame' }],
+        })
+        assert.ok(aboutGraph['@graph'].some((n) => n['@type'] === 'AboutPage'))
+
+        const sitemapXml = buildSitemapXml({
+            baseUrl: 'https://lens.pockethost.io',
+            albums: [],
+            diaries: [
+                {
+                    id: 'd1',
+                    title: 'Alpine Ridge Notes',
+                    updated: '2026-06-02 12:00:00.000Z',
+                },
+            ],
+        })
+        assert.match(sitemapXml, /https:\/\/lens\.pockethost\.io\/diary<\/loc>/)
+        assert.match(
+            sitemapXml,
+            /https:\/\/lens\.pockethost\.io\/diary\/alpine-ridge-notes\/d1<\/loc>/
+        )
+
+        const rssXml = buildRssFeedXml({
+            getPosts: () => [],
+            getDiaries: () => [
+                {
+                    id: 'd1',
+                    title: 'Alpine Ridge Notes',
+                    description: 'Trail reflections.',
+                    manualPublishDate: '2026-06-01T10:00:00.000Z',
+                },
+            ],
+        })
+        assert.match(rssXml, /\/diary\/alpine-ridge-notes\/d1<\/guid>/)
+
+        const lcp = getLcpPreload({
+            type: 'diary-detail',
+            entry: { coverImageUrl: 'https://example.com/diary-cover.jpg' },
+        })
+        assert.equal(lcp?.href, 'https://example.com/diary-cover.jpg')
     })
 })
 

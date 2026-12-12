@@ -16,6 +16,49 @@ const {
     safeToIsoString,
     extractPostTags,
 } = require('./format.js')
+const {
+    getSiteSettings,
+    getStaticPagesMap,
+    getPageBySlug,
+} = require('./pocket.js')
+
+function resolveDbSeoContext(opts = {}) {
+    const dbSite = typeof $app !== 'undefined' ? getSiteSettings() : {}
+    const baseUrl =
+        opts.baseUrl || getBaseUrl(dbSite.base_url)
+    const ogImageSetting = opts.ogImage || dbSite.og_image || '/og-image.png'
+    const defaultOgImage = /^https?:\/\//i.test(ogImageSetting)
+        ? ogImageSetting
+        : `${baseUrl}${ogImageSetting.startsWith('/') ? '' : '/'}${ogImageSetting}`
+    return {
+        baseUrl,
+        siteName: opts.siteName || dbSite.site_title || SITE_NAME,
+        siteDescription:
+            opts.siteDescription || dbSite.site_description || '',
+        authorName: opts.authorName || dbSite.author_name || AUTHOR_NAME,
+        authorUrl: opts.authorUrl || dbSite.author_url || AUTHOR_URL,
+        twitterHandle:
+            opts.twitterHandle || dbSite.twitter_handle || TWITTER_HANDLE,
+        ogLocale: opts.ogLocale || dbSite.og_locale || 'en_CA',
+        homeSocialsBio: opts.homeSocialsBio || dbSite.home_socials_bio || '',
+        defaultOgImage,
+    }
+}
+
+function parseFaqSectionsFromHtml(html) {
+    if (!html || typeof html !== 'string') return []
+    const sections = []
+    const regex = /<h2[^>]*>([\s\S]*?)<\/h2>([\s\S]*?)(?=<h2[^>]*>|$)/gi
+    let match
+    while ((match = regex.exec(html)) !== null) {
+        const question = extractPreviewText(match[1])
+        const answer = extractPreviewText(match[2])
+        if (question && answer) {
+            sections.push({ title: question, body: answer })
+        }
+    }
+    return sections
+}
 
 const STATIC_PAGE_METADATA = {
     about: (baseUrl, siteName = SITE_NAME, authorName = AUTHOR_NAME) => ({
@@ -100,9 +143,32 @@ function setMetaFields(metadata, names, content) {
  */
 function applySectionMeta(
     metadata,
-    { title, ogTitle, description, url, siteName }
+    {
+        title,
+        ogTitle,
+        description,
+        url,
+        siteName,
+        ogImage,
+        ogLocale,
+        twitterHandle,
+        baseUrl,
+    }
 ) {
-    const ogImg = `${getBaseUrl()}/og-image.png`
+    const ctx = resolveDbSeoContext({
+        siteName,
+        ogImage,
+        ogLocale,
+        twitterHandle,
+        baseUrl,
+    })
+    const ogImg = ctx.defaultOgImage
+    const mimeType = ogImg.toLowerCase().includes('.webp')
+        ? 'image/webp'
+        : ogImg.toLowerCase().includes('.jpg') ||
+            ogImg.toLowerCase().includes('.jpeg')
+          ? 'image/jpeg'
+          : 'image/png'
     setOrUpdateMeta(metadata, 'title', title)
     setMetaFields(metadata, ['og:title', 'twitter:title'], ogTitle)
     setMetaFields(
@@ -111,26 +177,33 @@ function applySectionMeta(
         description
     )
     setMetaFields(metadata, ['url', 'og:url', 'twitter:url'], url)
-    setMetaFields(metadata, ['og:image', 'twitter:image'], ogImg)
-    setOrUpdateMeta(metadata, 'og:site_name', siteName)
+    setMetaFields(
+        metadata,
+        ['og:image', 'og:image:secure_url', 'twitter:image'],
+        ogImg
+    )
+    setOrUpdateMeta(metadata, 'og:image:type', mimeType)
+    setOrUpdateMeta(metadata, 'og:site_name', ctx.siteName)
+    setOrUpdateMeta(metadata, 'og:locale', ctx.ogLocale)
     setOrUpdateMeta(metadata, 'og:type', 'website')
+    setOrUpdateMeta(metadata, 'twitter:site', ctx.twitterHandle)
+    setOrUpdateMeta(metadata, 'twitter:creator', ctx.twitterHandle)
 }
 
 /**
  * Apply metadata for static and error pages (FAQ, Privacy, Terms, Not Found).
  * @param {Array<Object>} metadata
  * @param {string} pageType - 'faq' | 'privacy' | 'terms' | 'notfound'
- * @param {{ siteName?: string, authorName?: string }} [siteInfo]
+ * @param {{ siteName?: string, authorName?: string, ogImage?: string, ogLocale?: string, twitterHandle?: string, baseUrl?: string, pageDef?: Object }} [siteInfo]
  */
 function applyStaticPageMetadata(metadata, pageType, siteInfo = {}) {
     if (!metadata || !Array.isArray(metadata)) return
-    const siteName = siteInfo?.siteName || SITE_NAME
-    const authorName = siteInfo?.authorName || AUTHOR_NAME
+    const ctx = resolveDbSeoContext(siteInfo)
     if (pageType === 'notfound') {
         setMetaFields(
             metadata,
             ['title', 'og:title', 'twitter:title'],
-            `404 - Page Not Found | ${siteName}`
+            `404 - Page Not Found | ${ctx.siteName}`
         )
         setOrUpdateMeta(metadata, 'robots', 'noindex, nofollow')
         return
@@ -138,14 +211,25 @@ function applyStaticPageMetadata(metadata, pageType, siteInfo = {}) {
 
     const factory = STATIC_PAGE_METADATA[pageType]
     if (factory) {
-        const baseMeta = factory(getBaseUrl(), siteName, authorName)
+        const baseMeta = factory(ctx.baseUrl, ctx.siteName, ctx.authorName)
         if (siteInfo?.pageDef?.heading) {
-            baseMeta.title = `${siteInfo.pageDef.heading} | ${siteName}`
+            baseMeta.title = `${siteInfo.pageDef.heading} | ${ctx.siteName}`
             baseMeta.ogTitle = baseMeta.title
         }
         if (siteInfo?.pageDef?.description) {
             baseMeta.description = siteInfo.pageDef.description
         }
+        if (siteInfo?.pageDef?.coverImageUrl) {
+            const rawCover = siteInfo.pageDef.coverImageUrl
+            baseMeta.ogImage = /^https?:\/\//i.test(rawCover)
+                ? rawCover
+                : `${ctx.baseUrl}${rawCover.startsWith('/') ? '' : '/'}${rawCover}`
+        } else {
+            baseMeta.ogImage = ctx.defaultOgImage
+        }
+        baseMeta.ogLocale = ctx.ogLocale
+        baseMeta.twitterHandle = ctx.twitterHandle
+        baseMeta.baseUrl = ctx.baseUrl
         applySectionMeta(metadata, baseMeta)
     }
 }
@@ -164,11 +248,12 @@ function applySinglePostMetadata(
     metadata,
     options = {}
 ) {
-    const siteName = options?.siteName || SITE_NAME
-    const authorName = options?.authorName || AUTHOR_NAME
-    const authorUrl = options?.authorUrl || AUTHOR_URL
+    const ctx = resolveDbSeoContext(options)
+    const siteName = ctx.siteName
+    const authorName = ctx.authorName
+    const authorUrl = ctx.authorUrl
     const postTitle = singleAlbum.getString('title') || ''
-    const baseUrl = getBaseUrl()
+    const baseUrl = ctx.baseUrl
     const canonicalUrl = `${baseUrl}${getPostUrl(singleAlbum.id, postTitle, isClimbing)}`
 
     const pageTitle = `${postTitle} | ${siteName}`
@@ -206,12 +291,12 @@ function applySinglePostMetadata(
 
     setOrUpdateMeta(metadata, 'og:type', 'article')
     setOrUpdateMeta(metadata, 'og:site_name', siteName)
-    setOrUpdateMeta(metadata, 'og:locale', options?.ogLocale || 'en_CA')
+    setOrUpdateMeta(metadata, 'og:locale', ctx.ogLocale)
 
     const rawImgUrl = getImageUrl(singleAlbum)
     const ogImageUrl = rawImgUrl
         ? `${rawImgUrl}?thumb=1200x630`
-        : options?.fallbackImageUrl || `${baseUrl}/og-image.png`
+        : options?.fallbackImageUrl || ctx.defaultOgImage
     const coverAlt =
         singleAlbum.getString('coverImageAlt') ||
         postTitle ||
@@ -227,10 +312,11 @@ function applySinglePostMetadata(
     setOrUpdateMeta(metadata, 'og:image:type', mimeType)
     setOrUpdateMeta(metadata, 'twitter:image', ogImageUrl)
     setOrUpdateMeta(metadata, 'og:image:alt', coverAlt)
+    setOrUpdateMeta(metadata, 'twitter:image:alt', coverAlt)
     setOrUpdateMeta(metadata, 'og:image:width', '1200')
     setOrUpdateMeta(metadata, 'og:image:height', '630')
 
-    const twitterHandle = options?.twitterHandle || TWITTER_HANDLE
+    const twitterHandle = ctx.twitterHandle
     setOrUpdateMeta(
         metadata,
         'robots',
@@ -257,6 +343,7 @@ function applySinglePostMetadata(
     const updatedIso = safeToIsoString(singleAlbum.getString('updated'))
     if (updatedIso) {
         setOrUpdateMeta(metadata, 'article:modified_time', updatedIso)
+        setOrUpdateMeta(metadata, 'og:updated_time', updatedIso)
     }
 
     for (let i = metadata.length - 1; i >= 0; i--) {
@@ -267,6 +354,116 @@ function applySinglePostMetadata(
 
     const tagsList = extractPostTags(singleAlbum, isClimbing, true)
 
+    tagsList.forEach((tag) => {
+        metadata.push({ name: 'article:tag', content: tag })
+    })
+    if (tagsList.length > 0) {
+        setOrUpdateMeta(metadata, 'keywords', tagsList.join(', '))
+    }
+}
+
+/**
+ * Populate SEO/OpenGraph/Twitter metadata for a resolved single diary entry.
+ * @param {Object} diaryView
+ * @param {Array<Object>} metadata
+ * @param {{ siteName?: string, authorName?: string, authorUrl?: string, twitterHandle?: string, ogLocale?: string, fallbackImageUrl?: string }} [options]
+ */
+function applyDiaryPostMetadata(diaryView, metadata, options = {}) {
+    if (!diaryView || !metadata || !Array.isArray(metadata)) return
+    const ctx = resolveDbSeoContext(options)
+    const siteName = ctx.siteName
+    const authorName = ctx.authorName
+    const authorUrl = ctx.authorUrl
+    const postTitle = diaryView.title || ''
+    const baseUrl = ctx.baseUrl
+    const canonicalUrl = `${baseUrl}${diaryView.postUrl || ''}`
+
+    setOrUpdateMeta(metadata, 'title', `${postTitle} | ${siteName}`)
+    setMetaFields(metadata, ['og:title', 'twitter:title'], postTitle)
+
+    const wordCount = Number(diaryView.wordCount) || 0
+    if (wordCount > 0) {
+        const readMinutes = Math.max(1, Math.ceil(wordCount / 200))
+        setOrUpdateMeta(metadata, 'article:word_count', String(wordCount))
+        setOrUpdateMeta(metadata, 'article:reading_time', `PT${readMinutes}M`)
+        setOrUpdateMeta(metadata, 'twitter:label1', 'Reading time')
+        setOrUpdateMeta(metadata, 'twitter:data1', `${readMinutes} min read`)
+    }
+
+    let metaDescription = extractPreviewText(
+        diaryView.description || diaryView.content || ''
+    )
+    if (metaDescription.length > 155) {
+        metaDescription =
+            metaDescription.slice(0, 155).replace(/\s+\S*$/, '') + '...'
+    }
+    if (!metaDescription) {
+        metaDescription = `Field notes and visual stories by ${authorName}.`
+    }
+
+    setMetaFields(
+        metadata,
+        ['description', 'og:description', 'twitter:description'],
+        metaDescription
+    )
+    setMetaFields(metadata, ['url', 'og:url', 'twitter:url'], canonicalUrl)
+
+    setOrUpdateMeta(metadata, 'og:type', 'article')
+    setOrUpdateMeta(metadata, 'og:site_name', siteName)
+    setOrUpdateMeta(metadata, 'og:locale', ctx.ogLocale)
+
+    const rawImgUrl = diaryView.coverImageUrl || ''
+    const ogImageUrl = rawImgUrl
+        ? `${rawImgUrl}?thumb=1200x630`
+        : options?.fallbackImageUrl || ctx.defaultOgImage
+    const coverAlt =
+        diaryView.coverImageAlt || postTitle || 'Diary entry cover image'
+    const mimeType = ogImageUrl.toLowerCase().includes('.webp')
+        ? 'image/webp'
+        : ogImageUrl.toLowerCase().includes('.png')
+          ? 'image/png'
+          : 'image/jpeg'
+
+    setOrUpdateMeta(metadata, 'og:image', ogImageUrl)
+    setOrUpdateMeta(metadata, 'og:image:secure_url', ogImageUrl)
+    setOrUpdateMeta(metadata, 'og:image:type', mimeType)
+    setOrUpdateMeta(metadata, 'twitter:image', ogImageUrl)
+    setOrUpdateMeta(metadata, 'og:image:alt', coverAlt)
+    setOrUpdateMeta(metadata, 'twitter:image:alt', coverAlt)
+    setOrUpdateMeta(metadata, 'og:image:width', '1200')
+    setOrUpdateMeta(metadata, 'og:image:height', '630')
+
+    const twitterHandle = ctx.twitterHandle
+    setOrUpdateMeta(
+        metadata,
+        'robots',
+        'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
+    )
+    setOrUpdateMeta(metadata, 'twitter:card', 'summary_large_image')
+    setOrUpdateMeta(metadata, 'twitter:site', twitterHandle)
+    setOrUpdateMeta(metadata, 'twitter:creator', twitterHandle)
+
+    setOrUpdateMeta(metadata, 'author', authorName)
+    setOrUpdateMeta(metadata, 'article:author', authorUrl)
+    setOrUpdateMeta(metadata, 'article:author:name', authorName)
+    setOrUpdateMeta(metadata, 'article:publisher', `${authorUrl}/`)
+    setOrUpdateMeta(metadata, 'article:section', 'Diary')
+
+    if (diaryView.dateIso) {
+        setOrUpdateMeta(metadata, 'article:published_time', diaryView.dateIso)
+    }
+    const modIso = diaryView.updatedIso || diaryView.dateIso
+    if (modIso) {
+        setOrUpdateMeta(metadata, 'article:modified_time', modIso)
+        setOrUpdateMeta(metadata, 'og:updated_time', modIso)
+    }
+
+    for (let i = metadata.length - 1; i >= 0; i--) {
+        if (metadata[i].name === 'article:tag') {
+            metadata.splice(i, 1)
+        }
+    }
+    const tagsList = Array.isArray(diaryView.tags) ? diaryView.tags : []
     tagsList.forEach((tag) => {
         metadata.push({ name: 'article:tag', content: tag })
     })
@@ -287,16 +484,17 @@ function buildJsonLdGraph(data) {
         return null
     }
     const isArticle = metaGet('og:type') === 'article'
-    const baseUrl = data?.baseUrl || getBaseUrl()
+    const ctx = resolveDbSeoContext(data || {})
+    const baseUrl = ctx.baseUrl
     const pageCanonical = metaGet('og:url') || metaGet('url') || `${baseUrl}/`
     const pageTitle =
-        metaGet('title') || metaGet('og:title') || data?.siteName || SITE_NAME
+        metaGet('title') || metaGet('og:title') || ctx.siteName
     const pageDesc =
         metaGet('description') ||
         metaGet('og:description') ||
-        data?.siteDescription ||
+        ctx.siteDescription ||
         ''
-    const pageImg = metaGet('og:image') || `${baseUrl}/og-image.png`
+    const pageImg = metaGet('og:image') || ctx.defaultOgImage
     const currentPath = data?.currentPath || '/'
 
     const breadcrumbItems = [
@@ -308,16 +506,22 @@ function buildJsonLdGraph(data) {
         },
     ]
 
-    const inLanguage = (metaGet('og:locale') || 'en_CA').replace('_', '-')
+    const inLanguage = (metaGet('og:locale') || ctx.ogLocale).replace(
+        '_',
+        '-'
+    )
     let isCollection = false
     const staticRouteNames = {}
-    Object.keys(STATIC_PAGES).forEach((key) => {
-        const page = STATIC_PAGES[key]
+    const pagesMap =
+        typeof $app !== 'undefined' ? getStaticPagesMap() : STATIC_PAGES
+    Object.keys(pagesMap).forEach((key) => {
+        const page = pagesMap[key]
         if (page?.path) staticRouteNames[page.path] = page.heading || page.title
     })
 
     const sectionRoutes = [
         { prefix: '/albums', name: 'Albums', url: `${baseUrl}/` },
+        { prefix: '/diary', name: 'Diary', url: `${baseUrl}/diary` },
     ]
     const matchedSection = sectionRoutes.find((s) =>
         currentPath.startsWith(s.prefix)
@@ -353,32 +557,53 @@ function buildJsonLdGraph(data) {
         }
     }
 
+    const sameAsUrls = (
+        Array.isArray(data?.socialLinks) && data.socialLinks.length
+            ? data.socialLinks
+            : data?.socials || []
+    )
+        .map((s) => s?.url)
+        .filter((u) => typeof u === 'string' && /^https?:\/\//i.test(u))
+
+    const personNode = {
+        '@type': 'Person',
+        '@id': `${baseUrl}/#author`,
+        name: ctx.authorName,
+        url: ctx.authorUrl,
+        image: {
+            '@type': 'ImageObject',
+            '@id': `${baseUrl}/#authorImage`,
+            url: `${baseUrl}/icons/icon-192.png`,
+            caption: ctx.authorName,
+        },
+        sameAs: sameAsUrls,
+    }
+    if (ctx.homeSocialsBio) {
+        personNode.description = ctx.homeSocialsBio
+    }
+
     const graph = [
         {
             '@type': 'WebSite',
             '@id': `${baseUrl}/#website`,
             url: `${baseUrl}/`,
-            name: data?.siteName || SITE_NAME,
-            description: data?.siteDescription || '',
+            name: ctx.siteName,
+            description: ctx.siteDescription,
             inLanguage,
             publisher: {
                 '@type': 'Person',
                 '@id': `${baseUrl}/#author`,
             },
-        },
-        {
-            '@type': 'Person',
-            '@id': `${baseUrl}/#author`,
-            name: data?.authorName || AUTHOR_NAME,
-            url: data?.authorUrl || AUTHOR_URL,
-            image: {
-                '@type': 'ImageObject',
-                '@id': `${baseUrl}/#authorImage`,
-                url: `${baseUrl}/icons/icon-192.png`,
-                caption: data?.authorName || AUTHOR_NAME,
+            potentialAction: {
+                '@type': 'SearchAction',
+                target: {
+                    '@type': 'EntryPoint',
+                    urlTemplate: `${baseUrl}/?query={search_term_string}`,
+                },
+                'query-input': 'required name=search_term_string',
             },
-            sameAs: (data?.socials || []).map((s) => s.url).filter(Boolean),
         },
+        personNode,
         {
             '@type': 'BreadcrumbList',
             '@id': `${pageCanonical}#breadcrumb`,
@@ -387,8 +612,9 @@ function buildJsonLdGraph(data) {
     ]
 
     if (isArticle) {
+        const isDiaryArticle = currentPath.startsWith('/diary')
         const articleSchema = {
-            '@type': 'ImageGallery',
+            '@type': isDiaryArticle ? 'BlogPosting' : 'ImageGallery',
             '@id': `${pageCanonical}#article`,
             isPartOf: {
                 '@type': 'WebPage',
@@ -411,6 +637,22 @@ function buildJsonLdGraph(data) {
             publisher: { '@id': `${baseUrl}/#author` },
         }
 
+        if (
+            !isDiaryArticle &&
+            Array.isArray(data?.initialRouteData?.post?.albumImages) &&
+            data.initialRouteData.post.albumImages.length > 0
+        ) {
+            articleSchema.associatedMedia =
+                data.initialRouteData.post.albumImages
+                    .slice(0, 10)
+                    .filter((img) => img && img.fullUrl)
+                    .map((img, idx) => ({
+                        '@type': 'ImageObject',
+                        contentUrl: img.fullUrl,
+                        name: `${metaGet('og:title') || pageTitle} photo ${idx + 1}`,
+                    }))
+        }
+
         const pubTime = metaGet('article:published_time')
         if (pubTime) articleSchema.datePublished = pubTime
         const modTime = metaGet('article:modified_time') || pubTime
@@ -426,38 +668,52 @@ function buildJsonLdGraph(data) {
         if (readingTime) articleSchema.timeRequired = readingTime
 
         graph.push(articleSchema)
-    } else if (
-        currentPath.startsWith('/faq') &&
-        STATIC_PAGES?.faq?.sections?.length
-    ) {
-        graph.push({
-            '@type': 'FAQPage',
-            '@id': `${pageCanonical}#faq`,
-            url: pageCanonical,
-            name: pageTitle,
-            description: pageDesc,
-            isPartOf: { '@id': `${baseUrl}/#website` },
-            breadcrumb: { '@id': `${pageCanonical}#breadcrumb` },
-            inLanguage,
-            mainEntity: STATIC_PAGES.faq.sections.map((sec) => ({
-                '@type': 'Question',
-                name: sec.title,
-                acceptedAnswer: {
-                    '@type': 'Answer',
-                    text: sec.body,
-                },
-            })),
-        })
+    } else if (currentPath.startsWith('/faq')) {
+        const dbFaq = typeof $app !== 'undefined' ? getPageBySlug('faq') : null
+        const parsedFaq = dbFaq?.content
+            ? parseFaqSectionsFromHtml(dbFaq.content)
+            : []
+        const faqSections = parsedFaq.length
+            ? parsedFaq
+            : dbFaq?.sections?.length
+              ? dbFaq.sections
+              : STATIC_PAGES?.faq?.sections || []
+        if (faqSections.length) {
+            graph.push({
+                '@type': 'FAQPage',
+                '@id': `${pageCanonical}#faq`,
+                url: pageCanonical,
+                name: pageTitle,
+                description: pageDesc,
+                isPartOf: { '@id': `${baseUrl}/#website` },
+                breadcrumb: { '@id': `${pageCanonical}#breadcrumb` },
+                inLanguage,
+                mainEntity: faqSections.map((sec) => ({
+                    '@type': 'Question',
+                    name: sec.title,
+                    acceptedAnswer: {
+                        '@type': 'Answer',
+                        text: sec.body,
+                    },
+                })),
+            })
+        }
     } else {
         const isLensHome =
             currentPath === '/' &&
             data?.initialRouteData?.type === 'lens-gallery'
+        const isDiaryList =
+            currentPath.startsWith('/diary') &&
+            data?.initialRouteData?.type === 'diary-list'
+        const isAboutPage = currentPath.startsWith('/about')
         const pageNode = {
             '@type': isLensHome
                 ? 'ImageGallery'
-                : isCollection
-                  ? 'CollectionPage'
-                  : 'WebPage',
+                : isAboutPage
+                  ? 'AboutPage'
+                  : isCollection || isDiaryList
+                    ? 'CollectionPage'
+                    : 'WebPage',
             '@id': pageCanonical,
             url: pageCanonical,
             name: pageTitle,
@@ -465,6 +721,9 @@ function buildJsonLdGraph(data) {
             isPartOf: { '@id': `${baseUrl}/#website` },
             breadcrumb: { '@id': `${pageCanonical}#breadcrumb` },
             inLanguage,
+        }
+        if (isAboutPage) {
+            pageNode.mainEntity = { '@id': `${baseUrl}/#author` }
         }
         if (
             isLensHome &&
@@ -485,6 +744,27 @@ function buildJsonLdGraph(data) {
                     })
                 ),
             }
+        } else if (
+            isDiaryList &&
+            Array.isArray(data.initialRouteData.items) &&
+            data.initialRouteData.items.length > 0
+        ) {
+            pageNode.mainEntity = {
+                '@type': 'ItemList',
+                itemListElement: data.initialRouteData.items.map(
+                    (item, idx) => ({
+                        '@type': 'ListItem',
+                        position: idx + 1,
+                        name: item.title,
+                        url: item.postUrl
+                            ? `${baseUrl}${item.postUrl}`
+                            : pageCanonical,
+                        ...(item.coverImageUrl
+                            ? { image: item.coverImageUrl }
+                            : {}),
+                    })
+                ),
+            }
         }
         graph.push(pageNode)
     }
@@ -501,5 +781,6 @@ module.exports = {
     applySectionMeta,
     applyStaticPageMetadata,
     applySinglePostMetadata,
+    applyDiaryPostMetadata,
     buildJsonLdGraph,
 }

@@ -6,7 +6,9 @@ const {
 const {
     getLatestAlbumUpdateDate,
     getSitemapPosts,
+    getSitemapDiaries,
     getStaticPagesMap,
+    getSiteSettings,
 } = require('./pocket.js')
 const { getBaseUrl, slugifyTitle, getPostUrl } = require('./format.js')
 const { getTurnstileSiteKey } = require('./turnstile.js')
@@ -117,14 +119,23 @@ function handleSinglePostRoute(
  */
 function getSitemapData() {
     let albums = []
+    let diaries = []
     try {
         albums = getSitemapPosts(false) || []
     } catch (err) {
         console.error('Error fetching album posts for sitemap:', err)
     }
+    try {
+        diaries = getSitemapDiaries() || []
+    } catch (err) {
+        console.error('Error fetching diary posts for sitemap:', err)
+    }
+    const site = getSiteSettings()
     return {
         albums,
-        baseUrl: getBaseUrl(),
+        diaries,
+        staticPages: getStaticPagesMap(),
+        baseUrl: getBaseUrl(site.base_url),
         slugifyTitle,
     }
 }
@@ -133,9 +144,10 @@ function getSitemapData() {
  * Lightweight data loader for sitemap-index.xml (LIMIT 1 instead of loading all posts).
  */
 function getSitemapIndexData() {
+    const site = getSiteSettings()
     return {
         latestUpdateRaw: getLatestAlbumUpdateDate(),
-        baseUrl: getBaseUrl(),
+        baseUrl: getBaseUrl(site.base_url),
     }
 }
 
@@ -149,6 +161,13 @@ function getLcpPreload(initRoute) {
     if (initRoute.type === 'lens-gallery' && initRoute.items?.[0]?.fullUrl) {
         return {
             href: initRoute.items[0].fullUrl,
+            srcset: null,
+            sizes: null,
+        }
+    }
+    if (initRoute.type === 'diary-detail' && initRoute.entry?.coverImageUrl) {
+        return {
+            href: initRoute.entry.coverImageUrl,
             srcset: null,
             sizes: null,
         }
@@ -199,6 +218,7 @@ function buildLayoutContext(data = {}) {
         lcpPreload: getLcpPreload(data?.initialRouteData),
         appConfig: {
             siteName: data.siteName,
+            siteDescription: data.siteDescription || '',
             authorName: data.authorName || DEFAULT_SITE_SETTINGS.author_name,
             navbarTitle: data.navbarTitle || DEFAULT_SITE_SETTINGS.navbar_title,
             navbarSubtitle:

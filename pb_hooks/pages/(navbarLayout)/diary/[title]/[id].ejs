@@ -2,7 +2,7 @@
     const { prepareDiarySingleViewData } = require(
         `${__hooks}/pages/utils/albums.js`
     )
-    const { setMetaFields, setOrUpdateMeta } = require(
+    const { applyDiaryPostMetadata, applyStaticPageMetadata } = require(
         `${__hooks}/pages/utils/seo.js`
     )
     const { SITE_NAME } = require(`${__hooks}/pages/utils/constants.js`)
@@ -11,20 +11,21 @@
     const siteName = data?.siteName || SITE_NAME
 
     if (diaryView && data?.metadata) {
-        setMetaFields(
-            data.metadata,
-            ['title', 'og:title', 'twitter:title'],
-            `${diaryView.title} | ${siteName}`
-        )
-        if (diaryView.description) {
-            setMetaFields(
-                data.metadata,
-                ['description', 'og:description', 'twitter:description'],
-                diaryView.description
-            )
-        }
-    } else if (!diaryView && data?.metadata) {
-        setOrUpdateMeta(data.metadata, 'robots', 'noindex, nofollow')
+        applyDiaryPostMetadata(diaryView, data.metadata, {
+            siteName,
+            authorName: data?.authorName,
+            authorUrl: data?.authorUrl,
+            twitterHandle: data?.twitterHandle,
+            ogLocale: data?.ogLocale,
+            baseUrl: data?.baseUrl,
+            fallbackImageUrl: data?.ogImage,
+        })
+    } else if (!diaryView) {
+        api.status = 404
+        applyStaticPageMetadata(data?.metadata, 'notfound', {
+            siteName,
+            authorName: data?.authorName,
+        })
     }
 
     if (typeof data !== 'undefined' && data) {
@@ -106,7 +107,13 @@
                 class="flex flex-wrap items-center gap-2 text-xs font-medium uppercase tracking-wider text-base-content/55 tabular-nums mb-3"
             >
                 <% if (diaryView.formattedDate) { %>
+                <% if (diaryView.dateIso) { %>
+                <time datetime="<%= diaryView.dateIso %>"
+                    ><%= diaryView.formattedDate %></time
+                >
+                <% } else { %>
                 <span><%= diaryView.formattedDate %></span>
+                <% } %>
                 <% } %>
                 <% if (diaryView.formattedDate && diaryView.readingTime) { %>
                 <span aria-hidden="true">·</span>
@@ -141,7 +148,7 @@
                 <img
                     src="<%= diaryView.coverImageUrl %>"
                     alt="<%= diaryView.coverImageAlt || diaryView.title %>"
-                    loading="lazy"
+                    fetchpriority="high"
                     decoding="async"
                     class="w-full max-h-[30rem] object-cover"
                 />
