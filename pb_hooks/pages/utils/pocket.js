@@ -13,7 +13,7 @@ const {
     getPostTypeConfig,
 } = require('./constants')
 const { decodeHttpBody } = require('./http')
-const { sanitizeHtml } = require('./format')
+const { sanitizeHtml, sanitizeSvg } = require('./format')
 
 /**
  * Create a lightweight bounded in-memory TTL cache keyed by string.
@@ -740,7 +740,14 @@ function fetchCollectionLinks(collectionName, cache, options = {}) {
                         : url.startsWith('/')
                           ? '_self'
                           : '_blank'
-                return { name, url, target }
+                const rawSvg = String(
+                    typeof r.getString === 'function'
+                        ? r.getString('svg')
+                        : r.svg || ''
+                ).trim()
+                const svg =
+                    sanitizeSvg(rawSvg) || (isSafeNavUrl(rawSvg) ? rawSvg : '')
+                return svg ? { name, url, target, svg } : { name, url, target }
             })
             .filter((item) => item.name && isSafeNavUrl(item.url))
         if (!findRecords) {

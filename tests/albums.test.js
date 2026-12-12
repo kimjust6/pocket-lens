@@ -336,6 +336,13 @@ describe('album format & view-model helpers', () => {
                     text: 'Instagram',
                     link: 'https://www.instagram.com/ilyfrankh/',
                     target: '_blank',
+                    svg: '<svg viewBox="0 0 24 24" onload="alert(1)"><script>alert(1)</script><path d="M12 2L2 7"/></svg>',
+                },
+                {
+                    text: 'Custom',
+                    link: 'https://example.com',
+                    target: '_blank',
+                    svg: '/icons/custom.svg',
                 },
                 { text: 'Unsafe', link: 'javascript:alert(1)' },
             ],
@@ -345,6 +352,13 @@ describe('album format & view-model helpers', () => {
                 name: 'Instagram',
                 url: 'https://www.instagram.com/ilyfrankh/',
                 target: '_blank',
+                svg: '<svg viewBox="0 0 24 24"><path d="M12 2L2 7"/></svg>',
+            },
+            {
+                name: 'Custom',
+                url: 'https://example.com',
+                target: '_blank',
+                svg: '/icons/custom.svg',
             },
         ])
 

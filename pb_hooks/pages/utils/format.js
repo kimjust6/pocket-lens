@@ -265,6 +265,32 @@ function sanitizeHtml(html) {
 }
 
 /**
+ * Sanitize inline SVG markup for social link icons, stripping scripts and unsafe tags/attributes.
+ * @param {string} raw
+ * @returns {string}
+ */
+function sanitizeSvg(raw) {
+    if (!raw || typeof raw !== 'string') return ''
+    const trimmed = raw.trim()
+    const match = trimmed.match(/<svg\b[\s\S]*?<\/svg>/i)
+    if (!match) return ''
+    return match[0]
+        .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
+        .replace(/<foreignObject\b[^>]*>[\s\S]*?<\/foreignObject>/gi, '')
+        .replace(/<iframe\b[^>]*>[\s\S]*?<\/iframe>/gi, '')
+        .replace(/<object\b[^>]*>[\s\S]*?<\/object>/gi, '')
+        .replace(/<embed\b[^>]*>/gi, '')
+        .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
+        .replace(/<use\b[^>]*\/?>/gi, '')
+        .replace(/<image\b[^>]*\/?>/gi, '')
+        .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+        .replace(
+            /\b(?:href|xlink:href|src)\s*=\s*(?:"\s*(?:javascript|vbscript|data):[^"]*"|'\s*(?:javascript|vbscript|data):[^']*'|[^\s>]*\b(?:javascript|vbscript|data):[^\s>]*)/gi,
+            ''
+        )
+}
+
+/**
  * Rewrite YouTube embeds to youtube-nocookie with responsive aspect-ratio styles.
  * @param {string} s
  * @returns {string}
@@ -438,6 +464,7 @@ module.exports = {
     formatDateTime,
     safeToIsoString,
     sanitizeHtml,
+    sanitizeSvg,
     getRecordString,
     getBaseUrl,
     getImageUrl,

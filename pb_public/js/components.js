@@ -2006,7 +2006,20 @@
                                 :data-tip="social.name"
                                 class="tooltip tooltip-bottom relative hover:z-30 focus-visible:z-30 inline-flex h-8 w-8 items-center justify-center rounded-full border border-base-content/15 bg-base-100/80 text-base-content/85 transition-all duration-200 hover:border-accent hover:bg-accent hover:text-accent-content no-underline"
                             >
-                                <app-icon :name="(social.name || '').toLowerCase()" icon-class="h-4 w-4 shrink-0" />
+                                <span
+                                    v-if="social.svg && social.svg.trim().startsWith('<')"
+                                    class="inline-flex h-4 w-4 shrink-0 items-center justify-center [&>svg]:h-full [&>svg]:w-full"
+                                    aria-hidden="true"
+                                    v-html="social.svg"
+                                ></span>
+                                <img
+                                    v-else-if="social.svg"
+                                    :src="social.svg"
+                                    alt=""
+                                    aria-hidden="true"
+                                    class="h-4 w-4 shrink-0 object-contain"
+                                />
+                                <app-icon v-else :name="(social.name || '').toLowerCase()" icon-class="h-4 w-4 shrink-0" />
                                 <span class="sr-only">{{ social.name }}</span>
                             </a>
                         </nav>

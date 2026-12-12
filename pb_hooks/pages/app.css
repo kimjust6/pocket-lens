@@ -6336,3 +6336,9 @@ iframe {
 .\[\&\:\:-webkit-search-decoration\]\:hidden::-webkit-search-decoration {
     display: none;
 }
+.\[\&\>svg\]\:h-full > svg {
+    height: 100%;
+}
+.\[\&\>svg\]\:w-full > svg {
+    width: 100%;
+}
