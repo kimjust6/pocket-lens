@@ -204,7 +204,7 @@
                         {{ item.title }}
                     </router-link>
                 </div>
-                <ul v-if="socials && socials.length" class="hidden lg:flex flex-none items-center gap-4 lg:gap-5 pl-3 ml-1 border-l border-base-content/10 mr-2 sm:mr-3">
+                <ul v-if="socials && socials.length" class="hidden lg:flex flex-none items-center gap-4 lg:gap-5 mr-2 sm:mr-3">
                     <li v-for="social in socials" :key="social.name + ':' + social.url">
                         <router-link v-if="social.url === '/' && !isSocialBlankTarget(social)"
                             :to="homeLocation"
@@ -1806,8 +1806,11 @@
                 window.removeEventListener('keydown', onKeyDown)
             })
 
+            const authorName = computed(
+                () => appConfig.authorName || 'Frank Huang'
+            )
             const copyrightText = computed(
-                () => `© ${currentYear.value} ${siteName.value}.`
+                () => `© ${currentYear.value} ${authorName.value}.`
             )
             const socialLinks = computed(() =>
                 Array.isArray(appConfig.socialLinks)
@@ -1920,7 +1923,7 @@
                         </button>
                     </div>
 
-                    <div v-if="activeItem" class="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-base-100/80 via-base-100/35 to-transparent"></div>
+                    <div v-if="activeItem" class="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-primary/80 via-primary/35 to-transparent dark:from-base-100/80 dark:via-base-100/35"></div>
 
                     <button
                         v-if="items.length"
@@ -1956,22 +1959,22 @@
                         <app-icon name="chevron-right" icon-class="h-5 w-5" />
                     </button>
 
-                    <div v-if="activeItem" class="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-base-100/95 via-base-100/70 to-transparent px-4 pt-12 pb-4 sm:px-8 sm:pt-20 sm:pb-8 text-base-content dark:text-white">
+                    <div v-if="activeItem" class="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-primary/95 via-primary/65 to-transparent dark:from-base-100/95 dark:via-base-100/70 px-4 pt-12 pb-4 sm:px-8 sm:pt-20 sm:pb-8 text-white">
                         <div class="max-w-2xl select-none">
-                            <p v-if="activeItem.formattedDate || activePhotos.length > 1" class="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-base-content/70 dark:text-white/70 mb-0.5 sm:mb-1 dark:drop-shadow-sm tabular-nums">
+                            <p v-if="activeItem.formattedDate || activePhotos.length > 1" class="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-white/80 dark:text-white/70 mb-0.5 sm:mb-1 drop-shadow-sm tabular-nums">
                                 <span v-if="activeItem.formattedDate" class="album-date-transition inline-block" :style="'--album-date-id: album-date-' + activeItem.id">{{ activeItem.formattedDate }}</span>
                                 <span v-if="activeItem.formattedDate && activePhotos.length > 1" class="mx-1.5 opacity-60">·</span>
                                 <span v-if="activePhotos.length > 1">Photo {{ photoIndex + 1 }} / {{ activePhotos.length }}</span>
                             </p>
                             <div class="flex items-center gap-2.5 flex-wrap">
-                                <h1 class="album-title-transition w-fit text-lg sm:text-2xl font-bold tracking-tight text-primary dark:text-accent dark:drop-shadow-sm"
+                                <h1 class="album-title-transition w-fit text-lg sm:text-2xl font-bold tracking-tight text-white dark:text-accent drop-shadow-sm"
                                     :style="'--album-title-id: album-title-' + activeItem.id">{{ activeItem.title }}</h1>
-                                <span v-if="activeAlbumLink" class="hidden sm:inline-flex items-center gap-1 rounded-full bg-base-100/70 dark:bg-black/40 backdrop-blur-md border border-base-content/15 dark:border-white/15 px-2.5 py-0.5 text-[11px] font-medium text-base-content/80 dark:text-white/85">
+                                <span v-if="activeAlbumLink" class="hidden sm:inline-flex items-center gap-1 rounded-full bg-white/15 dark:bg-black/40 backdrop-blur-md border border-white/25 dark:border-white/15 px-2.5 py-0.5 text-[11px] font-medium text-white/90 dark:text-white/85">
                                     <span>Open</span>
                                     <app-icon name="next" icon-class="h-3 w-3" />
                                 </span>
                             </div>
-                            <p v-if="activeItem.description" class="mt-0.5 sm:mt-1 text-xs sm:text-base text-base-content/85 dark:text-white/85 dark:drop-shadow-sm line-clamp-2">{{ activeItem.description }}</p>
+                            <p v-if="activeItem.description" class="mt-0.5 sm:mt-1 text-xs sm:text-base text-white/90 dark:text-white/85 drop-shadow-sm line-clamp-2">{{ activeItem.description }}</p>
                         </div>
                     </div>
                 </div>

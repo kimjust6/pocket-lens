@@ -4134,9 +4134,6 @@ html:has(.drawer-open.drawer-open) {
 .mb-8 {
     margin-bottom: 2rem;
 }
-.ml-1 {
-    margin-left: 0.25rem;
-}
 .ml-auto {
     margin-left: auto;
 }
@@ -4620,9 +4617,6 @@ html:has(.drawer-open.drawer-open) {
 .border-b {
     border-bottom-width: 1px;
 }
-.border-l {
-    border-left-width: 1px;
-}
 .border-r {
     border-right-width: 1px;
 }
@@ -4651,6 +4645,9 @@ html:has(.drawer-open.drawer-open) {
 .border-white\/20 {
     border-color: hsla(0, 0%, 100%, 0.2);
 }
+.border-white\/25 {
+    border-color: hsla(0, 0%, 100%, 0.25);
+}
 .bg-accent\/10 {
     background-color: var(--fallback-a, oklch(var(--a) / 0.1));
 }
@@ -4663,9 +4660,6 @@ html:has(.drawer-open.drawer-open) {
         --fallback-b1,
         oklch(var(--b1) / var(--tw-bg-opacity, 1))
     );
-}
-.bg-base-100\/70 {
-    background-color: var(--fallback-b1, oklch(var(--b1) / 0.7));
 }
 .bg-base-100\/80 {
     background-color: var(--fallback-b1, oklch(var(--b1) / 0.8));
@@ -4741,50 +4735,53 @@ html:has(.drawer-open.drawer-open) {
 .bg-transparent {
     background-color: transparent;
 }
+.bg-white\/15 {
+    background-color: hsla(0, 0%, 100%, 0.15);
+}
 .bg-white\/5 {
     background-color: hsla(0, 0%, 100%, 0.05);
 }
 .bg-gradient-to-t {
     background-image: linear-gradient(to top, var(--tw-gradient-stops));
 }
-.from-base-100\/80 {
-    --tw-gradient-from: var(--fallback-b1, oklch(var(--b1) / 0.8))
-        var(--tw-gradient-from-position);
-    --tw-gradient-to: hsla(0, 0%, 100%, 0) var(--tw-gradient-to-position);
-    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
-}
-.from-base-100\/95 {
-    --tw-gradient-from: var(--fallback-b1, oklch(var(--b1) / 0.95))
-        var(--tw-gradient-from-position);
-    --tw-gradient-to: hsla(0, 0%, 100%, 0) var(--tw-gradient-to-position);
-    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
-}
 .from-black\/85 {
     --tw-gradient-from: rgba(0, 0, 0, 0.85) var(--tw-gradient-from-position);
     --tw-gradient-to: transparent var(--tw-gradient-to-position);
     --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
 }
-.via-base-100\/35 {
+.from-primary\/80 {
+    --tw-gradient-from: var(--fallback-p, oklch(var(--p) / 0.8))
+        var(--tw-gradient-from-position);
     --tw-gradient-to: hsla(0, 0%, 100%, 0) var(--tw-gradient-to-position);
-    --tw-gradient-stops:
-        var(--tw-gradient-from),
-        var(--fallback-b1, oklch(var(--b1) / 0.35))
-            var(--tw-gradient-via-position),
-        var(--tw-gradient-to);
+    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
 }
-.via-base-100\/70 {
+.from-primary\/95 {
+    --tw-gradient-from: var(--fallback-p, oklch(var(--p) / 0.95))
+        var(--tw-gradient-from-position);
     --tw-gradient-to: hsla(0, 0%, 100%, 0) var(--tw-gradient-to-position);
-    --tw-gradient-stops:
-        var(--tw-gradient-from),
-        var(--fallback-b1, oklch(var(--b1) / 0.7))
-            var(--tw-gradient-via-position),
-        var(--tw-gradient-to);
+    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
 }
 .via-black\/45 {
     --tw-gradient-to: transparent var(--tw-gradient-to-position);
     --tw-gradient-stops:
         var(--tw-gradient-from),
         rgba(0, 0, 0, 0.45) var(--tw-gradient-via-position),
+        var(--tw-gradient-to);
+}
+.via-primary\/35 {
+    --tw-gradient-to: hsla(0, 0%, 100%, 0) var(--tw-gradient-to-position);
+    --tw-gradient-stops:
+        var(--tw-gradient-from),
+        var(--fallback-p, oklch(var(--p) / 0.35))
+            var(--tw-gradient-via-position),
+        var(--tw-gradient-to);
+}
+.via-primary\/65 {
+    --tw-gradient-to: hsla(0, 0%, 100%, 0) var(--tw-gradient-to-position);
+    --tw-gradient-stops:
+        var(--tw-gradient-from),
+        var(--fallback-p, oklch(var(--p) / 0.65))
+            var(--tw-gradient-via-position),
         var(--tw-gradient-to);
 }
 .to-transparent {
@@ -4943,9 +4940,6 @@ html:has(.drawer-open.drawer-open) {
 }
 .pb-8 {
     padding-bottom: 2rem;
-}
-.pl-3 {
-    padding-left: 0.75rem;
 }
 .pl-9 {
     padding-left: 2.25rem;
@@ -5117,6 +5111,9 @@ html:has(.drawer-open.drawer-open) {
 }
 .text-white\/75 {
     color: hsla(0, 0%, 100%, 0.75);
+}
+.text-white\/80 {
+    color: hsla(0, 0%, 100%, 0.8);
 }
 .text-white\/85 {
     color: hsla(0, 0%, 100%, 0.85);
@@ -6051,6 +6048,34 @@ iframe {
 .dark\:bg-white\/10:is(.dark *) {
     background-color: hsla(0, 0%, 100%, 0.1);
 }
+.dark\:from-base-100\/80:is(.dark *) {
+    --tw-gradient-from: var(--fallback-b1, oklch(var(--b1) / 0.8))
+        var(--tw-gradient-from-position);
+    --tw-gradient-to: hsla(0, 0%, 100%, 0) var(--tw-gradient-to-position);
+    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+}
+.dark\:from-base-100\/95:is(.dark *) {
+    --tw-gradient-from: var(--fallback-b1, oklch(var(--b1) / 0.95))
+        var(--tw-gradient-from-position);
+    --tw-gradient-to: hsla(0, 0%, 100%, 0) var(--tw-gradient-to-position);
+    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+}
+.dark\:via-base-100\/35:is(.dark *) {
+    --tw-gradient-to: hsla(0, 0%, 100%, 0) var(--tw-gradient-to-position);
+    --tw-gradient-stops:
+        var(--tw-gradient-from),
+        var(--fallback-b1, oklch(var(--b1) / 0.35))
+            var(--tw-gradient-via-position),
+        var(--tw-gradient-to);
+}
+.dark\:via-base-100\/70:is(.dark *) {
+    --tw-gradient-to: hsla(0, 0%, 100%, 0) var(--tw-gradient-to-position);
+    --tw-gradient-stops:
+        var(--tw-gradient-from),
+        var(--fallback-b1, oklch(var(--b1) / 0.7))
+            var(--tw-gradient-via-position),
+        var(--tw-gradient-to);
+}
 .dark\:text-accent:is(.dark *) {
     --tw-text-opacity: 1;
     color: var(--fallback-a, oklch(var(--a) / var(--tw-text-opacity, 1)));
@@ -6059,21 +6084,11 @@ iframe {
     --tw-text-opacity: 1;
     color: var(--fallback-nc, oklch(var(--nc) / var(--tw-text-opacity, 1)));
 }
-.dark\:text-white:is(.dark *) {
-    --tw-text-opacity: 1;
-    color: rgb(255 255 255 / var(--tw-text-opacity, 1));
-}
 .dark\:text-white\/70:is(.dark *) {
     color: hsla(0, 0%, 100%, 0.7);
 }
 .dark\:text-white\/85:is(.dark *) {
     color: hsla(0, 0%, 100%, 0.85);
-}
-.dark\:drop-shadow-sm:is(.dark *) {
-    --tw-drop-shadow: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.05));
-    filter: var(--tw-blur) var(--tw-brightness) var(--tw-contrast)
-        var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert)
-        var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow);
 }
 .dark\:invert:is(.dark *) {
     --tw-invert: invert(100%);

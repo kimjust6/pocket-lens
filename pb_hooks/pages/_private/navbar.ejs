@@ -64,7 +64,7 @@
     </div>
     <% if (data.socials && data.socials.length) { %>
     <ul
-        class="hidden lg:flex flex-none items-center gap-4 lg:gap-5 pl-3 ml-1 border-l border-base-content/10 mr-2 sm:mr-3"
+        class="hidden lg:flex flex-none items-center gap-4 lg:gap-5 mr-2 sm:mr-3"
     >
         <% data.socials.forEach(function(social) { %>
         <% const isBlankTarget = social.target ? social.target === '_blank' : !(social.url && social.url.startsWith('/')); %>

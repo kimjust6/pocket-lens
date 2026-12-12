@@ -43,6 +43,7 @@
     }
     const activeItem = visibleAlbums[activeIdx] || null
     const siteName = data?.siteName || SITE_NAME
+    const authorName = data?.authorName || DEFAULT_SITE_SETTINGS.author_name
     const currentYear = new Date().getFullYear()
     const homeSocialsTitle =
         data?.homeSocialsTitle ?? DEFAULT_SITE_SETTINGS.home_socials_title
@@ -99,15 +100,15 @@
 
         <% if (activeItem) { %>
         <div
-            class="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-base-100/80 via-base-100/35 to-transparent"
+            class="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-primary/80 via-primary/35 to-transparent dark:from-base-100/80 dark:via-base-100/35"
         ></div>
         <div
-            class="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-base-100/95 via-base-100/70 to-transparent px-4 pt-12 pb-4 sm:px-8 sm:pt-20 sm:pb-8 text-base-content dark:text-white"
+            class="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-primary/95 via-primary/65 to-transparent dark:from-base-100/95 dark:via-base-100/70 px-4 pt-12 pb-4 sm:px-8 sm:pt-20 sm:pb-8 text-white"
         >
             <div class="max-w-2xl select-none">
                 <% if (activeItem.formattedDate) { %>
                 <p
-                    class="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-base-content/70 dark:text-white/70 mb-0.5 sm:mb-1 dark:drop-shadow-sm tabular-nums"
+                    class="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-white/80 dark:text-white/70 mb-0.5 sm:mb-1 drop-shadow-sm tabular-nums"
                 >
                     <span
                         class="album-date-transition inline-block"
@@ -118,7 +119,7 @@
                 <% } %>
                 <div class="flex items-center gap-2.5 flex-wrap">
                     <h1
-                        class="album-title-transition w-fit text-lg sm:text-2xl font-bold tracking-tight text-primary dark:text-accent dark:drop-shadow-sm"
+                        class="album-title-transition w-fit text-lg sm:text-2xl font-bold tracking-tight text-white dark:text-accent drop-shadow-sm"
                         style="
                             --album-title-id: album-title-<%= activeItem.id %>;
                         "
@@ -127,7 +128,7 @@
                     </h1>
                     <% if (activeItem.postUrl) { %>
                     <span
-                        class="hidden sm:inline-flex items-center gap-1 rounded-full bg-base-100/70 dark:bg-black/40 backdrop-blur-md border border-base-content/15 dark:border-white/15 px-2.5 py-0.5 text-[11px] font-medium text-base-content/80 dark:text-white/85"
+                        class="hidden sm:inline-flex items-center gap-1 rounded-full bg-white/15 dark:bg-black/40 backdrop-blur-md border border-white/25 dark:border-white/15 px-2.5 py-0.5 text-[11px] font-medium text-white/90 dark:text-white/85"
                     >
                         <span>Open</span>
                         <%- include('icon.ejs', { name: 'next', iconClass: 'h-3 w-3' }) %>
@@ -136,7 +137,7 @@
                 </div>
                 <% if (activeItem.description) { %>
                 <p
-                    class="mt-0.5 sm:mt-1 text-xs sm:text-base text-base-content/85 dark:text-white/85 dark:drop-shadow-sm line-clamp-2"
+                    class="mt-0.5 sm:mt-1 text-xs sm:text-base text-white/90 dark:text-white/85 drop-shadow-sm line-clamp-2"
                 >
                     <%= activeItem.description %>
                 </p>
@@ -400,7 +401,7 @@
             <span
                 >&copy;
                 <%= currentYear %>
-                <%= siteName %>.</span
+                <%= authorName %>.</span
             >
         </footer>
     </aside>

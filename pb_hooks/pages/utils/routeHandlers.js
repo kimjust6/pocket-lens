@@ -199,6 +199,7 @@ function buildLayoutContext(data = {}) {
         lcpPreload: getLcpPreload(data?.initialRouteData),
         appConfig: {
             siteName: data.siteName,
+            authorName: data.authorName || DEFAULT_SITE_SETTINGS.author_name,
             navbarTitle: data.navbarTitle || DEFAULT_SITE_SETTINGS.navbar_title,
             navbarSubtitle:
                 data.navbarSubtitle || DEFAULT_SITE_SETTINGS.navbar_subtitle,
